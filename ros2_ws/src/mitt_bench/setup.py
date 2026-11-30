@@ -35,6 +35,8 @@ setup(
             'dbw_steer_test = mitt_bench.steer_test:main',
             'dbw_stale_test = mitt_bench.stale_test:main',
             'dbw_link_monitor = mitt_bench.link_monitor:main',
+            'dbw_sensor_check = mitt_bench.bringup_check:sensor_main',
+            'dbw_joy_check = mitt_bench.bringup_check:joy_main',
         ],
     },
 )

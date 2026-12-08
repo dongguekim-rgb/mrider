@@ -75,3 +75,7 @@ ros2_ws/legacy-build-*/
 
 # ROS 실행 로그
 .ros/
+
+# Source-built sensor drivers: pinned in ros2_ws/sensors.repos, cloned by
+# scripts/setup_sensor_laptop.sh
+/ros2_ws/src/sllidar_ros2/

@@ -117,6 +117,8 @@ nav:
       - Light variant: design/adr-light.md
   - 제작·벤치 검증:
       - 개요: build/index.md
+      - 제작 시작 순서: build/builders-path.md
+      - 보드 제작 명세: build/boards.md
       - 부품: build/01-bom-sourcing.md
       - 기계: build/02-mechanical.md
       - 전기: build/03-electrical.md

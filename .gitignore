@@ -67,6 +67,10 @@ docs/images/.system-overview.gv
 ros2_ws/build-docker/
 ros2_ws/install-docker/
 ros2_ws/log-docker/
+# Native real-vehicle laptop build (docs/new-pc-setup.md)
+ros2_ws/build-real/
+ros2_ws/install-real/
+ros2_ws/log-real/
 ros2_ws/legacy-build-*/
 
 # ROS 실행 로그

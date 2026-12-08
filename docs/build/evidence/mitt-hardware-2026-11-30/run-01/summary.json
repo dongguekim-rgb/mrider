@@ -1,0 +1,81 @@
+{
+  "date_kst": "2026-11-30",
+  "result": "PASS",
+  "scope": "Humble software integration using synthetic DBW; no real Teensy or vehicle",
+  "branch": "sw/software-autonomy",
+  "base_commit": "63df89d23dba2531770f66c3b7828c9b8288d5c6",
+  "new_implementation_uncommitted_at_validation": true,
+  "workspace": "ros2_humble:/tmp/mitt-hardware-20261130",
+  "versions": {
+    "ros": "Humble",
+    "ubuntu": "22.04",
+    "ros2_control": "2.54.2",
+    "ackermann_steering_controller": "2.54.0",
+    "compiler": "GCC 11.4 C++17",
+    "build_extra_flags": "-Werror"
+  },
+  "isolation": {
+    "ROS_DOMAIN_ID": 173,
+    "ROS_LOCALHOST_ONLY": 1,
+    "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
+    "command_topic": "/mitt_hardware_test/command",
+    "status_topic": "/mitt_hardware_test/status"
+  },
+  "test_files": [
+    {
+      "file": "test_controller_round_trip.xunit.xml",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_dbw_core.gtest.xml",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_mitt_system.gtest.xml",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "total": {
+    "tests": 56,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ctest_wrappers_not_added_to_total": 3,
+  "observed_command_rate_hz": 100.01976357694784,
+  "urdf_contract": "urdf-contract.json",
+  "hardware_validation": "not run: firmware/device/calibration not provided",
+  "source_sha256": {
+    "ros2_ws/src/mitt_description/urdf/mitt_ros2_control.xacro": "226f5aea5ec79cc5afb08046664df31eb52b6200c6b34fe198f2603d08650b34",
+    "ros2_ws/src/mitt_hardware/CMakeLists.txt": "d6b2c5c523b60795534cafb4de1fc8d9df0c7e228869b22e09531429d9fb6d34",
+    "ros2_ws/src/mitt_hardware/config/vehicles.yaml": "a989d32cd36511e5bb3eed99dc0419d2ad2e7814a8142d2ccc23ff4f81f3c5d1",
+    "ros2_ws/src/mitt_hardware/include/mitt_hardware/dbw_core.hpp": "ff3be0585ee24ebf7b9362e0ee16d99e7f499bdff1a14d8b979fd6469ac6973f",
+    "ros2_ws/src/mitt_hardware/include/mitt_hardware/mitt_system.hpp": "38d3fc7ed17acb009e638b56fc7dc02cb4c2d980b3c24bca3b7f7633065d48bb",
+    "ros2_ws/src/mitt_hardware/mitt_hardware.xml": "10d5e86e4ed1d150a08e9d491e785920927088fb771cd43513552c8a7fbd693f",
+    "ros2_ws/src/mitt_hardware/package.xml": "a079bf2793448974c518a343fc770889fd4921f1da1882c61ba25a616b142ffc",
+    "ros2_ws/src/mitt_hardware/src/dbw_core.cpp": "8fceece6fb3639f06f2c449b0f54011504f4bd68108160d22bfc9c1a8434c150",
+    "ros2_ws/src/mitt_hardware/src/mitt_system.cpp": "c3fabb8eb3cec1ec0a1a1a7057dc158dc81b9d3e6abfa1a3ea8141b744bccbfb",
+    "ros2_ws/src/mitt_hardware/test/test_controller_round_trip.py": "a33cdeb49beca43a8e40511f79caaacdc6eb0e8ec3f48800500862b4037ceff1",
+    "ros2_ws/src/mitt_hardware/test/test_dbw_core.cpp": "d5f48e82d17196198607fdaec4af7f263ea1c7fe2fd726234dd1e082f94df9cb",
+    "ros2_ws/src/mitt_hardware/test/test_mitt_system.cpp": "fd295f0fdc89911006a983cc782be25a9ceb42a1a0e09cfcabb2155e64e59fb8"
+  },
+  "commands": [
+    "source /opt/ros/humble/setup.bash",
+    "cd /tmp/mitt-hardware-20261130",
+    "colcon build --symlink-install --parallel-workers 2 --packages-select mitt_msgs mitt_hardware mitt_description mitt_control --cmake-args -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-Werror",
+    "source install/setup.bash",
+    "export ROS_DOMAIN_ID=173 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp",
+    "export MRIDER_HARDWARE_REPORT_DIR=/tmp/mitt-hardware-20261130/evidence",
+    "colcon test --packages-select mitt_hardware --event-handlers console_direct+ --ctest-args -j1 --output-on-failure",
+    "colcon test-result --test-result-base build/mitt_hardware/test_results --verbose"
+  ]
+}

@@ -104,4 +104,4 @@ colcon --log-base log-docker test --build-base build-docker --install-base insta
 
 위 기록은 2026-11-23의 기본 주행 시험이다. **2026-11-25에는 같은 vehicle 1 overlay로
 좌·우 우회·횡단 정지·자동 재개와 대형 맵 24 m 주행까지 통과**했다.
-[현재 결과·재현 명령·남은 검증](../large-office-navigation.md#validation-2026-11-25)을 확인한다.
+[당시 결과·재현 명령·남은 검증](https://github.com/dongguekim-rgb/mrider/blob/63df89d23dba2531770f66c3b7828c9b8288d5c6/docs/large-office-navigation.md#validation-2026-11-25)을 확인한다.

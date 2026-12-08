@@ -1,0 +1,124 @@
+{
+  "sim": {
+    "plugin": "gz_ros2_control/GazeboSimSystem",
+    "parameters": {},
+    "joints": {
+      "front_left_steer_joint": {
+        "command": [
+          "position"
+        ],
+        "state": [
+          "position"
+        ]
+      },
+      "front_right_steer_joint": {
+        "command": [
+          "position"
+        ],
+        "state": [
+          "position"
+        ]
+      },
+      "rear_left_wheel_joint": {
+        "command": [
+          "velocity"
+        ],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "rear_right_wheel_joint": {
+        "command": [
+          "velocity"
+        ],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "front_left_wheel_joint": {
+        "command": [],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "front_right_wheel_joint": {
+        "command": [],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      }
+    }
+  },
+  "real": {
+    "plugin": "mitt_hardware/MittSystem",
+    "parameters": {
+      "wheelbase": "0.533",
+      "track_width": "0.435",
+      "wheel_radius": "0.101",
+      "min_turning_radius": "2.1",
+      "calibration_verified": "False",
+      "steering_reference": "unconfirmed",
+      "meters_per_tick": "0.0",
+      "max_speed": "0.5",
+      "allow_reverse": "False",
+      "status_timeout": "0.2",
+      "future_tolerance": "0.05",
+      "activation_timeout": "3.0"
+    },
+    "joints": {
+      "front_left_steer_joint": {
+        "command": [
+          "position"
+        ],
+        "state": [
+          "position"
+        ]
+      },
+      "front_right_steer_joint": {
+        "command": [
+          "position"
+        ],
+        "state": [
+          "position"
+        ]
+      },
+      "rear_left_wheel_joint": {
+        "command": [
+          "velocity"
+        ],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "rear_right_wheel_joint": {
+        "command": [
+          "velocity"
+        ],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "front_left_wheel_joint": {
+        "command": [],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      },
+      "front_right_wheel_joint": {
+        "command": [],
+        "state": [
+          "position",
+          "velocity"
+        ]
+      }
+    }
+  },
+  "result": "PASS"
+}

@@ -1,51 +1,60 @@
-# Folder Tree — 현행 ROS2
+# 팀 저장소 구조와 문서 위치
+
+**2026-12-06 기준.** 현재 실차 작업은 교수 제공 `mitt_*` 스택에 팀의 `mitt_hardware`를 연결하는 것이다.
+구성 흐름은 [공식 실차 구조](architecture.md), 설치는 [새 노트북 설명서](new-pc-setup.md),
+당일 작업은 [12월 7일 Merge 3](merge3-2026-12-07.md)에서 확인한다.
 
 ```text
 mrider-team/
-├── ros2_ws/src/mrider_autonomy/
-│   ├── package.xml / CMakeLists.txt     # ament, 의존성, 설치/테스트
-│   ├── mrider_autonomy/                # core, ROS2 boundary/nodes, simulator, visualization
-│   ├── scripts/                       # ros2 run 진입점
-│   ├── config/simulation.yaml          # 가상 치수·제어/timeout
-│   ├── launch/                        # autonomy/demo/visual_demo/sensors/teensy_agent
-│   ├── rviz/demo.rviz
-│   ├── worlds/visual.world
-│   └── test/                          # core/boundary + ROS2 launch tests
-├── ros2_ws/src/mrider_navigation_sim/
-│   ├── mrider_navigation_sim/           # 센서 추정/분할/SLAM 연결/지역 목표/안전/세계
-│   │   ├── sensor_core.py               # 강건 ICP·최근 두 기준 합의 복구
-│   │   ├── moving_obstacles.py          # LiDAR 군집 추적·12초 예측 충돌 검사
-│   │   ├── path_recovery.py             # 장애물 정지 뒤 남은 경로·차체 관측 재검증
-│   │   ├── path_feasibility.py          # 지도 해상도·생성 경로·초기 추종 곡률 검사
-│   │   ├── observed_map.py              # 반복된 최신 scan으로 점유 흔적 재검증
-│   │   ├── synchronization.py           # 영상·scan 시각별 수신 버퍼
-│   │   └── trace_navigation.py          # 주행에 관여하지 않는 평가용 진단 기록
-│   ├── src/observed_obstacle_layer.cpp   # 반복 scan 근거로 잔류 장애물 정정
-│   ├── observed_layer.xml               # Nav2 플러그인 등록
-│   ├── src/managed_slam_node.cpp        # 설치된 SLAM 실행과 종료 전 worker 정리
-│   ├── src/managed_controller_node.cpp  # stale costmap 대기 중 취소·정지·종료
-│   ├── licenses/Apache-2.0.txt          # Nav2 파생 제어 코드 고지
-│   ├── launch/                         # sensor_only, sensor_turns, large_office 및 기준 시험
-│   ├── config/                         # Nav2/SLAM/카메라/차량/정지 규칙
-│   ├── scripts/                        # 노드와 run_scenario
-│   ├── rviz/                           # sensor_only.rviz(센서), navigation.rviz(기준 시험)
-│   └── test/                           # 단위 + Nav2/고장/복구 실토픽
-│       └── fixtures/                    # 실제 실패 시 보존한 합성 scan 재생 자료
-├── ros2_ws/src/mitt_*/                 # 공식 패키지; vehicle1 측정 overlay 반영
-├── tools/ros2/                        # 컨테이너와 검증 스크립트
-└── docs/                              # 교수님 원본 + 팀 실행·구조·실험 안내
-    ├── architecture.md / folder-tree.md # 현행 입출력·파일 책임
-    ├── *simulation*.md                 # 센서 시험과 초기 GT 기준 시험을 구분
-    ├── experiment-log.md               # 현재 판정·시행착오·과거 결과 통합
-    ├── real-world-test-guide.md         # 실차 선행 조건·M2/M3/M4 검증
-    └── build/evidence/                  # 원본 XML·JSON·로그·영상
+├── .github/README.md                   # 팀 역할·공통 interface 규칙·Merge 일정
+├── ros2_ws/
+│   ├── setup_env.sh                   # 공식 ROS 환경·차량별 domain
+│   └── src/
+│       ├── mitt_msgs/                 # 교수 제공: 공통 DBW 메시지
+│       ├── mitt_description/          # 교수 제공: URDF·공통 schema
+│       │   └── config/vehicles/vehicle1.yaml  # 차량 1 측정 overlay
+│       ├── mitt_control/              # 교수 제공: Ackermann controller·mux·teleop
+│       ├── mitt_localization/         # 교수 제공: wheel odometry + IMU EKF
+│       ├── mitt_navigation/           # 교수 제공: SLAM·AMCL·Nav2
+│       ├── mitt_sim/                  # 교수 제공: 공식 Gazebo twin 자산
+│       ├── mitt_bringup/              # 교수 제공: sim/real bringup
+│       ├── mitt_hardware/             # 팀 신규: ros2_control ↔ Teensy DBW
+│       │   ├── README.md              # 구현·보정·빌드·시험·제약
+│       │   ├── config/                # 미확정 실차 보정값과 시험 설정
+│       │   └── test/                  # core·plugin·controller 연결 검증
+│       ├── mrider_autonomy/           # 보존: 이전 팀 기준 시험 코드
+│       └── mrider_navigation_sim/     # 보존: 이전 팀 2D 센서 실험 코드
+├── firmware/                          # Teensy 통신·센서·권한·servo
+├── tools/ros2/                        # 팀 환경 전달·검증 보조 도구
+└── docs/
+    ├── course/ · design/ · learn/      # 교수님 수업·설계·학습 문서
+    ├── run-the-twin.md                # 교수님 공식 twin 설명서
+    ├── new-pc-setup.md                # 새 Ubuntu 22.04 실차 노트북 설치
+    ├── merge3-2026-12-07.md            # 내일 연결·보정·bench 확인 순서
+    ├── real-world-test-guide.md       # 실차 단계별 명령과 통과 조건
+    ├── real-world-validation-template.md  # 회차별 PASS/FAIL/NOT RUN 기록
+    ├── teensy-ros2-integration.md     # DBW·agent·controller 연결 계약
+    ├── rplidar-a2-setup.md            # A2 드라이버·본네트 실측·TF 확인
+    ├── steering-calibration-ko.md    # 조향 보정 순서
+    ├── existing-humble-container.md   # 기존 Docker 별도 checkout 주의사항
+    ├── architecture.md               # 현재 공식 실차 스택·파일 책임
+    ├── experiment-log.md             # 과거 실험과 현재 hardware 시험 기록
+    ├── figures/                      # 그림 자산; 이전 2D 그림은 과거 기록
+    └── build/
+        ├── 01-bom-sourcing.md … 08-autonomous.md  # 교수님 제작 설명서
+        ├── vehicle1-measurements-2026-11-23.md    # 팀 실측 기록
+        └── evidence/                 # 원본 XML·JSON·로그·영상·실패 기록
 ```
 
-파일별 책임은 [architecture](architecture.md), 명령은 [새 PC 설명서](new-pc-setup.md),
-검증 증거와 각 시험의 실행 안내는 [팀 README](../README.md)에서 찾는다.
-팀 실험의 현재 성공/실패와 중요한 수정 이력은 [시행착오 기록](experiment-log.md)에 누적한다.
-`build/install/log`와 `build-docker/install-docker/log-docker`는 Git 추적 대상이 아니다.
+새 실차 빌드는 `mitt_msgs`, `mitt_description`, `mitt_control`, `mitt_localization`,
+`mitt_navigation`, `mitt_hardware`, `mitt_sim`, `mitt_bringup`의 **8개 패키지**를 선택한다.
+`mitt_sim`은 bringup의 자산 의존성 때문에 포함하며 이 단계에서 Gazebo를 실행하지 않는다.
+기존 `mrider_*` 실험 코드는 삭제하지 않지만 이 설치·빌드 대상에서 제외한다.
 
-레거시 `ros1_ws/`(ROS1 Catkin)와 `training/`(ViNT·depth 학습)은 이 fork에 없다.
-**이전 팀 저장소**(`kimdonggue/-Hansla-MRider-Autonomous-Driving`)에 보존되어 있으며
-현행 ROS2 실행에 필요하지 않다.
+네이티브 실차 노트북은 `build-real/install-real/log-real`을 사용한다.
+다른 PC·Docker의 `build/install/log` 또는 `build-docker/install-docker/log-docker`를 복사하지 않는다.
+코드와 측정값·증거를 전달하고 새 환경에서 다시 빌드한다.
+
+차량 1 LiDAR 본네트 위치는 아직 미실측·URDF 미반영 상태다. 과거 그림의 센서 배치를 실차 TF로 사용하지 않는다.
+현재 미추적 `mitt_hardware` 등은 원격 clone이나 커밋된 HEAD만의 동기화로 전달되지 않을 수 있으므로
+[새 노트북 소스 인계 절차](new-pc-setup.md)를 먼저 따른다.

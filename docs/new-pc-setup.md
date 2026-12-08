@@ -1,106 +1,338 @@
-# 새 팀원 PC — ROS2 Humble 설치·빌드
+# 새 노트북 설치 설명서 — Ubuntu 22.04 · ROS 2 Humble · 실차
 
-platinum의 기존 `ros2_humble`에서 실행하는 현재 절차는 [기존 컨테이너 설명서](existing-humble-container.md)를 따른다.
+**기준일: 2026-12-06.** Ubuntu 22.04 LTS에서 Docker 없이 공식 `mitt_*` 스택과 팀 `mitt_hardware`를 설치한다.
+차량은 **vehicle 1 / ROS domain 11**, LiDAR는 **RPLiDAR A2M4-R2**, MCU는 Teensy다.
+카메라 모델·보정 파일·USB serial은 실제 장치에서 확인한다. 학습 모델·CUDA는 이 경로의 필수 조건이 아니다.
 
-대상: Ubuntu 22.04, ROS2 Humble, Python 3. ROS1 Noetic/Foxy 환경을 source하지 않은 새 터미널을 사용한다.
-Humble은 [공식 deb 설치 절차](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)로 설치한다.
-`source`는 설치 명령이 아니다. `/opt/ros/humble/setup.bash`가 없으면 아래 빌드를 진행하지 않는다.
-먼저 `cat /etc/os-release`와 `ls /opt/ros`로 실행 중인 환경을 확인한다.
-Linux Mint 20.2 / Ubuntu 20.04 호스트에서는 이 Ubuntu 22.04용 설치 절차를 그대로 실행하지 않는다.
-Docker 없이 실행하려면 Ubuntu 22.04가 설치된 PC 또는 별도 OS 환경에 Humble을 먼저 설치한다.
+**장착 정보 갱신(12/03):** LiDAR는 **앞바퀴 조향축 부근 본네트**에 설치한다.
+현재 URDF에는 기존 마스트 위치가 남아 있으므로, [장착 측정·TF·가림 검증](rplidar-a2-setup.md#vehicle1-bonnet-mount)을 완료해야 한다.
+노트북 설치와 센서 단독 확인은 진행할 수 있지만, 새 장착 TF를 반영하기 전 SLAM/AMCL/Nav2 실차 시험으로 넘어가지 않는다.
 
-이후 아래 명령은 팀 저장소 checkout을 새로 준비하는 경우다. 기존 checkout은 로컬 변경부터 확인한다.
+이 문서는 **설치 → 소스 전달 → 빌드 → 차량 없는 시험 → 장치 준비**까지다.
+이후 통신·bench·수동 주행·지도 작성·자율주행은 [실차 연결·주행·검증 설명서](real-world-test-guide.md)를 순서대로 따른다.
+각 단계의 통과 조건을 확인하고 다음 단계로 이동한다. 이전 단계가 실패했는데 오래된 install을 source해 계속하지 않는다.
+
+| 현재 확인한 것 | 아직 실제 차량에서 확인할 것 |
+|---|---|
+| Humble 컨테이너에서 hardware 시험 56개 통과(2026-11-30) | 이 새 노트북의 설치·빌드·시험 재실행 |
+| 축거 0.533 m, 윤거 0.435 m, 바퀴 반경 0.101 m, 최소 회전반경 2.10 m | DBW 조향 이후 회전반경, footprint·센서 장착 위치 재확인 |
+| 공식 controller와 plugin의 모의 DBW 연결 | 실제 firmware·시간 동기·명령/상태 ≥50 Hz·독립 정지 |
+| 보정 누락 시 plugin 초기화 거부 | 조향 기준·`meters_per_tick` 확정 후 보정 승인 |
+| plugin 초기 제한 0.5 m/s·전진 | Nav2 기본 0.6 m/s·후진 요청과 검증된 운용 범위 일치 |
+
+설치 성공은 주행 허가가 아니다. 현재 `calibration_verified: false`를 오류 회피용으로 바꾸지 않는다.
+실차 시험은 아직 **NOT RUN**이다. [hardware 구현·시험 근거](../ros2_ws/src/mitt_hardware/README.md)를 함께 읽는다.
+
+## 1. OS와 ROS 2 설치
+
+ROS 1, Conda, 기존 Docker workspace를 source하지 않은 새 터미널에서 확인한다.
 
 ```bash
-sudo apt-get install git python3-colcon-common-extensions python3-rosdep python3-pytest python3-scipy python3-opencv \
-  ros-humble-ros-base ros-humble-ackermann-msgs ros-humble-rviz2 ros-humble-gazebo-ros-pkgs \
-  ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-toolbox \
-  ros-humble-launch-testing-ament-cmake ros-humble-launch-testing-ros
+cat /etc/os-release
+uname -m
+locale
+```
+
+**통과:** Ubuntu `22.04` / `jammy`, 지원 아키텍처 `x86_64` 또는 `aarch64`, UTF-8 locale.
+Mint/Ubuntu 20.04에는 아래 Jammy 패키지를 설치하지 않는다. `source`는 설치 명령이 아니다.
+
+```bash
+sudo apt update
+sudo apt install -y locales software-properties-common curl ca-certificates
+sudo locale-gen en_US en_US.UTF-8
+sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+export LANG=en_US.UTF-8
+sudo add-apt-repository universe
+
+# 공식 ros2-apt-source 1.3.0 Jammy 파일과 SHA256을 함께 고정
+curl --fail --location --retry 3 \
+  https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.3.0/ros2-apt-source_1.3.0.jammy_all.deb \
+  -o /tmp/mrider-ros2-apt-source.deb
+printf '%s  %s\n' \
+  110b9a462d55252decb8b7c816f61c2ba0d9890ce5fb93ac504e97cae5860d76 \
+  /tmp/mrider-ros2-apt-source.deb | sha256sum --check
+# 위 검사 OK를 확인한 뒤 설치
+sudo dpkg -i /tmp/mrider-ros2-apt-source.deb
+sudo apt update
+sudo apt upgrade
+sudo apt install -y ros-humble-desktop ros-dev-tools
 source /opt/ros/humble/setup.bash
-git clone --branch sw/software-autonomy https://github.com/dongguekim-rgb/mrider.git ~/mrider-team
-git -C ~/mrider-team remote add upstream https://github.com/jrkwon/mrider.git
+printenv ROS_DISTRO
+ros2 pkg prefix rclcpp
+```
+
+**통과:** SHA256 OK, apt 오류 없음, `ROS_DISTRO=humble`, `rclcpp` 경로 `/opt/ros/humble`.
+OS 업데이트가 재부팅을 요구하면 먼저 재부팅한다. 특히 새 22.04의 systemd/udev 업데이트를 건너뛰지 않는다.
+출처: [ROS Humble 공식 절차](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html),
+[공식 apt 저장소 설정 원문](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/_Apt-Repositories.rst),
+[ros2-apt-source 1.3.0](https://github.com/ros-infrastructure/ros-apt-source/releases/tag/1.3.0).
+
+## 2. 현재 소스를 새 노트북으로 전달
+
+**현재 `mitt_hardware`는 로컬 작업 내용에 포함되어 있다. 원격 branch를 clone하는 것만으로 같은 코드가 생기지는 않는다.**
+실차 문서 정리와 12/07 체크리스트를 반영한 **12/06 전달본** 두 파일을 USB 등으로 새 노트북의 `~/Downloads`에 복사한다.
+이전 전달본을 이미 복원했다면 12/06 전달본을 별도 폴더에 복원하여 변경을 비교한다. 기존 작업 폴더를 덮어쓰지 않는다.
+12/06 정리에서는 실행 코드·차량 설정을 변경하지 않았다. 12/03 전달본으로 설치·시험을 마친 노트북은
+문서 변경을 확인하고 현장 체크리스트의 환경·소스 확인부터 진행한다. 소스·설정 변경이나 실패가 없으면 재설치·전체 시험을 반복할 필요는 없다.
+
+- `mrider-real-laptop-2026-12-06-merge3.tar.gz`
+- `mrider-real-laptop-2026-12-06-merge3.tar.gz.sha256`
+
+전달본은 Git bundle, tracked 변경 patch, 새 파일, 파일별 SHA256 manifest와 복원 스크립트로 구성된다.
+빌드 cache·설치 overlay를 다른 PC에서 가져오는 방식이 아니다. 기존 코드와 문서의 로컬 변경도 보존한다.
+
+```bash
+sudo apt install -y git python3
+cd ~/Downloads
+sha256sum --check mrider-real-laptop-2026-12-06-merge3.tar.gz.sha256
+# OK일 때만 아래 압축 해제와 복원 진행
+tar -xzf mrider-real-laptop-2026-12-06-merge3.tar.gz
+bash mrider-real-laptop-2026-12-06-merge3/restore.sh "$HOME/mrider-team"
+git -C ~/mrider-team branch --show-current
+git -C ~/mrider-team rev-parse HEAD
+git -C ~/mrider-team remote -v
+git -C ~/mrider-team status --short
+```
+
+**통과:** 복원기가 `SOURCE VERIFIED`를 출력하고 branch는 `sw/software-autonomy`다.
+기준 커밋은 `63df89d23dba2531770f66c3b7828c9b8288d5c6`이며, 추가 변경은 manifest/patch에 기록된다.
+따라서 Git HEAD 하나만으로 이 전달본 전체를 식별하지 않는다. archive SHA256도 기록한다.
+복원기는 기존 `~/mrider-team`을 덮어쓰지 않는다. 이미 있으면 로컬 변경을 확인하고 새 경로를 사용하거나 기존 작업을 별도로 보존한다.
+
+remote는 `origin=https://github.com/dongguekim-rgb/mrider.git`, `upstream=https://github.com/jrkwon/mrider.git`이다.
+교수님 main을 받는 것과 로컬 hardware 구현을 전달하는 것은 별개다. 개인 Lab 저장소를 사용하지 않는다.
+
+```bash
+# 사용자 지정 Git identity: 이 checkout에만 적용
+git -C ~/mrider-team config user.name junkybox
+git -C ~/mrider-team config user.email tim020@naver.com
+mkdir -p ~/mrider-deployment-records
+git -C ~/mrider-team rev-parse HEAD > ~/mrider-deployment-records/source-head.txt
+git -C ~/mrider-team status --short > ~/mrider-deployment-records/source-status.txt
+```
+
+향후 검증된 변경이 원격에 올라가면 해당 **커밋을 확인한 clone**으로 이 단계를 대체할 수 있다.
+전달본 복원과 clone을 같은 디렉터리에 연달아 실행하지 않는다.
+
+## 3. 실차 패키지 의존성 설치
+
+```bash
+source /opt/ros/humble/setup.bash
+export PYTHONNOUSERSITE=1
+sudo apt install -y build-essential cmake git python3-colcon-common-extensions \
+  python3-rosdep python3-vcstool python3-pytest python3-yaml v4l-utils \
+  ros-humble-controller-manager ros-humble-hardware-interface \
+  ros-humble-ackermann-steering-controller ros-humble-joint-state-broadcaster \
+  ros-humble-robot-localization ros-humble-navigation2 ros-humble-nav2-bringup \
+  ros-humble-slam-toolbox ros-humble-xacro ros-humble-robot-state-publisher \
+  ros-humble-twist-mux ros-humble-joy ros-humble-teleop-twist-joy \
+  ros-humble-rplidar-ros ros-humble-usb-cam ros-humble-camera-calibration \
+  ros-humble-rqt-image-view ros-humble-tf2-tools
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
   sudo rosdep init
 fi
 rosdep update
-cd ~/mrider-team/ros2_ws
-rosdep install --from-paths src/mrider_autonomy src/mrider_navigation_sim src/mitt_description \
-  --ignore-src --rosdistro humble -r -y
-colcon build --symlink-install --packages-up-to mrider_navigation_sim --cmake-args -DBUILD_TESTING=ON
-source install/setup.bash
-ros2 pkg prefix mrider_autonomy
-colcon test --packages-select mrider_autonomy mrider_navigation_sim --executor sequential --ctest-args -j1 --output-on-failure
-colcon test-result --test-result-base build/mrider_autonomy/test_results --verbose
-colcon test-result --test-result-base build/mrider_navigation_sim/test_results --verbose
+dpkg-query -W 'ros-humble-*' > ~/mrider-deployment-records/ros-debs.tsv
 ```
 
-각 터미널에서 `/opt/ros/humble/setup.bash`와 팀 `ros2_ws/install/setup.bash`를 source한다.
-`mrider_navigation_sim`에는 SLAM 종료와 Nav2의 오래된 costmap 대기를 정리하는 C++ 실행 파일도 포함된다. `package.xml`의 `rclcpp`·`slam_toolbox`·`nav2_controller`·Boost·TBB 의존성은 위 `rosdep install`로 설치하고, 수정 뒤에는 colcon 빌드를 다시 한다.
-`catkin_make`/`catkin build`는 현행 workspace에 사용하지 않는다. 다른 PC의 build/install 디렉터리를 복사하지 않는다.
-이 문서의 clone은 해당 커밋이 원격에 존재할 때 재현된다. 전달받은 checkout이면 clone을 생략하고 커밋 해시를 기록한다.
+**통과:** apt/rosdep 오류 없음. `rosdep init`은 최초 한 번, `rosdep update`는 일반 사용자로 실행한다.
+새 apt 버전과 기존 시험 환경은 다를 수 있으므로 패키지 버전을 기록하고 시험을 다시 실행한다.
+이 설치 범위에는 공식 `rplidar_ros`가 포함된다. 별도 `sllidar_ros2`를 선택하면 [A2 설명서](rplidar-a2-setup.md)를 따른다.
 
-위 명령은 팀 센서 시험과 그 의존 패키지를 빌드한다. 공식 Gazebo twin 전체 설치·빌드는 [원본 절차](run-the-twin.md)를 따른다.
-현재 브랜치·커밋은 `git branch --show-current`, `git rev-parse HEAD`로 기록한다.
+## 4. micro-ROS agent 설치 — `~/uros_ws`
 
-실행: [카메라·LiDAR 센서 주행](sensor-only-navigation.md), [대형 맵·좌우회전](large-office-navigation.md).
-초기 제어기의 비교 시험은 [Pure Pursuit 기준 시험](simulation-test-guide.md)이다. 센서 SDK와 micro-ROS agent는
-[A2M4-R2 설명서](rplidar-a2-setup.md), [Teensy 통합](teensy-ros2-integration.md)에 따라 별도 설치한다.
-센서와 agent 없이도 모의 데모·테스트를 실행할 수 있다. GPU·모델 가중치는 필요하지 않다.
-
-## Docker 검증 대안
-
-호스트 OS가 다르면 저장소 루트에서 전용 이미지로 빌드/시험한다. 장치·호스트 네트워크를 공유하지 않는다.
+Teensy firmware를 노트북에서 자동 flash하지 않는다. 이 단계는 **호스트 agent** 설치다.
+새 터미널에서 시작하며 기존 `~/uros_ws`가 있으면 덮어쓰지 말고 버전부터 확인한다.
 
 ```bash
-docker build -f tools/ros2/Dockerfile -t mrider-humble-test .
-docker run --rm -e ROS_DOMAIN_ID=187 -e ROS_LOG_DIR=/tmp/mrider-logs \
-  -e LOGNAME="$(id -un)" \
-  -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work mrider-humble-test \
-  bash tools/ros2/verify.sh
-```
-
-`verify.sh`는 Docker 내부에서 `build-docker/install-docker/log-docker`를 사용하고,
-네이티브 환경에서는 `build/install/log`를 사용한다. 컨테이너의 후속 실행 터미널은
-`source /work/ros2_ws/install-docker/setup.bash`를 사용한다.
-호스트에서 이 컨테이너용 setup을 source하지 않는다. 설치 결과에는 절대 경로가 들어 있다.
-
-### 기존 Docker 산출물을 호스트에서 빌드한 경우
-
-`CMakeCache.txt ... /work/... is different than ... /home/...` 오류는 서로 다른 경로의 빌드 결과를 재사용한 것이다.
-`ros2: command not found` 또는 Humble setup 파일 누락이 함께 있으면, 먼저 **Humble 설치 환경**부터 준비해야 한다.
-`rosdep update`는 사용자 의존성 데이터베이스를 갱신하며 Humble 자체를 설치하지 않는다.
-초기화 순서는 위 설치 블록의 `sudo rosdep init`(최초 1회) → `rosdep update`이다.
-
-Humble이 준비된 Ubuntu 22.04 네이티브 환경에서 기존 산출물을 보존하며 새로 빌드하려면 다음과 같이 백업한다.
-소스 디렉터리 `src`는 이동하지 않는다. 기존 ROS 환경을 source하지 않은 새 터미널에서 실행한다.
-
-```bash
-cd ~/mrider-team/ros2_ws
-backup_dir="legacy-build-$(date +%Y%m%d-%H%M%S)"
-mkdir "$backup_dir"
-for directory in build install log; do
-  if [ -e "$directory" ]; then mv "$directory" "$backup_dir/"; fi
-done
 source /opt/ros/humble/setup.bash
-rosdep update
-rosdep install --from-paths src/mrider_autonomy src/mrider_navigation_sim src/mitt_description \
-  --ignore-src --rosdistro humble -r -y
-colcon build --symlink-install --packages-up-to mrider_navigation_sim --cmake-args -DBUILD_TESTING=ON
-source install/setup.bash
-ros2 pkg prefix mrider_navigation_sim
+export PYTHONNOUSERSITE=1
+mkdir -p ~/uros_ws/src
+cd ~/uros_ws
+git clone --branch humble https://github.com/micro-ROS/micro_ros_setup.git src/micro_ros_setup
+git -C src/micro_ros_setup checkout --detach 99757720fdf33031a41288d8b69c7c0356f2db64
+rosdep install --from-paths src --ignore-src --rosdistro humble -r -y
+colcon build --symlink-install --packages-select micro_ros_setup --parallel-workers 2
+source install/local_setup.bash
+ros2 run micro_ros_setup create_agent_ws.sh
+git -C src/uros/micro-ROS-Agent checkout --detach c93ee764e0d2ef4907aeb29233c68cb5f4b56976
+git -C src/uros/micro_ros_msgs checkout --detach c9062eb3860d16c1bff1423923de3b0956fd4734
+ros2 run micro_ros_setup build_agent.sh --parallel-workers 2
+source install/local_setup.bash
+ros2 pkg prefix micro_ros_agent
+ros2 pkg executables micro_ros_agent
+vcs export --exact src > ~/mrider-deployment-records/micro-ros-exact.repos
 ```
 
-백업 폴더는 로컬 생성물이며 커밋하지 않는다.
-GUI는 데스크톱 PC의 네이티브 실행을 기준으로 한다. headless 테스트 통과는 GPU/OpenGL·디스플레이 연결의 합격을 의미하지 않는다.
+**통과:** build 성공, `micro_ros_agent micro_ros_agent` 실행 파일과 `~/uros_ws` 아래 package 경로 확인.
+firmware와 Humble·`mitt_msgs`·domain 11·serial 115200·시간 동기/QoS가 맞는지는 실제 연결 때 따로 확인한다.
+설치 버전 근거: [micro_ros_setup](https://github.com/micro-ROS/micro_ros_setup/tree/99757720fdf33031a41288d8b69c7c0356f2db64),
+[Agent](https://github.com/micro-ROS/micro-ROS-Agent/tree/c93ee764e0d2ef4907aeb29233c68cb5f4b56976),
+[micro_ros_msgs](https://github.com/micro-ROS/micro_ros_msgs/tree/c9062eb3860d16c1bff1423923de3b0956fd4734).
+이 소스 핀은 설치 레시피의 기준이며 팀 Teensy와의 연결 합격 기록은 아니다.
 
-## 빌드 경로 분리 검증 (2026-11-17)
+## 5. 팀 실차 workspace 빌드
 
-Humble이 없는 Linux Mint 20.2 호스트에서 `verify.sh`가 설명과 함께 exit 2로 중단되는 것을 확인했다.
-Docker의 새 `build-docker/install-docker` 경로에서 두 패키지 빌드와 전체 회귀 검증을 실행했고,
-**110 tests, 0 errors, 0 failures, 0 skipped**였다. 직선·곡선 offline demo도 완료했다.
-[이번 실행 출력](build/evidence/legacy-results/indoor/build-isolation.log)을 참조한다. 호스트 네이티브 Humble 실행은 설치되어 있지 않아 수행하지 않았다.
+기존 Docker의 `/work`, `/root`용 build/install을 복사하지 않는다. 네이티브 전용
+**`build-real / install-real / log-real`**을 사용한다. 이 단계에는 Gazebo나 커스텀 시뮬레이터가 필요 없다.
+공식 `mitt_bringup`이 `mitt_sim`의 설치 자산에 의존하므로 `mitt_sim`도 선택하되,
+실차에서 실행하지 않는 `ros_gz_sim`, `ros_gz_bridge` 의존성만 명시적으로 제외한다.
 
-공식 차량 파라미터 생성기는 임시 파일명에 사용자명을 사용한다. 호스트 UID로 컨테이너를 실행할 때
-해당 UID가 컨테이너 `/etc/passwd`에 없으면 `getpass.getuser()`가 실패할 수 있으므로 위와 같이
-실제 사용자명을 `LOGNAME`으로 전달한다. 공식 업데이트 후 재빌드·차량별 실행은
-[차량별 설정과 검증](build/vehicle1-measurements-2026-11-23.md)을 따른다.
+```bash
+source /opt/ros/humble/setup.bash
+source ~/uros_ws/install/local_setup.bash
+export PYTHONNOUSERSITE=1
+cd ~/mrider-team/ros2_ws
+rosdep install --from-paths \
+  src/mitt_msgs src/mitt_description src/mitt_control src/mitt_localization \
+  src/mitt_navigation src/mitt_hardware src/mitt_sim src/mitt_bringup \
+  --ignore-src --rosdistro humble -r -y --skip-keys 'ros_gz_sim ros_gz_bridge'
+colcon --log-base log-real build \
+  --build-base build-real --install-base install-real --symlink-install \
+  --packages-select mitt_msgs mitt_description mitt_control mitt_localization \
+  mitt_navigation mitt_hardware mitt_sim mitt_bringup \
+  --parallel-workers 2 --cmake-args -DBUILD_TESTING=ON
+source install-real/setup.bash
+ros2 pkg prefix mitt_hardware
+ros2 pkg prefix mitt_bringup
+ros2 pkg prefix micro_ros_agent
+cd ~/mrider-team
+python3 scripts/check_vehicle_dims.py
+dpkg-query -W > ~/mrider-deployment-records/apt-packages-final.tsv
+```
+
+**통과:** 선택한 8개 패키지의 build 성공, hardware/bringup prefix가 `install-real` 아래다.
+`vehicle 1: 4 measured`와 Nav2 radius **2.21 m**를 확인한다.
+2.21 m는 2.10 m × 1.05를 cm 단위로 올림한 계획 반경이며 새 실측 결과가 아니다.
+`catkin_make` / `catkin build`는 ROS 1 용이므로 이 workspace에서 사용하지 않는다.
+
+## 6. 차량 없는 시험
+
+실차 domain 11과 분리된 **domain 173·localhost**에서 실행한다. agent·센서·모터는 필요 없다.
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/uros_ws/install/local_setup.bash
+source ~/mrider-team/ros2_ws/install-real/setup.bash
+export PYTHONNOUSERSITE=1
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export ROS_DOMAIN_ID=173
+export ROS_LOCALHOST_ONLY=1
+export MRIDER_HARDWARE_REPORT_DIR="$HOME/mrider-deployment-records/hardware-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$MRIDER_HARDWARE_REPORT_DIR"
+cd ~/mrider-team/ros2_ws
+colcon --log-base log-real test --build-base build-real --install-base install-real \
+  --packages-select mitt_hardware --executor sequential --event-handlers console_direct+ \
+  --ctest-args -j1 --output-on-failure
+colcon test-result --test-result-base build-real/mitt_hardware --verbose
+```
+
+**기준 결과:** 기존 시험은 28 core + 27 ROS plugin + 1 공식 controller 연결 = **56 passed, 0 failures**다.
+새 노트북의 실제 출력·XML·보고서를 기록한다. 다른 의존 패키지의 test wrapper 수를 이 56개에 더하지 않는다.
+실패하면 logs/버전/소스 hash를 비교하며, 시험 통과만으로 센서·firmware·실차가 검증됐다고 판단하지 않는다.
+
+## 7. 매 터미널 공통 환경
+
+아래는 한 번만 생성한다. 기존 파일이 있다면 먼저 내용을 보존/비교한다. `.bashrc`에 ROS 1과 여러 overlay를 무작정 추가하지 않는다.
+
+```bash
+mkdir -p ~/.config/mrider
+cat > ~/.config/mrider/vehicle1.bash <<'EOF'
+source /opt/ros/humble/setup.bash
+MITT_VEHICLE=1 source "$HOME/mrider-team/ros2_ws/setup_env.sh"
+source "$HOME/uros_ws/install/local_setup.bash"
+source "$HOME/mrider-team/ros2_ws/install-real/setup.bash"
+if [ -f "$HOME/.config/mrider/devices.bash" ]; then
+  source "$HOME/.config/mrider/devices.bash"
+fi
+EOF
+source ~/.config/mrider/vehicle1.bash
+printenv ROS_DISTRO ROS_DOMAIN_ID ROS_LOCALHOST_ONLY RMW_IMPLEMENTATION
+ros2 pkg prefix mitt_hardware
+ros2 pkg prefix micro_ros_agent
+```
+
+**통과:** humble / 11 / 1 / rmw_fastrtps_cpp, 각각 올바른 workspace의 prefix.
+`setup_env.sh`는 기본 `install`을 자동 source할 수 있으므로 **`install-real`을 마지막 overlay로** 읽는다.
+차량 없는 domain 173 시험을 마친 터미널도 이 파일을 source한 뒤 domain 11을 확인한다.
+원격 시각화 PC를 붙이기 위한 DDS 네트워크 개방은 이 노트북 단독 절차의 범위가 아니다.
+
+## 8. USB 권한·포트·카메라 준비
+
+```bash
+sudo usermod -aG dialout,video "$USER"
+# 로그아웃 후 다시 로그인하고 새 터미널에서 확인
+id -nG
+ls -l /dev/serial/by-id/
+ls -l /dev/v4l/by-id/
+v4l2-ctl --list-devices
+```
+
+**통과:** 현재 로그인 그룹에 dialout/video가 있고 장치를 각각 식별했다.
+Teensy와 LiDAR를 `/dev/ttyACM0` 같은 번호만 보고 추측하지 않는다. 같은 USB 장치를 두 driver가 열지 않는다.
+`chmod 777`이나 root로 ROS 실행은 권한 설정의 대안이 아니다.
+
+실제 연결 경로를 입력하고 확인한다. 카메라는 metadata node가 아닌 영상 capture node를 선택한다.
+
+```bash
+read -r -p 'Teensy /dev/serial/by-id/...: ' DBW_PORT
+read -r -p 'A2 /dev/serial/by-id/...: ' LIDAR_PORT
+read -r -p 'Camera /dev/v4l/by-id/... capture node: ' CAMERA_DEVICE
+for device in "$DBW_PORT" "$LIDAR_PORT" "$CAMERA_DEVICE"; do
+  if [ ! -c "$device" ] || [ ! -r "$device" ] || [ ! -w "$device" ]; then
+    printf 'FAIL: 장치/권한 확인 필요: %s\n' "$device"
+  else
+    printf 'OK: %s\n' "$device"
+  fi
+done
+udevadm info --query=property --name="$DBW_PORT"
+udevadm info --query=property --name="$LIDAR_PORT"
+v4l2-ctl --device "$CAMERA_DEVICE" --list-formats-ext
+```
+
+**모두 OK일 때만** 다음으로 저장한다. serial이 없는 adapter는 담당자와 물리 USB 경로 또는 실제 속성 기반
+udev 규칙을 확정한다. 다른 장치의 serial을 복사해 `/dev/mitt_dbw` 별칭을 만들지 않는다.
+
+```bash
+# 보정 파일이 준비된 경우 file:///절대경로/camera.yaml 입력, 아직 없으면 빈 값
+read -r -p 'CameraInfo URL (미보정이면 Enter): ' CAMERA_INFO_URL
+printf 'export DBW_PORT=%q\nexport LIDAR_PORT=%q\nexport CAMERA_DEVICE=%q\nexport CAMERA_INFO_URL=%q\n' \
+  "$DBW_PORT" "$LIDAR_PORT" "$CAMERA_DEVICE" "$CAMERA_INFO_URL" > ~/.config/mrider/devices.bash
+source ~/.config/mrider/vehicle1.bash
+```
+
+공식 camera launch는 **1280×720 / 30 fps / MJPEG→RGB**다. 해당 mode가 장치에서 지원되는지 확인한다.
+미지원이면 지원 mode로 별도 driver를 구성하고 공식 bringup은 `camera:=false`로 실행한다.
+영상이 나온다는 사실과 CameraInfo 보정 완료는 다르다. 단독 실행·보정은 아래 표의 문서를 따른다.
+
+| 항목 | 단독 검증과 다음 단계 |
+|---|---|
+| LiDAR | [A2 단독 driver·baud·거리·frame 검사](rplidar-a2-setup.md). 공식 경로는 `rplidar_ros`, 115200, `laser_link`. 확인 후 독립 driver를 끄고 real launch의 driver 하나만 사용 |
+| 카메라 | [실차 설명서의 단독 검사](real-world-test-guide.md), [공식 CameraInfo 보정](build/06-bench-test.md#67-camera-intrinsics), [M4 검사표](real-world-test-guide.md#sensor-calibration). 장치 mode·frame·시각·실측 보정 |
+| Teensy | [DBW 통합 계약](teensy-ros2-integration.md). 실제 firmware 버전·domain·message·timestamp·mode·fault·주기 |
+| 차량 보정 | [hardware 보정 설명](../ros2_ws/src/mitt_hardware/README.md), [Calibration](design/calibration.md). 증거 없이 `calibration_verified` 변경 금지 |
+
+현재 공식 Nav2 costmap은 `/scan`을 사용한다. 카메라를 설치했다고 영상 분할·카메라 장애물 회피가 자동 활성화되지 않는다.
+
+## 9. 실차 실행과 문제 해결
+
+이제 [실차 연결·주행·검증 설명서](real-world-test-guide.md)의 **통신 → 보정 → bench → 수동 주행 → SLAM → AMCL → 조건부 Nav2** 순서를 따른다.
+그 문서의 조건을 충족하기 전에는 goal이나 주행 명령을 발행하지 않는다.
+
+| 증상 | 확인·조치 |
+|---|---|
+| Humble setup 없음, `ros2` 없음 | OS/apt 설치부터 완료. `source`나 rosdep만으로 ROS가 설치되지 않음 |
+| CMake가 `/work` 또는 `/root` 경로를 찾음 | 다른 PC/container cache 혼용. 소스는 보존하고 이 문서의 새 build-real/install-real 경로로 빌드 |
+| `micro_ros_agent` 없음 | §4 build와 공통 overlay 순서 확인 |
+| hardware package 없음 | 전달본 복원/manifest, §5 빌드와 `ros2 pkg prefix` 확인 |
+| 보정 미확인 오류 | 의도된 거부. 실제 조향 기준·tick 보정·bench 근거 준비 |
+| `/scan` 미수신 | 장치 권한, 중복 driver, baud·전원, 실제 A2/adapter 정보 확인 |
+| `failed to compute odom pose` | encoder/IMU 입력과 EKF `odom→base_link`, scan 시각/TF 검사. fake TF/pose를 추가하지 않음 |
+| Nav2가 시작되지 않음 | vehicle 1 / domain 11 / 측정 반경, map·TF·AMCL 확인 |
+| command 거부 또는 fault 유지 | 하드웨어/firmware 상태와 운용 범위 불일치 확인. 정상 status 복귀만으로 재출발하지 않음 |
+
+소스 manifest·apt 버전·firmware hash·장치 serial·보정 원자료·build/test XML·bag·실측 정지 결과를 함께 보관한다.
+팀 기록에는 [실환경 검증 양식](real-world-validation-template.md)을 사용한다.
+공식 시뮬레이션은 [교수님 twin 설명서](run-the-twin.md), 기존 platinum Docker의 경로 구분은
+[컨테이너 설명서](existing-humble-container.md)를 따른다. 이 실차 설치만으로 Gazebo까지 설치되었다고 보지 않는다.
+내일 현장에서의 순서는 [12월 7일 Merge 3 체크리스트](merge3-2026-12-07.md)를 따른다.

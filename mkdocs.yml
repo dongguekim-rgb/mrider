@@ -86,32 +86,23 @@ extra:
 nav:
   - 공식 프로젝트 소개: index.md
   - 팀 실행·문서 안내: https://github.com/dongguekim-rgb/mrider/blob/sw/software-autonomy/README.md
-  - 설치와 프로젝트:
-      - 새 PC 설치·빌드: new-pc-setup.md
-      - 기존 Humble Docker: existing-humble-container.md
-      - 폴더 구조: folder-tree.md
-      - 현재 알고리즘·입출력: architecture.md
-      - 공식 시작 안내: getting-started.md
-  - 센서 시뮬레이션:
-      - 기본 센서 Navigation: sensor-only-navigation.md
-      - 카메라 비학습 분할: classical-perception.md
-      - 좌우 우회·횡단: sensor-turns-simulation.md
-      - 대형 실내 맵: large-office-simulation.md
-      - 대형 맵 단계별 주행: large-office-navigation.md
-      - 시행착오·현재 검증 상태: experiment-log.md
-  - 초기 제어·GT 기준 시험:
-      - Pure Pursuit: simulation-test-guide.md
-      - Navigation: navigation-simulation-guide.md
-      - 실내: indoor-simulation-guide.md
-      - 좌우 조향: turns-simulation-guide.md
-      - 공식 Gazebo twin: run-the-twin.md
-  - 실환경 시험:
-      - 실차 시험 절차: real-world-test-guide.md
+  - 실차 준비와 Merge 3:
+      - 12월 7일 현장 체크리스트: merge3-2026-12-07.md
+      - 새 노트북 설치·빌드: new-pc-setup.md
+      - 실차 연결·검증: real-world-test-guide.md
       - 실차 기록 양식: real-world-validation-template.md
-      - RPLiDAR A2M4-R2: rplidar-a2-setup.md
       - Teensy 연동: teensy-ros2-integration.md
+      - RPLiDAR A2M4-R2·본네트 장착: rplidar-a2-setup.md
       - 조향 보정: steering-calibration-ko.md
       - Vehicle 1 실측값: build/vehicle1-measurements-2026-11-23.md
+  - 팀 프로젝트 설명:
+      - 현재 구조·입출력: architecture.md
+      - 폴더 구조: folder-tree.md
+      - 실차 통합·검증 기록: experiment-log.md
+      - 기존 Humble Docker 환경: existing-humble-container.md
+  - 공식 시작·시뮬레이션:
+      - 공식 시작 안내: getting-started.md
+      - 공식 Gazebo twin: run-the-twin.md
   - 공식 설계:
       - 개요: design/overview.md
       - 아키텍처: design/architecture.md

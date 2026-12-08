@@ -1,0 +1,79 @@
+{
+  "result": "FAILED",
+  "scope": "official ros2_control controllers with synthetic DBW, no real hardware",
+  "ros_domain_id": 173,
+  "localhost_only": true,
+  "synthetic_calibration": {
+    "meters_per_tick": 0.001,
+    "steering_reference": "center"
+  },
+  "checks": [
+    {
+      "name": "straight",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.0,
+      "expected_dbw_angle_rad": 0.0,
+      "last_dbw_command": {
+        "monotonic_s": 9854332.239278752,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.0,
+        "stamp_ns": 1796021468618686346
+      },
+      "command_count": 36
+    },
+    {
+      "name": "left",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.03,
+      "expected_dbw_angle_rad": 0.1061989457463886,
+      "last_dbw_command": {
+        "monotonic_s": 9854332.599276908,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.10619894415140152,
+        "stamp_ns": 1796021468978747867
+      },
+      "command_count": 36
+    },
+    {
+      "name": "right",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": -0.03,
+      "expected_dbw_angle_rad": -0.1061989457463886,
+      "last_dbw_command": {
+        "monotonic_s": 9854332.989267424,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": -0.10619894415140152,
+        "stamp_ns": 1796021469368693285
+      },
+      "command_count": 39
+    },
+    {
+      "name": "reference_timeout",
+      "result": "PASS"
+    },
+    {
+      "name": "motion_before_dropout",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.0,
+      "expected_dbw_angle_rad": 0.0,
+      "last_dbw_command": {
+        "monotonic_s": 9854333.90938044,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.0,
+        "stamp_ns": 1796021470288766959
+      },
+      "command_count": 36
+    }
+  ],
+  "geometry_from_official_xacro": {
+    "wheelbase": 0.533,
+    "track_width": 0.435,
+    "wheel_radius": 0.101,
+    "min_turning_radius": 2.1
+  },
+  "observed_command_rate_hz": 99.99522122278552
+}

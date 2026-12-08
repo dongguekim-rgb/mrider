@@ -2,6 +2,8 @@
 
 기본 판정은 **NOT RUN**입니다. 실제 속도·거리 계측을 명령값이나 검증되지 않은 상태값으로 대신하지 않습니다.
 선택한 구성에 해당하지 않는 항목은 N/A와 사유를 기록하며, 미실행 필수 항목은 NOT RUN으로 남깁니다.
+2026-12-08 기준 [Week 13](course/weeks/w13.md)의 **F710 경로** 검증 항목을 반영했습니다.
+12/07 현장 결과가 있으면 해당 날짜·소스·bag·측정값을 기입하며, 문서 갱신을 시험 성공으로 기록하지 않습니다.
 
 ## 시험 식별 및 사전 기준
 
@@ -12,9 +14,13 @@
 | 지도 버전·해시 / 목표 좌표 / 준비 데이터 비용 | 미정 |
 | 시험 단계 / 차량 ID / 노면 / 조명 / 하중 | 미정 |
 | 코드·firmware 커밋 / launch / 환경 버전 | 미정 |
+| 실제 flash된 firmware hash / E팀 소스와 일치 확인자 | 미정. 후보는 E팀 `electrical/firmware`의 `f89ed8ecb90aa12a0b83f921df7fd62961e345a0`, 실제 탑재 버전은 별도 확인 |
+| F710·전용 동글 ID / X 모드 / `/joy` mapping | 미정 |
+| 일반·turbo·yaw scale / 실제 teleop parameter dump | 미정. 일반·turbo 모두 현 plugin 0.5 m/s 이하, 후진·저속 곡률은 별도 검증 |
+| DBW publisher / 공식 controller·plugin 또는 임시 우회 경로 | 미정. `MittSystem`과 `cmd_vel_to_dbw` 동시 실행 금지; 우회 시연은 Merge 3 plugin 검증 아님 |
 | Nav2·차량·정지 정책 YAML / 해시 | 미정 |
 | 지도 작성·검증 bag 출처 / 평가 경로 분리 | 미정 |
-| 센서 모델 / 장착 / 캘리브레이션 / TF | RPLiDAR A2M4-R2; 115200 baud 기준, 본네트 장착 예정. 실측 pose·TF 반영·가림 및 실기 호환성 미확인 |
+| 센서 모델 / driver 버전 / 장착 / 캘리브레이션 / TF | RPLiDAR A2M4-R2; 현재 `sllidar_ros2`, 115200 baud·빈 scan_mode 기준. 본네트 실측 pose·TF 반영·가림 및 해당 실물 호환성 확인 필요 |
 | 시계 동기 / 최대 동기 오차 | 미정 |
 | 속도·조향·변화율 한계 | 미정 |
 | 센서 age·상대 시각 오차·처리 지연 한계 | 미정 |
@@ -42,6 +48,11 @@
 | 실제 센서 연결·구동 차단 상태 | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
 | 장애물 정지 / scan 오류·복구 | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
 | DBW 단위·부호·제한·watchdog | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
+| F710 X 모드·동글·실제 버튼/축 | 구동 차단 상태 `/joy` 개별 입력 관측 | 장치/동글 식별, 중립, index·부호 일치 | 미측정 | NOT RUN | 없음 |
+| F710 → mux → 공식 controller → MittSystem | 선행 합격 후 wheels-off bench, joy/command/status 동시 기록 | 단일 DBW publisher, 실측 조향·구동 응답 | 미측정 | NOT RUN | 없음 |
+| F710 deadman 해제·동글 상실·재연결 | 회차별 실제 정지·재허가 측정 | 사전 정지 지연/거리 기준, 자동 재출발 없음 | 미측정 | NOT RUN | 없음 |
+| F710 명령 중 RC takeover | wheels-off bench에서 양 축 제어권 인계 | 실제 RC 우선권·fault/재허가·물리 정지 근거 | 미측정 | NOT RUN | 없음 |
+| F710 일반/turbo 제한·후진·저속 고곡률 | launch parameter와 승인된 bench 경계값 대조 | plugin 운용 범위 일치; scale 조정만으로 판정하지 않음 | 미측정 | NOT RUN | 없음 |
 | E-stop / RC override / 재허가 | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
 | 수동 저속 정지거리·지연 | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
 | 직선 / 곡선 경로 추종 | 미정 | 미정 | 미측정 | NOT RUN | 없음 |
@@ -66,3 +77,6 @@
 - 최종 판정 및 확인자: NOT RUN / 미정
 
 관련 절차: [현행 공식 스택 구조](architecture.md), [실차 시험](real-world-test-guide.md), [12/07 Merge 3](merge3-2026-12-07.md).
+
+- F710 LB 해제 시험 시 RB도 해제했는가: ____
+- 제한된 bench에서 `enable_turbo_button=-1` 적용 및 RB 비활성 확인 증거: ____

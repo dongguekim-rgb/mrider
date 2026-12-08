@@ -1,0 +1,62 @@
+{
+  "result": "PASS",
+  "scope": "synthetic Joy and official teleop/mux, no real F710 or vehicle",
+  "ros_domain_id": 173,
+  "localhost_only": true,
+  "profile": "default",
+  "checks": [
+    {
+      "name": "LB_forward_left",
+      "result": "PASS",
+      "linear_mps": 0.2,
+      "yaw_rate_rad_s": 0.2
+    },
+    {
+      "name": "joystick_priority_over_live_navigation",
+      "result": "PASS"
+    },
+    {
+      "name": "LB_forward_right",
+      "result": "PASS",
+      "linear_mps": 0.2,
+      "yaw_rate_rad_s": -0.2
+    },
+    {
+      "name": "release_enable_sends_zero",
+      "result": "PASS",
+      "linear_mps": 0.0,
+      "yaw_rate_rad_s": 0.0
+    },
+    {
+      "name": "RB_default_turbo_speed_and_yaw",
+      "result": "PASS",
+      "linear_mps": 1.0,
+      "yaw_rate_rad_s": 0.25
+    },
+    {
+      "name": "release_turbo_sends_zero",
+      "result": "PASS",
+      "linear_mps": 0.0,
+      "yaw_rate_rad_s": 0.0
+    }
+  ],
+  "launch_overrides": [],
+  "official_parameters": {
+    "require_enable_button": true,
+    "enable_button": 4,
+    "enable_turbo_button": 5,
+    "axis_linear.x": 1,
+    "axis_angular.yaw": 3,
+    "scale_linear.x": 0.5,
+    "scale_linear_turbo.x": 1.0,
+    "scale_angular.yaw": 0.8,
+    "scale_angular_turbo.yaw": 1.0,
+    "use_sim_time": false
+  },
+  "limitations": [
+    "Default turbo 1.0 m/s exceeds MittSystem initial 0.5 m/s limit.",
+    "Default turbo yaw scale 1.0 is independent of the scale_angular argument.",
+    "Synthetic axes do not prove the physical F710 mapping or USB behavior.",
+    "Software deadman/mux does not prove RC override, E-stop or motor stopping."
+  ]
+}

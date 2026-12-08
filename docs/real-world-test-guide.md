@@ -1,12 +1,15 @@
 # ROS 2 실차 연결·주행·검증 설명서
 
-**2026-12-03 기준 · Ubuntu 22.04 네이티브 · ROS 2 Humble · vehicle 1 / domain 11.**
-[새 노트북 설치·빌드](new-pc-setup.md)를 완료한 뒤 이 문서를 따른다. 12/07 현장 순서는 [Merge 3 체크리스트](merge3-2026-12-07.md)에 있다. 공식 `mitt_*` 스택과
+**2026-12-08 업데이트 · Ubuntu 22.04 네이티브 · ROS 2 Humble · vehicle 1 / domain 11.**
+[새 노트북 설치·빌드](new-pc-setup.md)를 완료한 뒤 이 문서를 따른다. 12/07 이후 미완료 증거 확인은 [Merge 3 체크리스트](merge3-2026-12-07.md)에 있다. 공식 `mitt_*` 스택과
 [mitt_hardware](../ros2_ws/src/mitt_hardware/README.md)를 연결하는 절차다.
 기존 `mrider_navigation_sim`의 모의 command·arm/start 서비스는 이 실차 절차에 사용하지 않는다.
 
 플러그인의 모의 DBW 시험 **56개는 2026-11-30에 통과**했지만, 실제 Teensy·센서·모터·E-stop·실차 주행은
 아직 **NOT RUN**이다. 실제 설정은 `calibration_verified: false`이며 조향 기준과 `meters_per_tick`이 미확정이다.
+이 표시는 현재 인계받아 확인한 실기 증거가 없다는 뜻이다. 현장에서 따로 수행한 회차는 bag·flash 버전·측정표를 받아 갱신한다.
+E팀 `electrical/firmware`에는 `firmware/mitt_dbw` 소스가 있으나 현재 W/S 브랜치에는 미통합이다.
+정확한 버전과 임시 DBW 우회 노드의 구분은 [Teensy 연결 계약](teensy-ros2-integration.md)에 있다.
 설치만 마쳤다고 구동 단계로 넘어가지 않는다. vehicle 1의 축거·윤거·바퀴 반경·최소 회전반경은
 [실측 기록](build/vehicle1-measurements-2026-11-23.md)에 반영되어 있다.
 
@@ -21,10 +24,10 @@ LiDAR 평면 아래의 낮은 물체, 반사·투명 물체, 실제 장착 사�
 
 | 단계 | 방법 | 합격 증거 |
 |---|---|---|
-| A 소프트웨어 | 공식 패키지와 mitt_hardware colcon build/test | 새 노트북의 XML·소스 버전·56개 시험 결과, 과거 결과와 구분 |
+| A 소프트웨어 | 공식 패키지와 mitt_hardware colcon build/test | 새 노트북의 XML·소스 버전·실제 시험 개수, 과거 56개와 구분 |
 | B 센서 단독 | A2M4-R2 scan, camera 보정, wheel/IMU·TF·bag | 거리/각도·시각·유효률·보정 및 사각지대 |
 | C 통신 | 구동 차단 상태 Teensy agent·mitt_msgs·status 확인 | firmware/메시지 버전·QoS·주기·stale/USB 단절 |
-| D 벤치 | M2 servo 및 M3 권한·독립 정지·reset/hang | 측정각/응답·limits·실측 정지·neutral 복구 |
+| D 벤치 | M2 servo, F710 → 공식 controller/plugin, M3 권한·독립 정지·reset/hang | 측정각/응답·limits·deadman 해제 정지·gamepad 명령 중 RC takeover·neutral 복구 |
 | E 수동 지상 | 공식 Stage 0~5, 독립 정지 담당자 | RC/E-stop·정지거리·재허가·안전 계층 |
 | F 자율 저속 | 선행 합격 후 제한 구역, 장애물/입력 상실 검사 | 횡오차·목표 오차·실제 정지거리·개입·충돌/누락 |
 
@@ -60,7 +63,7 @@ Teensy firmware도 vehicle 1의 domain 11로 빌드되어 있어야 한다. agen
 | 터미널 | 역할 | 함께 실행하면 안 되는 것 |
 |---|---|---|
 | A | micro-ROS agent 단독 확인, 이후 유지 | 동일 USB 장치를 연 두 번째 agent |
-| B | 공식 `real.launch.py` | 같은 차량의 두 번째 controller manager/센서 driver |
+| B | 공식 `real.launch.py` | 두 번째 controller manager/센서 driver, E팀 임시 `cmd_vel_to_dbw` |
 | C | 상태·주기·TF 조회, 기록 | 실차 domain의 bag replay·모의 DBW publisher |
 | D | EKF 또는 SLAM 또는 AMCL 단계 | 중복 EKF, SLAM과 AMCL 동시 실행 |
 | E | RViz·조건 충족 후 Nav2 | 검증 전 goal·미확인 명령 자동 발행 |
@@ -97,12 +100,15 @@ ros2 topic hz /imu/data
 Humble의 `ros2 topic hz`는 여기서 QoS 선택 옵션을 받지 않는다. 표시값은 CLI의 수신률이므로
 `topic info --verbose`와 기록된 메시지를 함께 확인해 발행 주기·수신 손실을 구별한다.
 
-새 노트북 설명서의 공식 `rplidar_ros` 단독 검사와 아래 카메라 검사를 통과한 뒤 통합한다.
+새 노트북 설명서의 **`sllidar_ros2`/`sensors.launch.py` 단독 검사**와 아래 카메라 검사를 통과한 뒤 통합한다.
+현재 팀 main에서 받은 sensors launch는 초기 A2의 legacy scan 경로를 지원하는 `sllidar_ros2`를 사용한다.
+`~/.config/mrider/vehicle1.bash`와 마지막 `install-real` overlay를 사용하며, 기본 `install/`을 source하는
+`scripts/sensors.sh`를 이 네이티브 실차 절차에 섞지 않는다. 자세한 설치·고정 버전은 [LiDAR 설명서](rplidar-a2-setup.md)를 따른다.
 센서 driver를 앞 단계에서 따로 실행했다면 해당 프로세스를 정리한 뒤 bringup에서 시작하거나,
 그 driver를 유지할 경우 아래 `lidar:=false`/`camera:=false`로 중복 실행을 막는다.
-센서 모델·baud·영상 형식·보정 파일은 실제 장치에 맞게 확인한다. 공식 launch의 LiDAR는 115200 baud,
-`laser_link`이고 카메라는 MJPEG→RGB, 1280×720·30 fps, `camera_optical_link` 설정이다.
-이 설정이 **RPLiDAR A2M4-R2와 아직 정해지지 않은 카메라에서 검증됐다**는 의미는 아니다.
+센서 모델·baud·영상 형식·보정 파일은 실제 장치에 맞게 확인한다. 현재 launch의 LiDAR는 115200 baud,
+빈 `scan_mode`(장치 기본 모드), `laser_link`이고 카메라는 MJPEG→RGB, 1280×720·30 fps, `camera_optical_link` 설정이다.
+12/07 팀 센서 PR에는 A2·카메라 수신 결과가 있지만, 새 노트북에 연결한 개별 장치·장착·보정은 별도로 검증한다.
 
 ### 카메라 영상·CameraInfo 단독 검사와 내부 보정
 
@@ -230,7 +236,11 @@ DBW command 발행자는 plugin 한 곳이다. scan·camera·IMU의 frame/stamp�
 Humble 2.54.2에서는 hardware 오류 후에도 controller 이름 옆에 `active`가 남을 수 있다.
 **controller 목록만 보지 말고 hardware 상태·interface 사용 가능 여부·최종 명령·실측 상태를 함께 확인한다.**
 
-## 4. 제한된 bench 명령과 수동 지상 시험
+## 4. 제한된 bench 명령·F710 검증과 수동 지상 시험
+
+**Merge 3는 F710 gamepad가 공식 controller와 `MittSystem`을 거치는 검증을 요구한다.**
+아래 짧은 CLI 요청은 단위·부호 확인용이고 F710 시연을 대체하지 않는다. 순정 리모컨이나 RC만으로도 대체할 수 없다.
+기준은 [Week 13](course/weeks/w13.md)과 [공식 F710 검사](build/07-manual-drive.md#f710-setup-checklist)다.
 
 아래 소프트웨어 명령은 **보정과 독립 정지 장치가 검증되고 구동륜을 안전하게 띄운 bench에서 담당자가 허용했을 때만** 사용한다.
 주행 공간이나 사람을 향해 시험하지 않는다. Nav2와 joystick publisher는 종료해 입력이 섞이지 않게 한다.
@@ -270,7 +280,10 @@ ros2 topic pub --once /cmd_vel_joy geometry_msgs/msg/Twist '{}'
 실차 운용 조건에 맞춰 사전에 정한다. source가 사라지면 mux/controller의 0.5초 timeout이 있으므로 순간 정지가 보장되는 절차가 아니다.
 불일치나 예상치 못한 움직임이 있으면 물리 정지 장치로 끝내고 원인 확인 전 다음 시험을 하지 않는다.
 
-### 조이스틱 launch는 존재하지만 기본값 그대로의 지상 운전은 아직 승인 대상이 아니다
+### F710 X 모드·동글·입력 mapping 확인
+
+F710 뒷면을 **X 모드**로 두고 해당 패드의 전용 2.4 GHz 동글·배터리·페어링을 확인한다.
+패드와 동글을 한 쌍으로 표시하고, D 모드의 다른 축 순서를 정상 mapping으로 착각하지 않는다.
 
 버튼·축 확인은 **구동 차단 상태에서 `joy_node`만** 실행한다. 기존 teleop publisher는 종료하고,
 다른 입력 변환 노드가 없는지 확인한다. 이 노드는 `/joy` 관측만 발행한다.
@@ -280,21 +293,48 @@ ros2 run joy joy_node --ros-args -p device_id:=0 -p use_sim_time:=false
 ```
 
 다른 터미널에서 `ros2 topic echo /joy`로 버튼·축·중립 복귀를 확인한다. 패드가 여러 개이면 실제 `device_id`를 식별한다.
-**통과:** 누른 버튼과 움직인 축이 메시지의 해당 index에 일치하고 놓았을 때 중립이다.
+**통과:** LB=`buttons[4]`, RB=`buttons[5]`, 전후=`axes[1]`, 좌우=`axes[3]`을 한 개씩 확인한다.
+실제 index가 다르면 기록하고 최신 launch 인자로 바꾼다. 누른 버튼과 움직인 축이 일치하고 놓았을 때 중립이어야 한다.
 관측 중 `/cmd_vel_joy`에 이동 명령을 만드는 teleop 노드가 없어야 한다. 확인 후 단독 joy_node를 종료한다.
+
+### 공식 teleop 경로의 제한된 bench 검증
 
 실제 주행 입력을 만드는 것은 아래 launch다. 예전 공식 문서의 `ros2 run mitt_control teleop_joy`라는 실행 파일은 현재 패키지에 없다.
 아래의 운용 범위·곡률 처리 합의와 bench 검증을 완료한 뒤에만 사용한다. **단순 버튼 확인을 위해 이 launch를 실행하지 않는다.**
 
 ```bash
 # 차량에 맞는 운용 범위·곡률 처리 검증 완료 후에만 실행
-ros2 launch mitt_control teleop.launch.py use_sim_time:=false joy_dev:=0
+ros2 launch mitt_control teleop.launch.py use_sim_time:=false joy_dev:=0 \
+  enable_button:=4 enable_turbo_button:=-1 axis_linear:=1 axis_angular:=3 \
+  scale_linear:=0.5 scale_linear_turbo:=0.5 scale_angular:=0.1
 ```
 
-기본 LB deadman은 button 4, turbo는 button 5다. 그러나 실제 패드의 버튼·축 순서는 `/joy`로 확인해야 한다.
-기본 속도 0.5 m/s, turbo 1.0 m/s, yaw scale 0.8 rad/s와 후진 입력은 현 plugin의 0.5 m/s·전진·조향 한계와
-맞지 않을 수 있다. 속도와 yaw를 각각 줄이는 것만으로도 `v→0`에서 요구 곡률 `ω/v`가 커지는 문제는 해결되지 않는다.
+2026-12-07 upstream 변경으로 버튼·축·scale을 launch 인자로 지정한다. `--show-args`와 실행 노드 parameter를 확인하고
+실제 변경값을 기록한다. enable 버튼은 필수이며 끄는 인자는 없다. **위 bench 예제는 RB turbo를 비활성화**한다
+(`enable_turbo_button:=-1`). LB가 이 예제의 유일한 enable이다.
+upstream 기본값에서는 RB도 LB와 독립 enable이며, LB만 놓고 RB를 누르면 계속 명령한다.
+또한 `scale_angular:=0.1`은 일반 yaw-rate에만 적용된다. 설치한 `teleop_twist_joy`의
+`scale_angular_turbo.yaw` 기본값은 **1.0 rad/s**이며 현재 공식 launch에는 이 값을 바꾸는 인자가 없다.
+따라서 선형 turbo만 0.5로 낮춰도 모든 turbo 요청이 제한된 것은 아니다. 실차 bench에서 RB를 다시 켜지 않는다.
+승인된 bench 한계가 더 낮으면 `scale_linear`와 `scale_angular`를 낮추고 검증한다.
+yaw scale 감소 자체는 조향각 제한 기능이 아니다.
+후진 입력은 여전히 발생할 수 있으며 plugin은 전진 전용이다. 속도와 yaw를 각각 줄이는 것만으로도
+`v→0`에서 요구 곡률 `ω/v`가 커지는 문제는 해결되지 않는다.
 **차량에 맞는 조이스틱 운용 범위·곡률 처리의 합의와 검증 전에는 자유롭게 스틱을 움직이는 실차 시험을 하지 않는다.**
+
+제한된 bench에서 아래 항목을 각각 기록한다. 중립 확인·독립 정지·보정 검증을 마친 뒤에만 구동 권한을 부여한다.
+
+| 확인 | 관측과 통과 증거 |
+|---|---|
+| 실제 입력 경로 | `/joy`와 `/cmd_vel_joy`의 index·전진/좌회전 양수, mux 출력·controller·DBW 측정값이 같은 회차에 대응 |
+| publisher | `/mitt/dbw/command`는 `MittSystem` 하나. CLI·모의 DBW·E팀 `cmd_vel_to_dbw`가 동시 발행하지 않음 |
+| deadman 해제 | bench profile의 RB 비활성 확인 후 LB 해제. 입력·실제 바퀴 정지 시간/거리와 mux/controller timeout을 측정. 기본 profile에서는 RB도 enable임을 구분 |
+| RC takeover | **F710이 요청을 보내는 동안** 물리 RC가 양 축의 제어권을 가져옴. 이후 plugin fault latch·재허가 동작 기록 |
+| 입력/USB 상실·재연결 | 패드/동글 상실·중립 복귀·재연결을 구분해 실제 정지와 자동 재출발 유무 확인 |
+| 운용 범위 | 전진 저속·허용 곡률·일반/turbo 제한의 원자료. 후진·저속 고곡률 처리 미확인은 미완료로 남김 |
+
+`/cmd_vel_joy`가 보이는 것만으로 전체 F710→차량 경로가 안전하게 검증됐다고 판정하지 않는다.
+단순 zero 요청 뒤에도 Nav2가 mux 우선권을 얻을 수 있으므로 이 bench에서는 Nav2와 다른 입력을 종료한다.
 
 초기 지상 수동 주행과 지도 작성은 [M3/Stage 0~5](build/07-manual-drive.md)를 통과한 **물리 RC 수동 경로**로 진행할 수 있다.
 이때 plugin은 측정 feedback을 받아 odometry를 제공하지만 자율 명령을 보내지 않는다.
@@ -434,7 +474,8 @@ ros2 bag record -o "$record_dir" \
   /scan /camera/image_raw /camera/camera_info /imu/data \
   /mitt/dbw/command /mitt/dbw/status /joint_states \
   /ackermann_steering_controller/odometry /odometry/filtered \
-  /tf /tf_static /map /amcl_pose /cmd_vel /cmd_vel_joy
+  /tf /tf_static /map /amcl_pose /joy /cmd_vel /cmd_vel_joy \
+  /ackermann_steering_controller/reference_unstamped
 ```
 
 해당 단계에서 없는 Topic은 기록되지 않는다. 필수 Topic 누락은 N/A로 숨기지 말고 단계별로 판정한다.

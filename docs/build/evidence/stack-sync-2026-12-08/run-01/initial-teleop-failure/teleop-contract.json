@@ -1,0 +1,7 @@
+{
+  "result": "FAILED",
+  "scope": "synthetic Joy and official teleop/mux, no real F710 or vehicle",
+  "ros_domain_id": 173,
+  "localhost_only": true,
+  "checks": []
+}

@@ -2,7 +2,8 @@
 # Geometry is supplied from the existing vehicle<N>.yaml overlay by xacro.
 # steering_reference: center | left | right; confirm command AND status basis
 # with firmware. meters_per_tick: signed-forward rollout distance / tick delta.
-# Positive forward ticks are required. Correct reversed encoder sign in firmware.
+# Positive forward ticks are required. E-team firmware specifies correcting
+# reversed encoder A/B wiring, not hiding the sign in host/firmware software.
 # Mark verified only after measurement, firmware agreement and bench checks.
 1:
   calibration_verified: false

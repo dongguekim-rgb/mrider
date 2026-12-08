@@ -1,0 +1,15 @@
+{
+  "command": [
+    "ros2",
+    "launch",
+    "mitt_bringup",
+    "sensors.launch.py",
+    "lidar_port:=/tmp/mrider-intentionally-absent-lidar",
+    "camera:=false",
+    "rviz:=false"
+  ],
+  "exit_code": 0,
+  "refusal_message": true,
+  "missing_device_named": true,
+  "no_driver_started": true
+}

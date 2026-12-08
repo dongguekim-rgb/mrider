@@ -1,0 +1,44 @@
+{
+  "test_controller_round_trip.xunit.xml": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "xfail": 0
+  },
+  "test_mitt_system.gtest.xml": {
+    "cases": 32,
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "xfail": 0
+  },
+  "test_dbw_core.gtest.xml": {
+    "cases": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "xfail": 0
+  },
+  "test_launch_refusal.xunit.xml": {
+    "cases": 5,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 1,
+    "xfail": 1
+  },
+  "test_vehicle_geometry.xunit.xml": {
+    "cases": 43,
+    "passed": 40,
+    "failed": 0,
+    "skipped": 3,
+    "xfail": 0
+  },
+  "test_teleop_contract.xunit.xml": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "xfail": 0
+  }
+}

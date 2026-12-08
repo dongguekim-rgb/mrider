@@ -1,0 +1,19 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-728070-platinum-106325
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [joy_node-1]: process started with pid [106329]
+[INFO] [teleop_node-2]: process started with pid [106331]
+[teleop_node-2] [INFO] [1796719112.796120193] [TeleopTwistJoy]: Teleop enable button 4.
+[teleop_node-2] [INFO] [1796719112.796170370] [TeleopTwistJoy]: Turbo on button 5.
+[teleop_node-2] [INFO] [1796719112.796176915] [TeleopTwistJoy]: Linear axis x on 1 at scale 0.500000.
+[teleop_node-2] [INFO] [1796719112.796184040] [TeleopTwistJoy]: Turbo for linear axis x is scale 1.000000.
+[teleop_node-2] [INFO] [1796719112.796189537] [TeleopTwistJoy]: Angular axis yaw on 3 at scale 0.800000.
+[teleop_node-2] [INFO] [1796719112.796194323] [TeleopTwistJoy]: Turbo for angular axis yaw is scale 1.000000.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [teleop_node-2]: sending signal 'SIGINT' to process[teleop_node-2]
+[INFO] [joy_node-1]: sending signal 'SIGINT' to process[joy_node-1]
+[joy_node-1] [INFO] [1796719112.959831512] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[teleop_node-2] [INFO] [1796719112.959892855] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[teleop_node-2] [INFO] [1796719112.964301690] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[joy_node-1] [INFO] [1796719112.965440640] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [teleop_node-2]: process has finished cleanly [pid 106331]
+[INFO] [joy_node-1]: process has finished cleanly [pid 106329]

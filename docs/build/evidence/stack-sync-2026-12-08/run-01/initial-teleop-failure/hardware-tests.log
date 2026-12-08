@@ -1,0 +1,469 @@
+Starting >>> mitt_hardware
+UpdateCTestConfiguration  from :/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+   Site: platinum
+   Build name: (empty)
+ Add coverage exclude regular expressions.
+Create new tag: 20261208-0838 - Experimental
+UpdateCTestConfiguration  from :/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Test project /tmp/mrider-sync-20261208/build/mitt_hardware
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: test_dbw_core
+
+1: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_gtest/test_dbw_core.txt" "--command" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_dbw_core" "--gtest_output=xml:/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml"
+1: Test timeout computed to be: 60
+1: -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+1:  - /tmp/mrider-sync-20261208/build/mitt_hardware/test_dbw_core --gtest_output=xml:/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml
+1: Running main() from /opt/ros/humble/src/gtest_vendor/src/gtest_main.cc
+1: [==========] Running 28 tests from 3 test suites.
+1: [----------] Global test environment set-up.
+1: [----------] 4 tests from DbwConfiguration
+1: [ RUN      ] DbwConfiguration.RequiresMeasuredGeometryAndCalibration
+1: [       OK ] DbwConfiguration.RequiresMeasuredGeometryAndCalibration (0 ms)
+1: [ RUN      ] DbwConfiguration.BoundsTimingAndPlausibilityParameters
+1: [       OK ] DbwConfiguration.BoundsTimingAndPlausibilityParameters (0 ms)
+1: [ RUN      ] DbwConfiguration.RejectsImpossibleGeometryAndUnknownSteeringReference
+1: [       OK ] DbwConfiguration.RejectsImpossibleGeometryAndUnknownSteeringReference (1 ms)
+1: [ RUN      ] DbwConfiguration.ChecksFirmwareLimitInConfiguredWheelBasis
+1: [       OK ] DbwConfiguration.ChecksFirmwareLimitInConfiguredWheelBasis (0 ms)
+1: [----------] 4 tests from DbwConfiguration (1 ms total)
+1: 
+1: [----------] 10 tests from DbwConversion
+1: [ RUN      ] DbwConversion.StraightConvertsRadiansPerSecondToMetersPerSecond
+1: [       OK ] DbwConversion.StraightConvertsRadiansPerSecondToMetersPerSecond (0 ms)
+1: [ RUN      ] DbwConversion.LeftTurnUsesAckermannGeometryNotArithmeticAngleAverage
+1: [       OK ] DbwConversion.LeftTurnUsesAckermannGeometryNotArithmeticAngleAverage (0 ms)
+1: [ RUN      ] DbwConversion.RightTurnPreservesNegativeSteeringAndOuterWheelOrdering
+1: [       OK ] DbwConversion.RightTurnPreservesNegativeSteeringAndOuterWheelOrdering (0 ms)
+1: [ RUN      ] DbwConversion.OutputsTheExplicitLeftOrRightFirmwareBasis
+1: [       OK ] DbwConversion.OutputsTheExplicitLeftOrRightFirmwareBasis (0 ms)
+1: [ RUN      ] DbwConversion.RejectsInconsistentLeftAndRightAngles
+1: [       OK ] DbwConversion.RejectsInconsistentLeftAndRightAngles (0 ms)
+1: [ RUN      ] DbwConversion.RejectsNaNInfinityAndNinetyDegreeSteering
+1: [       OK ] DbwConversion.RejectsNaNInfinityAndNinetyDegreeSteering (0 ms)
+1: [ RUN      ] DbwConversion.RejectsOverLimitInsteadOfClamping
+1: [       OK ] DbwConversion.RejectsOverLimitInsteadOfClamping (0 ms)
+1: [ RUN      ] DbwConversion.StopsInvalidRearPairEvenWhenAverageIsZero
+1: [       OK ] DbwConversion.StopsInvalidRearPairEvenWhenAverageIsZero (0 ms)
+1: [ RUN      ] DbwConversion.RejectsWrongRearSpeedDifferentialForTurn
+1: [       OK ] DbwConversion.RejectsWrongRearSpeedDifferentialForTurn (0 ms)
+1: [ RUN      ] DbwConversion.ReverseRequiresExplicitOptIn
+1: [       OK ] DbwConversion.ReverseRequiresExplicitOptIn (0 ms)
+1: [----------] 10 tests from DbwConversion (0 ms total)
+1: 
+1: [----------] 14 tests from DbwFeedback
+1: [ RUN      ] DbwFeedback.FirstValidMessageAnchorsRelativeWheelPosition
+1: [       OK ] DbwFeedback.FirstValidMessageAnchorsRelativeWheelPosition (0 ms)
+1: [ RUN      ] DbwFeedback.MeasuredCenterAngleExpandsToDifferentSteeringJoints
+1: [       OK ] DbwFeedback.MeasuredCenterAngleExpandsToDifferentSteeringJoints (0 ms)
+1: [ RUN      ] DbwFeedback.LeftSensorAngleRecoversCenterGeometry
+1: [       OK ] DbwFeedback.LeftSensorAngleRecoversCenterGeometry (0 ms)
+1: [ RUN      ] DbwFeedback.RightSensorAngleRecoversCenterGeometry
+1: [       OK ] DbwFeedback.RightSensorAngleRecoversCenterGeometry (0 ms)
+1: [ RUN      ] DbwFeedback.RearPositionUsesTicksAndPassiveFrontUsesMeasuredSpeed
+1: [       OK ] DbwFeedback.RearPositionUsesTicksAndPassiveFrontUsesMeasuredSpeed (0 ms)
+1: [ RUN      ] DbwFeedback.PassiveFrontPositionUsesTrapezoidalMeasuredSpeed
+1: [       OK ] DbwFeedback.PassiveFrontPositionUsesTrapezoidalMeasuredSpeed (0 ms)
+1: [ RUN      ] DbwFeedback.MeasuresReverseMotionEvenWhenReverseCommandIsDisabled
+1: [       OK ] DbwFeedback.MeasuresReverseMotionEvenWhenReverseCommandIsDisabled (0 ms)
+1: [ RUN      ] DbwFeedback.HandlesForwardInt32WrapWithoutSignedOverflow
+1: [       OK ] DbwFeedback.HandlesForwardInt32WrapWithoutSignedOverflow (0 ms)
+1: [ RUN      ] DbwFeedback.HandlesReverseInt32WrapWithoutSignedOverflow
+1: [       OK ] DbwFeedback.HandlesReverseInt32WrapWithoutSignedOverflow (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsEncoderResetAndKeepsLastValidBaseline
+1: [       OK ] DbwFeedback.RejectsEncoderResetAndKeepsLastValidBaseline (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsStaleZeroNegativeOrNonfiniteInterval
+1: [       OK ] DbwFeedback.RejectsStaleZeroNegativeOrNonfiniteInterval (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsNonfiniteOrPhysicallyImplausibleMeasurements
+1: [       OK ] DbwFeedback.RejectsNonfiniteOrPhysicallyImplausibleMeasurements (0 ms)
+1: [ RUN      ] DbwFeedback.ResetEstablishesNewMeasuredPositionOrigin
+1: [       OK ] DbwFeedback.ResetEstablishesNewMeasuredPositionOrigin (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsVelocityConversionOverflowFromBadRadius
+1: [       OK ] DbwFeedback.RejectsVelocityConversionOverflowFromBadRadius (0 ms)
+1: [----------] 14 tests from DbwFeedback (0 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 28 tests from 3 test suites ran. (1 ms total)
+1: [  PASSED  ] 28 tests.
+1: -- run_test.py: return code 0
+1: -- run_test.py: inject classname prefix into gtest result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml'
+1: -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml'
+1/4 Test #1: test_dbw_core ....................   Passed    0.10 sec
+test 2
+    Start 2: test_mitt_system
+
+2: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_gtest/test_mitt_system.txt" "--command" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_mitt_system" "--gtest_output=xml:/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml"
+2: Environment variables: 
+2:  ROS_DOMAIN_ID=173
+2:  ROS_LOCALHOST_ONLY=1
+2: Test timeout computed to be: 90
+2: -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+2:  - /tmp/mrider-sync-20261208/build/mitt_hardware/test_mitt_system --gtest_output=xml:/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml
+2: Running main() from /opt/ros/humble/src/gtest_vendor/src/gtest_main.cc
+2: [==========] Running 32 tests from 4 test suites.
+2: [----------] Global test environment set-up.
+2: [----------] 17 tests from MittSystemTest
+2: [ RUN      ] MittSystemTest.PluginlibExportsTheOfficialJointContract
+2: [       OK ] MittSystemTest.PluginlibExportsTheOfficialJointContract (30 ms)
+2: [ RUN      ] MittSystemTest.RefusesUnverifiedOrMissingCalibration
+2: [ERROR] [1796719103.904028916] [mitt_hardware]: real calibration is unverified: confirm steering_reference and meters_per_tick
+2: [ERROR] [1796719103.904304317] [mitt_hardware]: missing hardware parameter: meters_per_tick
+2: [ERROR] [1796719103.904486256] [mitt_hardware]: steering_reference must be verified: center/left/right
+2: [       OK ] MittSystemTest.RefusesUnverifiedOrMissingCalibration (8 ms)
+2: [ RUN      ] MittSystemTest.ActivationRequiresLiveFeedbackAndOnlySendsNeutralWhileWaiting
+2: [ERROR] [1796719104.171423480] [mitt_hardware_transport]: activation refused: no DbwStatus received
+2: [       OK ] MittSystemTest.ActivationRequiresLiveFeedbackAndOnlySendsNeutralWhileWaiting (273 ms)
+2: [ RUN      ] MittSystemTest.ConvertsControllerCommandsAndUsesMeasuredFeedback
+2: [       OK ] MittSystemTest.ConvertsControllerCommandsAndUsesMeasuredFeedback (41 ms)
+2: [ RUN      ] MittSystemTest.NeutralStartupHandshakeCanClearFirmwareStaleFault
+2: [       OK ] MittSystemTest.NeutralStartupHandshakeCanClearFirmwareStaleFault (26 ms)
+2: [ RUN      ] MittSystemTest.FirmwareEstopAutonomousManualSequenceRequiresReconfigure
+2: [ERROR] [1796719104.364424965] [mitt_hardware_transport]: DBW stopped; reconfigure required: autonomous authority lost
+2: [       OK ] MittSystemTest.FirmwareEstopAutonomousManualSequenceRequiresReconfigure (176 ms)
+2: [ RUN      ] MittSystemTest.PartialCommandClaimsAreRefused
+2: [       OK ] MittSystemTest.PartialCommandClaimsAreRefused (31 ms)
+2: [ RUN      ] MittSystemTest.RepeatedCommandNameCannotMasqueradeAsFourJointClaims
+2: [       OK ] MittSystemTest.RepeatedCommandNameCannotMasqueradeAsFourJointClaims (31 ms)
+2: [ RUN      ] MittSystemTest.ManualAuthorityCannotMoveAndStoppingControllerRevokesCommands
+2: [       OK ] MittSystemTest.ManualAuthorityCannotMoveAndStoppingControllerRevokesCommands (75 ms)
+2: [ RUN      ] MittSystemTest.DeactivationSendsNeutralAndCannotReuseOldCommand
+2: [       OK ] MittSystemTest.DeactivationSendsNeutralAndCannotReuseOldCommand (37 ms)
+2: [ RUN      ] MittSystemTest.InactiveStateDoesNotAdvertiseAnOldMeasuredVelocity
+2: [       OK ] MittSystemTest.InactiveStateDoesNotAdvertiseAnOldMeasuredVelocity (37 ms)
+2: [ RUN      ] MittSystemTest.ImmediateConfigureCleanupHasBoundedLifetime
+2: [       OK ] MittSystemTest.ImmediateConfigureCleanupHasBoundedLifetime (48 ms)
+2: [ RUN      ] MittSystemTest.ReceptionTimeoutLatchesEvenWhenControllerTimeDoesNotAdvance
+2: [ERROR] [1796719104.964991322] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus timeout (receive age or measurement stamp)
+2: [       OK ] MittSystemTest.ReceptionTimeoutLatchesEvenWhenControllerTimeDoesNotAdvance (332 ms)
+2: [ RUN      ] MittSystemTest.FaultAndAuthorityLossDoNotAutomaticallyResume
+2: [ERROR] [1796719105.043951224] [mitt_hardware_transport]: DBW stopped; reconfigure required: autonomous authority lost
+2: [       OK ] MittSystemTest.FaultAndAuthorityLossDoNotAutomaticallyResume (78 ms)
+2: [ RUN      ] MittSystemTest.FirmwareFaultThenCleanBetweenReadsStillLatches
+2: [ERROR] [1796719105.214179485] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=8
+2: [       OK ] MittSystemTest.FirmwareFaultThenCleanBetweenReadsStillLatches (135 ms)
+2: [ RUN      ] MittSystemTest.AutonomousManualAutonomousBetweenReadsStillLatches
+2: [ERROR] [1796719105.346394213] [mitt_hardware_transport]: DBW stopped; reconfigure required: autonomous authority lost
+2: [       OK ] MittSystemTest.AutonomousManualAutonomousBetweenReadsStillLatches (132 ms)
+2: [ RUN      ] MittSystemTest.NonFiniteControllerCommandStopsInsteadOfPublishingNan
+2: [ERROR] [1796719105.384306306] [mitt_hardware_transport]: DBW stopped; reconfigure required: steering angle must be finite and within (-pi/2, pi/2)
+2: [       OK ] MittSystemTest.NonFiniteControllerCommandStopsInsteadOfPublishingNan (38 ms)
+2: [----------] 17 tests from MittSystemTest (1528 ms total)
+2: 
+2: [----------] 2 tests from FirmwareEstop/FirmwareStartupFaultTest
+2: [ RUN      ] FirmwareEstop/FirmwareStartupFaultTest.NeutralCannotClearEstopOrAuthorizeActivation/EstopOnly
+2: [ERROR] [1796719105.663589673] [mitt_hardware_transport]: activation refused: DbwStatus faults=64
+2: [       OK ] FirmwareEstop/FirmwareStartupFaultTest.NeutralCannotClearEstopOrAuthorizeActivation/EstopOnly (274 ms)
+2: [ RUN      ] FirmwareEstop/FirmwareStartupFaultTest.NeutralCannotClearEstopOrAuthorizeActivation/StaleAndEstop
+2: [ERROR] [1796719105.937620801] [mitt_hardware_transport]: activation refused: DbwStatus faults=64
+2: [       OK ] FirmwareEstop/FirmwareStartupFaultTest.NeutralCannotClearEstopOrAuthorizeActivation/StaleAndEstop (274 ms)
+2: [----------] 2 tests from FirmwareEstop/FirmwareStartupFaultTest (548 ms total)
+2: 
+2: [----------] 10 tests from ContractFailures/InvalidStatusTest
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/OldStamp
+2: [ERROR] [1796719105.977174623] [mitt_hardware_transport]: DBW stopped; reconfigure required: replayed/non-increasing status stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/OldStamp (42 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FutureStamp
+2: [ERROR] [1796719106.021075461] [mitt_hardware_transport]: DBW stopped; reconfigure required: stale/future DbwStatus stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FutureStamp (44 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/ReplayStamp
+2: [ERROR] [1796719106.063886486] [mitt_hardware_transport]: DBW stopped; reconfigure required: replayed/non-increasing status stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/ReplayStamp (44 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/AngleNan
+2: [ERROR] [1796719106.106820688] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/AngleNan (41 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SpeedNan
+2: [ERROR] [1796719106.149006468] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SpeedNan (44 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SetpointNan
+2: [ERROR] [1796719106.191602996] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SetpointNan (42 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FirmwareFault
+2: [ERROR] [1796719106.235385029] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=1
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FirmwareFault (44 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/UnknownMode
+2: [ERROR] [1796719106.278401324] [mitt_hardware_transport]: DBW stopped; reconfigure required: invalid DBW authority mode
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/UnknownMode (43 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/EstopFault
+2: [ERROR] [1796719106.320818604] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=64
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/EstopFault (42 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/StaleAndEstopFault
+2: [ERROR] [1796719106.363252092] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=66
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/StaleAndEstopFault (43 ms)
+2: [----------] 10 tests from ContractFailures/InvalidStatusTest (429 ms total)
+2: 
+2: [----------] 3 tests from NewSnapshot/WriteFeedbackTest
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteAngle
+2: [ERROR] [1796719106.446638725] [mitt_hardware_transport]: DBW stopped; reconfigure required: measured steering exceeds calibrated plausibility limit
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteAngle (77 ms)
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteSpeed
+2: [ERROR] [1796719106.525816748] [mitt_hardware_transport]: DBW stopped; reconfigure required: measured wheel speed is nonfinite or implausible
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteSpeed (81 ms)
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/EncoderDiscontinuity
+2: [ERROR] [1796719106.604686341] [mitt_hardware_transport]: DBW stopped; reconfigure required: encoder discontinuity exceeds plausible speed; reset or wrong calibration
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/EncoderDiscontinuity (77 ms)
+2: [----------] 3 tests from NewSnapshot/WriteFeedbackTest (235 ms total)
+2: 
+2: [----------] Global test environment tear-down
+2: [==========] 32 tests from 4 test suites ran. (2745 ms total)
+2: [  PASSED  ] 32 tests.
+2: -- run_test.py: return code 0
+2: -- run_test.py: inject classname prefix into gtest result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml'
+2: -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml'
+2/4 Test #2: test_mitt_system .................   Passed    2.95 sec
+test 3
+    Start 3: test_controller_round_trip
+
+3: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/tmp/mrider-sync-20261208/src/mitt_hardware/test/test_controller_round_trip.py" "-o" "cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache" "--junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml" "--junit-prefix=mitt_hardware"
+3: Environment variables: 
+3:  ROS_DOMAIN_ID=173
+3:  ROS_LOCALHOST_ONLY=1
+3: Test timeout computed to be: 75
+3: -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+3:  - /usr/bin/python3 -u -m pytest /tmp/mrider-sync-20261208/src/mitt_hardware/test/test_controller_round_trip.py -o cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache --junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml --junit-prefix=mitt_hardware
+3: ============================= test session starts ==============================
+3: platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+3: cachedir: build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache
+3: rootdir: /tmp/mrider-sync-20261208
+3: plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+3: collected 1 item
+3: 
+3: ../../src/mitt_hardware/test/test_controller_round_trip.py .             [100%]
+3: 
+3: - generated xml file: /tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml -
+3: ============================== 1 passed in 4.47s ===============================
+3: -- run_test.py: return code 0
+3: -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml'
+3/4 Test #3: test_controller_round_trip .......   Passed    5.10 sec
+test 4
+    Start 4: test_teleop_contract
+
+4: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py" "-o" "cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache" "--junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml" "--junit-prefix=mitt_hardware"
+4: Environment variables: 
+4:  ROS_DOMAIN_ID=173
+4:  ROS_LOCALHOST_ONLY=1
+4: Test timeout computed to be: 60
+4: -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+4:  - /usr/bin/python3 -u -m pytest /tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py -o cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache --junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml --junit-prefix=mitt_hardware
+4: ============================= test session starts ==============================
+4: platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+4: cachedir: build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache
+4: rootdir: /tmp/mrider-sync-20261208
+4: plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+4: collected 1 item
+4: 
+4: ../../src/mitt_hardware/test/test_teleop_contract.py F                   [100%]
+4: 
+4: =================================== FAILURES ===================================
+4: ____ TeleopContractTest.test_official_f710_mapping_deadman_and_mux_priority ____
+4: 
+4: self = <test_teleop_contract.TeleopContractTest testMethod=test_official_f710_mapping_deadman_and_mux_priority>
+4: 
+4:     def setUp(self):
+4:         self.assertEqual(os.environ.get('ROS_DOMAIN_ID'), '173')
+4:         self.assertEqual(os.environ.get('ROS_LOCALHOST_ONLY'), '1')
+4:         self.work = tempfile.TemporaryDirectory(prefix='mitt-teleop-contract-')
+4:         self.work_path = Path(self.work.name)
+4:         self.processes, self.logs = [], []
+4:         self.report = {
+4:             'result': 'FAILED',
+4:             'scope': 'synthetic Joy and official teleop/mux, no real F710 or vehicle',
+4:             'ros_domain_id': 173, 'localhost_only': True, 'checks': [],
+4:         }
+4:         self.addCleanup(self.cleanup)
+4:         rclpy.init()
+4:         self.peer = TeleopPeer()
+4:         self.executor = SingleThreadedExecutor()
+4:         self.executor.add_node(self.peer)
+4:         self.thread = threading.Thread(target=self.executor.spin, daemon=True)
+4:         self.thread.start()
+4:         self.launch('teleop', 'teleop.launch.py', 'joy_dev:=999999')
+4:         self.launch('mux', 'twist_mux.launch.py')
+4: >       self.wait_for(
+4:             lambda: self.peer.parameters.service_is_ready()
+4:             and self.peer.joy_pub.get_subscription_count() > 0
+4:             and self.peer.nav_pub.get_subscription_count() > 0
+4:             and self.peer.mux_sub.get_publisher_count() > 0,
+4:             timeout=12, description='official teleop and mux discovery')
+4: 
+4: ../../src/mitt_hardware/test/test_teleop_contract.py:104: 
+4: _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+4: ../../src/mitt_hardware/test/test_teleop_contract.py:123: in wait_for
+4:     if predicate():
+4: _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+4: 
+4:     lambda: self.peer.parameters.service_is_ready()
+4:     and self.peer.joy_pub.get_subscription_count() > 0
+4:     and self.peer.nav_pub.get_subscription_count() > 0
+4: >   and self.peer.mux_sub.get_publisher_count() > 0,
+4:     timeout=12, description='official teleop and mux discovery')
+4: E   AttributeError: 'Subscription' object has no attribute 'get_publisher_count'
+4: 
+4: ../../src/mitt_hardware/test/test_teleop_contract.py:108: AttributeError
+4: ----------------------------- Captured stdout call -----------------------------
+4: 
+4: mux.log:
+4: [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-726628-platinum-106326
+4: [INFO] [launch]: Default logging verbosity is set to INFO
+4: [INFO] [twist_mux-1]: process started with pid [106327]
+4: [twist_mux-1] [INFO] [1796719112.787776151] [twist_mux]: Topic handler 'topics.joystick' subscribed to topic 'cmd_vel_joy': timeout = 0.500000s , priority = 100.
+4: [twist_mux-1] [INFO] [1796719112.788868222] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel': timeout = 0.500000s , priority = 10.
+4: [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+4: [INFO] [twist_mux-1]: sending signal 'SIGINT' to process[twist_mux-1]
+4: [twist_mux-1] [INFO] [1796719112.896300073] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+4: [ERROR] [twist_mux-1]: process has died [pid 106327, exit code -2, cmd '/opt/ros/humble/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux --params-file /tmp/mrider-sync-20261208/install/mitt_control/share/mitt_control/config/twist_mux.yaml --params-file /tmp/launch_params_l0fqggm4 -r /cmd_vel_out:=/ackermann_steering_controller/reference_unstamped'].
+4: 
+4: 
+4: teleop.log:
+4: [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-728070-platinum-106325
+4: [INFO] [launch]: Default logging verbosity is set to INFO
+4: [INFO] [joy_node-1]: process started with pid [106329]
+4: [INFO] [teleop_node-2]: process started with pid [106331]
+4: [teleop_node-2] [INFO] [1796719112.796120193] [TeleopTwistJoy]: Teleop enable button 4.
+4: [teleop_node-2] [INFO] [1796719112.796170370] [TeleopTwistJoy]: Turbo on button 5.
+4: [teleop_node-2] [INFO] [1796719112.796176915] [TeleopTwistJoy]: Linear axis x on 1 at scale 0.500000.
+4: [teleop_node-2] [INFO] [1796719112.796184040] [TeleopTwistJoy]: Turbo for linear axis x is scale 1.000000.
+4: [teleop_node-2] [INFO] [1796719112.796189537] [TeleopTwistJoy]: Angular axis yaw on 3 at scale 0.800000.
+4: [teleop_node-2] [INFO] [1796719112.796194323] [TeleopTwistJoy]: Turbo for angular axis yaw is scale 1.000000.
+4: [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+4: [INFO] [teleop_node-2]: sending signal 'SIGINT' to process[teleop_node-2]
+4: [INFO] [joy_node-1]: sending signal 'SIGINT' to process[joy_node-1]
+4: [joy_node-1] [INFO] [1796719112.959831512] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+4: [teleop_node-2] [INFO] [1796719112.959892855] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+4: [teleop_node-2] [INFO] [1796719112.964301690] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+4: [joy_node-1] [INFO] [1796719112.965440640] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+4: [INFO] [teleop_node-2]: process has finished cleanly [pid 106331]
+4: [INFO] [joy_node-1]: process has finished cleanly [pid 106329]
+4: 
+4: - generated xml file: /tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml -
+4: =========================== short test summary info ============================
+4: FAILED ../../src/mitt_hardware/test/test_teleop_contract.py::TeleopContractTest::test_official_f710_mapping_deadman_and_mux_priority
+4: ============================== 1 failed in 0.98s ===============================
+4: -- run_test.py: return code 1
+4: -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml'
+4/4 Test #4: test_teleop_contract .............***Failed    1.57 sec
+-- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+ - /usr/bin/python3 -u -m pytest /tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py -o cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache --junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml --junit-prefix=mitt_hardware
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+cachedir: build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache
+rootdir: /tmp/mrider-sync-20261208
+plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+collected 1 item
+
+../../src/mitt_hardware/test/test_teleop_contract.py F                   [100%]
+
+=================================== FAILURES ===================================
+____ TeleopContractTest.test_official_f710_mapping_deadman_and_mux_priority ____
+
+self = <test_teleop_contract.TeleopContractTest testMethod=test_official_f710_mapping_deadman_and_mux_priority>
+
+    def setUp(self):
+        self.assertEqual(os.environ.get('ROS_DOMAIN_ID'), '173')
+        self.assertEqual(os.environ.get('ROS_LOCALHOST_ONLY'), '1')
+        self.work = tempfile.TemporaryDirectory(prefix='mitt-teleop-contract-')
+        self.work_path = Path(self.work.name)
+        self.processes, self.logs = [], []
+        self.report = {
+            'result': 'FAILED',
+            'scope': 'synthetic Joy and official teleop/mux, no real F710 or vehicle',
+            'ros_domain_id': 173, 'localhost_only': True, 'checks': [],
+        }
+        self.addCleanup(self.cleanup)
+        rclpy.init()
+        self.peer = TeleopPeer()
+        self.executor = SingleThreadedExecutor()
+        self.executor.add_node(self.peer)
+        self.thread = threading.Thread(target=self.executor.spin, daemon=True)
+        self.thread.start()
+        self.launch('teleop', 'teleop.launch.py', 'joy_dev:=999999')
+        self.launch('mux', 'twist_mux.launch.py')
+>       self.wait_for(
+            lambda: self.peer.parameters.service_is_ready()
+            and self.peer.joy_pub.get_subscription_count() > 0
+            and self.peer.nav_pub.get_subscription_count() > 0
+            and self.peer.mux_sub.get_publisher_count() > 0,
+            timeout=12, description='official teleop and mux discovery')
+
+../../src/mitt_hardware/test/test_teleop_contract.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../src/mitt_hardware/test/test_teleop_contract.py:123: in wait_for
+    if predicate():
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    lambda: self.peer.parameters.service_is_ready()
+    and self.peer.joy_pub.get_subscription_count() > 0
+    and self.peer.nav_pub.get_subscription_count() > 0
+>   and self.peer.mux_sub.get_publisher_count() > 0,
+    timeout=12, description='official teleop and mux discovery')
+E   AttributeError: 'Subscription' object has no attribute 'get_publisher_count'
+
+../../src/mitt_hardware/test/test_teleop_contract.py:108: AttributeError
+----------------------------- Captured stdout call -----------------------------
+
+mux.log:
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-726628-platinum-106326
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [twist_mux-1]: process started with pid [106327]
+[twist_mux-1] [INFO] [1796719112.787776151] [twist_mux]: Topic handler 'topics.joystick' subscribed to topic 'cmd_vel_joy': timeout = 0.500000s , priority = 100.
+[twist_mux-1] [INFO] [1796719112.788868222] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel': timeout = 0.500000s , priority = 10.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [twist_mux-1]: sending signal 'SIGINT' to process[twist_mux-1]
+[twist_mux-1] [INFO] [1796719112.896300073] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ERROR] [twist_mux-1]: process has died [pid 106327, exit code -2, cmd '/opt/ros/humble/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux --params-file /tmp/mrider-sync-20261208/install/mitt_control/share/mitt_control/config/twist_mux.yaml --params-file /tmp/launch_params_l0fqggm4 -r /cmd_vel_out:=/ackermann_steering_controller/reference_unstamped'].
+
+
+teleop.log:
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-728070-platinum-106325
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [joy_node-1]: process started with pid [106329]
+[INFO] [teleop_node-2]: process started with pid [106331]
+[teleop_node-2] [INFO] [1796719112.796120193] [TeleopTwistJoy]: Teleop enable button 4.
+[teleop_node-2] [INFO] [1796719112.796170370] [TeleopTwistJoy]: Turbo on button 5.
+[teleop_node-2] [INFO] [1796719112.796176915] [TeleopTwistJoy]: Linear axis x on 1 at scale 0.500000.
+[teleop_node-2] [INFO] [1796719112.796184040] [TeleopTwistJoy]: Turbo for linear axis x is scale 1.000000.
+[teleop_node-2] [INFO] [1796719112.796189537] [TeleopTwistJoy]: Angular axis yaw on 3 at scale 0.800000.
+[teleop_node-2] [INFO] [1796719112.796194323] [TeleopTwistJoy]: Turbo for angular axis yaw is scale 1.000000.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [teleop_node-2]: sending signal 'SIGINT' to process[teleop_node-2]
+[INFO] [joy_node-1]: sending signal 'SIGINT' to process[joy_node-1]
+[joy_node-1] [INFO] [1796719112.959831512] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[teleop_node-2] [INFO] [1796719112.959892855] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[teleop_node-2] [INFO] [1796719112.964301690] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[joy_node-1] [INFO] [1796719112.965440640] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [teleop_node-2]: process has finished cleanly [pid 106331]
+[INFO] [joy_node-1]: process has finished cleanly [pid 106329]
+
+- generated xml file: /tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml -
+=========================== short test summary info ============================
+FAILED ../../src/mitt_hardware/test/test_teleop_contract.py::TeleopContractTest::test_official_f710_mapping_deadman_and_mux_priority
+============================== 1 failed in 0.98s ===============================
+-- run_test.py: return code 1
+-- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml'
+
+
+75% tests passed, 1 tests failed out of 4
+
+Label Time Summary:
+gtest     =   3.05 sec*proc (2 tests)
+pytest    =   6.68 sec*proc (2 tests)
+
+Total Test time (real) =   9.73 sec
+
+The following tests FAILED:
+	  4 - test_teleop_contract (Failed)
+Errors while running CTest
+--- stderr: mitt_hardware
+Errors while running CTest
+---
+Finished <<< mitt_hardware [9.83s]	[ with test failures ]
+
+Summary: 1 package finished [10.1s]
+  1 package had stderr output: mitt_hardware
+  1 package had test failures: mitt_hardware

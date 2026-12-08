@@ -93,7 +93,29 @@ Ackermann 차량은 회전할 때 안쪽과 바깥쪽 앞바퀴 각도가 다르
 
 ### 엔코더 보정
 
-[Calibration §2](../../../docs/design/calibration.md)의 rollout 절차로 `meters_per_tick`을 구한다. 실제 보고되는 count 방식과 기어비를 모른 채 52 PPR·16 PPR·4배 quadrature를 가정하지 않는다. 현재 플러그인은 **전진 tick 증가**를 요구한다. 부호가 반대면 firmware의 측정 규약을 바로잡은 뒤 양의 `meters_per_tick`을 기록한다. 보정은 직선 거리 scale을 맞추며 회전 중 좌우 속도 차이·슬립·backlash를 없애지는 않는다.
+[Calibration §2](../../../docs/design/calibration.md)의 rollout 절차로 `meters_per_tick`을 구한다. 실제 보고되는 count 방식과 기어비를 모른 채 52 PPR·16 PPR·4배 quadrature를 가정하지 않는다. 현재 플러그인은 **전진 tick 증가**를 요구한다. E팀 firmware는 전진 count가 감소하면 encoder A/B 배선을 바로잡도록 규정한다. host나 firmware에서 부호를 감추지 않고, E/C의 배선·rollout 검증 후 양의 `meters_per_tick`을 기록한다. firmware의 `drive_m_per_tick`에도 같은 측정 scale을 적용해야 tick 기반 position과 `wheel_speed`가 같은 거리를 뜻한다. 보정은 직선 거리 scale을 맞추며 회전 중 좌우 속도 차이·슬립·backlash를 없애지는 않는다.
+
+### E팀 firmware와 맞출 계약 — 2026-12-08 확인
+
+검토 대상은 E팀 `electrical/firmware`의 [`f89ed8e`](https://github.com/dongguekim-rgb/mrider/commit/f89ed8ecb90aa12a0b83f921df7fd62961e345a0)다.
+이 브랜치에는 전체 `firmware/mitt_dbw` 소스가 있으며, 단순 bench sketch만 있다는 이전 상태 설명과 구분한다.
+해당 [README](https://github.com/dongguekim-rgb/mrider/blob/f89ed8ecb90aa12a0b83f921df7fd62961e345a0/firmware/mitt_dbw/README.md)와
+[TODO](https://github.com/dongguekim-rgb/mrider/blob/f89ed8ecb90aa12a0b83f921df7fd62961e345a0/firmware/mitt_dbw/TODO.md)에는 실기 미검증·보정 기본값이 임시라고 남아 있으므로, 실제 flash 버전과 이후 현장 시험 기록은 E팀에서 별도로 인계받는다.
+
+| 항목 | E팀 코드와 이 plugin 사이의 확인점 |
+|---|---|
+| 메시지·QoS | E firmware는 command 수신과 status 송신 모두 best effort. plugin의 reliable command 송신과 best-effort status 구독은 연결 가능한 조합이다. 시험 peer도 E와 같은 best-effort command 구독을 사용한다. |
+| 조향·속도 | rad·m/s·좌회전/전진 양수. 실제 angle sensor가 어느 road wheel을 뜻하는지는 코드만으로 확정하지 못한다. `center/left/right`, 영점·scale과 command/status의 동일 기준을 E/C와 확인한다. |
+| 보정·한계 | E의 `drive_m_per_tick`, `steer_limit_rad`, `steer_stop_rad`는 실측으로 확정한다. 임시 `0.0157 m/tick`이나 ±22.5°를 vehicle 1의 검증값으로 복사하지 않는다. `calibration_verified: false`는 근거 확보 전까지 유지한다. |
+| 시각 | E는 micro-ROS 동기화로 측정 시각을 stamp에 넣지만, 동기 실패 시에도 `TIME SYNC FAILED`를 기록하고 메시지를 발행한다. plugin은 오래되거나 반복·역행하는 stamp를 거부한다. 동기 확인 없이 timeout을 늘리지 않는다. |
+| 주기 | E 코드의 목표는 status 100 Hz, 제어 loop 250 Hz. plugin은 controller의 write 주기에 따라 발행한다. command/status ≥50 Hz 달성·최대 공백·측정 지연은 실기 bag으로 확인한다. |
+| 시작·권한 | RC 링크 정상·CH6 KILL·E-stop sense 정상/hold-off 경과 상태에서 중립 handshake로 command stale만 해소한다. AUTO 진입은 운영자의 CH6 edge와 E firmware가 결정하며 plugin이 arm하지 않는다. AUTO 뒤 RC takeover나 fault는 host에서도 latch된다. |
+| fault bit 64 | E 코드가 E-stop/hold-off로 사용하는 비트다. 공유 메시지에 상수를 추가하지 않아도 plugin은 모든 nonzero fault를 거부한다. bit 64 또는 stale+64가 있으면 중립 요청만으로 활성화하지 않는다. |
+
+E팀의 [`cmd_vel_to_dbw`](https://github.com/dongguekim-rgb/mrider/blob/f89ed8ecb90aa12a0b83f921df7fd62961e345a0/ros2_ws/src/mitt_control/scripts/cmd_vel_to_dbw)는
+`mitt_hardware`가 없을 때 조이스틱을 연결하는 **임시 직접 발행기**다. `angular.z`를 스틱 크기로 취급해 조향각에 매핑하므로 Ackermann controller의 yaw-rate 변환을 대신하는 navigation 경로가 아니다.
+이 plugin과 동시에 실행하면 `/mitt/dbw/command` 발행자가 중복되므로, 공식 controller → `MittSystem` 시험에서는 종료하고 publisher가 plugin 하나인지 확인한다.
+E팀 bench 도구가 직접 DBW 명령을 발행하는 시험도 동일하게 별도 회차로 분리한다. 이 문서는 E 소스나 공유 인터페이스를 변경하지 않는다.
 
 ## 4. 시작·정지·복구 동작
 
@@ -159,9 +181,16 @@ colcon test-result --test-result-base build-hardware/mitt_hardware --verbose
 
 테스트는 **domain 173·localhost·시험 전용 Topic**에서 가상 `DbwStatus`를 사용한다. Gazebo, 물리 센서, micro-ROS agent, Teensy, 모터 전원이 필요 없다. 가상 packet은 플러그인의 변환·통신·오류 처리를 검증할 뿐 실제 encoder나 조향 응답을 검증하지 않는다. 같은 domain에서 같은 테스트를 여러 개 수동 병렬 실행하지 않는다. 실제 차량 domain 11/12/13으로 테스트를 옮기지 않는다.
 
+2026-12-08에 E팀 계약을 위한 회귀 5개를 추가했다. 시작 시 bit 64 단독/command stale 동반 거부 2개, 실행 중 두 fault 조합의 정지 2개, ESTOP 중립 handshake → 운영자 AUTO → RC takeover → AUTO 복귀만으로 재개되지 않는 순서 1개다.
+두 ROS 시험 peer의 command 구독도 실제 E firmware와 같은 best effort로 맞췄다. 이는 합성 상태를 통한 host 측 계약 검사이며 E firmware 자체나 물리 권한 회로의 시험이 아니다. 아래 11/30의 56 PASS에는 이번 추가 시험을 합산하지 않는다. 새 실행 결과는 해당 회차의 XML·로그로 판정한다.
+
 위 명령은 이 패키지와 메시지·공식 URDF/controller 설정 등 시험 의존성을 빌드한다. 전체 실차 launch에 필요한 `mitt_bringup`, 센서 driver, agent까지 모두 준비됐다는 뜻은 아니다. xacro가 읽는 이 패키지의 `config/vehicles.yaml`을 수정했다면 **수정된 설정이 해당 install overlay에 설치되도록 다시 build하고 source**한다.
 
 `test_controller_round_trip.py`는 실제 `ros2_control_node`, 공식 Ackermann controller와 joint-state broadcaster를 실행한다. 생성된 시험용 URDF에만 합성 보정값·시험 Topic을 넣고, 공유 `mitt_controllers.yaml`은 vehicle helper로 geometry를 적용해 사용한다. 직진·좌/우회전, 명령 수신 주기, 상위 reference timeout, status 중단 후 정지를 검사한다. `MRIDER_HARDWARE_REPORT_DIR`을 지정하면 JSON과 프로세스 로그를 남긴다.
+
+`test_teleop_contract.py`는 별도 headless 시험 2개다. 실제 공식 `teleop.launch.py`와 `twist_mux.launch.py`를 wall time으로 실행하고, 존재하지 않는 joy 장치 번호와 합성 `/joy`만 사용한다. 첫 시험은 F710 X-mode 기본 축·버튼·scale parameter, LB 입력의 전진/좌우 부호, enable 해제의 zero Twist, joystick의 navigation 대비 우선순위와 기본 RB turbo를 `/cmd_vel_joy`와 controller reference에서 검사한다. 두 번째는 `enable_turbo_button:=-1 scale_linear:=0.5 scale_linear_turbo:=0.5 scale_angular:=0.1`을 적용해 LB 입력과 RB 단독 비활성화를 검사한다. 실제 controller/plugin은 이 시험에서 시작하지 않으며, 앞의 왕복 시험과 연결 경계를 나누어 검증한다. 결과는 `MRIDER_HARDWARE_REPORT_DIR`의 `teleop-contract-default.json`과 `teleop-contract-bench.json`에 각각 남긴다.
+
+공식 teleop 기본값에서는 **RB도 별도의 turbo enable**이며 LB와 함께 눌러야만 동작하는 설정이 아니다. full stick turbo는 **1.0 m/s**로 현재 plugin의 0.5 m/s 제한을 넘는다. **turbo yaw scale은 별도 기본값 1.0 rad/s**로, `scale_angular:=0.1`만 지정해도 RB의 회전 요청은 줄어들지 않는다. 공유 launch에는 turbo yaw argument가 없으므로 제한된 bench profile은 `enable_turbo_button:=-1`로 RB를 비활성화한다. 이 profile도 모든 속도·yaw 조합의 Ackermann 곡률이 가능함을 보장하지는 않으며 plugin의 기하 검사는 유지한다. 시험 통과는 실차 운용 허가가 아니다. 실제 F710의 X/D 모드·USB 장치·축/버튼 번호는 실물 `/joy`에서 별도 확인하고, 소프트웨어 deadman 검사를 RC override·E-stop·실제 제동의 근거로 대신하지 않는다.
 
 ROS callback은 별도 executor에서 처리하며 `read/write`에서 네트워크 응답을 기다리지 않는다. 다만 일반 ROS publisher와 mutex를 사용하는 구현이므로 hard real-time이나 실차 최악 지연 상한을 보장하는 결과는 아니다. 부하·지연·주기 측정을 별도로 수행한다.
 
@@ -246,7 +275,8 @@ mitt_hardware/
 ├── test/
 │   ├── test_dbw_core.cpp         # 계산·계약 단위 시험
 │   ├── test_mitt_system.cpp      # pluginlib·가상 DBW 전송 시험
-│   └── test_controller_round_trip.py # 실제 공식 controller와 왕복 시험
+│   ├── test_controller_round_trip.py # 실제 공식 controller와 왕복 시험
+│   └── test_teleop_contract.py    # 합성 Joy와 공식 teleop/mux 입출력 시험
 └── README.md
 ```
 
@@ -255,3 +285,12 @@ mitt_hardware/
 - [공식 차량 보정 절차](../../../docs/design/calibration.md), [차량 1 측정값](../mitt_description/config/vehicles/vehicle1.yaml).
 - 이 패키지는 공식 인터페이스를 구현한 팀 코드이며, Nav2·ros2_control·micro-ROS·Teensy firmware 전체를 새로 개발했다는 뜻이 아니다.
 - 구현·테스트·문서 작성에 Codex를 보조 도구로 사용했다. 제출자는 소스와 실제 시험 근거를 검토하고 동작·한계를 설명해야 한다.
+
+## 9. 2026-12-08 통합 재검증
+
+팀 main `aed917f`와 upstream `033fefa`를 반영한 Humble 격리 작업공간에서 **63개 통과**했다.
+core 28 + plugin 32 + 공식 controller 왕복 1 + 합성 Joy default/bench 2이며 실패·skip은 없다.
+Humble discovery API를 잘못 사용한 최초 teleop 시험 실패와 수정 후 결과를 함께 보존했다.
+[이번 집계·소스 해시](../../../docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json),
+[시행착오 E44](../../../docs/experiment-log.md#e44-upstream-sensor-f710).
+이는 실제 F710 USB·RC takeover·Teensy·차량 시험이 아니다. 기존 11/30의 56개 결과와 구분한다.

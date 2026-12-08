@@ -1,7 +1,7 @@
 # 기존 Humble 컨테이너와 소스 전달
 
-**2026-12-06 정리.** 새 실차 노트북은 [Ubuntu 22.04 네이티브 설치 설명서](new-pc-setup.md)를 따른다.
-내일 확인할 일은 [12월 7일 Merge 3](merge3-2026-12-07.md)에 있다.
+**2026-12-08 업데이트.** 새 실차 노트북은 [Ubuntu 22.04 네이티브 설치 설명서](new-pc-setup.md)를 따른다.
+Merge 3 잔여 검증과 F710 항목은 [12월 7일 Merge 3](merge3-2026-12-07.md)에 있다.
 이 문서는 기존 `ros2_humble`을 계속 사용할 때의 checkout 경계와 전달 방법만 다룬다.
 
 ## 작업 폴더와 현재 소스 확인
@@ -31,7 +31,7 @@ docker exec ros2_humble git -C /root/mrider-team branch --show-current
 docker exec ros2_humble git -C /root/mrider-team rev-parse HEAD
 ```
 
-현재 팀 checkout의 `mitt_hardware`와 실차 연결 변경에는 **미커밋·미추적 파일**이 포함되어 있다.
+`mitt_hardware`와 실차 연결 변경은 기능 브랜치에 로컬 커밋했다. 추가 수정이 있는지는 항상 `git status`로 확인한다.
 두 checkout의 HEAD가 같아도 같은 소스 전체라는 뜻은 아니다.
 새 노트북에는 [소스 인계·복원 절차](new-pc-setup.md)로 현재 변경과 manifest를 함께 전달한다.
 기존 컨테이너를 부분 복사로 덮어쓰지 않는다.
@@ -48,15 +48,15 @@ bash tools/ros2/sync_existing_container.sh ros2_humble
 ```
 
 기본 모드는 호스트가 dirty이면 중단한다. `--committed`는 호스트 미커밋 변경을 남겨 둔 채
-**커밋된 HEAD만 전달하는 옵션**이다. 현재 미추적 `mitt_hardware`와 미커밋 URDF·문서는 제외되므로
-이 옵션을 실행하고 새 하드웨어 구현까지 전달됐다고 판단하면 안 된다.
+**커밋된 HEAD만 전달하는 옵션**이다. 마지막 커밋 이후의 변경과 미추적 파일은 제외되므로
+전달할 소스가 모두 커밋됐는지 확인한다.
 컨테이너 checkout에 미커밋 변경이 있으면 이 옵션도 덮어쓰기를 거부한다.
 
 ## 실차 준비와 공식 twin 준비
 
 | 목적 | 준비·실행 기준 |
 |---|---|
-| 새 노트북의 실제 Teensy 연결 | [새 PC 설명서](new-pc-setup.md)의 native Humble·micro-ROS agent·선택 8개 패키지, `build-real/install-real/log-real` |
+| 새 노트북의 실제 Teensy 연결 | [새 PC 설명서](new-pc-setup.md)의 native Humble·micro-ROS agent·선택 9개 패키지(고정 sllidar 포함), `build-real/install-real/log-real` |
 | 차량 없는 hardware 시험 | [mitt_hardware 설명서](../ros2_ws/src/mitt_hardware/README.md)의 분리된 빌드 경로와 domain 173·localhost 시험 |
 | 공식 Gazebo twin | [교수님 설치 설명서](build/05-software.md)와 [공식 twin 설명서](run-the-twin.md)의 Gazebo Harmonic·ROS 연동·환경 준비 |
 | 실제 센서·DBW·bench 단계 | [실차 시험 설명서](real-world-test-guide.md)의 장치·보정·권한·정지 확인 |
@@ -69,3 +69,8 @@ bash tools/ros2/sync_existing_container.sh ros2_humble
 실제 사용할 환경의 소스로 새 빌드 경로를 만들고 그 install을 source한다.
 이전 팀 `mrider_autonomy`·`mrider_navigation_sim` 코드는 보존되어 있으나 새 실차 빌드에는 포함하지 않는다.
 과거 2D 실행 결과는 [실험 기록](experiment-log.md)에 남기며, 현재 공식 스택의 검증 결과와 구분한다.
+
+12/08 검증은 기존 `/root/mrider-team`을 덮어쓰지 않고 컨테이너의 별도 `/tmp/mrider-sync-20261208`에서 수행했다.
+기존 이미지에 `usb_cam`과 새 `sllidar_ros2`가 자동 설치된 것은 아니다. 새 Dockerfile은 고정 LiDAR driver를
+빌드하는 설치 경로이며, 이미 실행 중인 컨테이너를 다시 만들거나 재시작하지 않았다. 실제 센서 사용 전에는
+[센서 설치·검사](rplidar-a2-setup.md)의 dependency/prefix·장치/권한 확인이 필요하다.

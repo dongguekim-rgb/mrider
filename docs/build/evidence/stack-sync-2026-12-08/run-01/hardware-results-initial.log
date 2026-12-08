@@ -1,0 +1,109 @@
+build/mitt_hardware/Testing/20261208-0838/Test.xml: 4 tests, 0 errors, 1 failure, 0 skipped
+- test_teleop_contract
+  <<< failure message
+    -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+     - /usr/bin/python3 -u -m pytest /tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py -o cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache --junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml --junit-prefix=mitt_hardware
+    ============================= test session starts ==============================
+    platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+    cachedir: build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache
+    rootdir: /tmp/mrider-sync-20261208
+    plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+    collected 1 item
+    
+    ../../src/mitt_hardware/test/test_teleop_contract.py F                   [100%]
+    
+    =================================== FAILURES ===================================
+    ____ TeleopContractTest.test_official_f710_mapping_deadman_and_mux_priority ____
+    
+    self = <test_teleop_contract.TeleopContractTest testMethod=test_official_f710_mapping_deadman_and_mux_priority>
+    
+        def setUp(self):
+            self.assertEqual(os.environ.get('ROS_DOMAIN_ID'), '173')
+            self.assertEqual(os.environ.get('ROS_LOCALHOST_ONLY'), '1')
+            self.work = tempfile.TemporaryDirectory(prefix='mitt-teleop-contract-')
+            self.work_path = Path(self.work.name)
+            self.processes, self.logs = [], []
+            self.report = {
+                'result': 'FAILED',
+                'scope': 'synthetic Joy and official teleop/mux, no real F710 or vehicle',
+                'ros_domain_id': 173, 'localhost_only': True, 'checks': [],
+            }
+            self.addCleanup(self.cleanup)
+            rclpy.init()
+            self.peer = TeleopPeer()
+            self.executor = SingleThreadedExecutor()
+            self.executor.add_node(self.peer)
+            self.thread = threading.Thread(target=self.executor.spin, daemon=True)
+            self.thread.start()
+            self.launch('teleop', 'teleop.launch.py', 'joy_dev:=999999')
+            self.launch('mux', 'twist_mux.launch.py')
+    >       self.wait_for(
+                lambda: self.peer.parameters.service_is_ready()
+                and self.peer.joy_pub.get_subscription_count() > 0
+                and self.peer.nav_pub.get_subscription_count() > 0
+                and self.peer.mux_sub.get_publisher_count() > 0,
+                timeout=12, description='official teleop and mux discovery')
+    
+    ../../src/mitt_hardware/test/test_teleop_contract.py:104: 
+    _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+    ../../src/mitt_hardware/test/test_teleop_contract.py:123: in wait_for
+        if predicate():
+    _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+    
+        lambda: self.peer.parameters.service_is_ready()
+        and self.peer.joy_pub.get_subscription_count() > 0
+        and self.peer.nav_pub.get_subscription_count() > 0
+    >   and self.peer.mux_sub.get_publisher_count() > 0,
+        timeout=12, description='official teleop and mux discovery')
+    E   AttributeError: 'Subscription' object has no attribute 'get_publisher_count'
+    
+    ../../src/mitt_hardware/test/test_teleop_contract.py:108: AttributeError
+    ----------------------------- Captured stdout call -----------------------------
+    
+    mux.log:
+    [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-726628-platinum-106326
+    [INFO] [launch]: Default logging verbosity is set to INFO
+    [INFO] [twist_mux-1]: process started with pid [106327]
+    [twist_mux-1] [INFO] [1796719112.787776151] [twist_mux]: Topic handler 'topics.joystick' subscribed to topic 'cmd_vel_joy': timeout = 0.500000s , priority = 100.
+    [twist_mux-1] [INFO] [1796719112.788868222] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel': timeout = 0.500000s , priority = 10.
+    [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+    [INFO] [twist_mux-1]: sending signal 'SIGINT' to process[twist_mux-1]
+    [twist_mux-1] [INFO] [1796719112.896300073] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+    [ERROR] [twist_mux-1]: process has died [pid 106327, exit code -2, cmd '/opt/ros/humble/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux --params-file /tmp/mrider-sync-20261208/install/mitt_control/share/mitt_control/config/twist_mux.yaml --params-file /tmp/launch_params_l0fqggm4 -r /cmd_vel_out:=/ackermann_steering_controller/reference_unstamped'].
+    
+    
+    teleop.log:
+    [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-38-32-728070-platinum-106325
+    [INFO] [launch]: Default logging verbosity is set to INFO
+    [INFO] [joy_node-1]: process started with pid [106329]
+    [INFO] [teleop_node-2]: process started with pid [106331]
+    [teleop_node-2] [INFO] [1796719112.796120193] [TeleopTwistJoy]: Teleop enable button 4.
+    [teleop_node-2] [INFO] [1796719112.796170370] [TeleopTwistJoy]: Turbo on button 5.
+    [teleop_node-2] [INFO] [1796719112.796176915] [TeleopTwistJoy]: Linear axis x on 1 at scale 0.500000.
+    [teleop_node-2] [INFO] [1796719112.796184040] [TeleopTwistJoy]: Turbo for linear axis x is scale 1.000000.
+    [teleop_node-2] [INFO] [1796719112.796189537] [TeleopTwistJoy]: Angular axis yaw on 3 at scale 0.800000.
+    [teleop_node-2] [INFO] [1796719112.796194323] [TeleopTwistJoy]: Turbo for angular axis yaw is scale 1.000000.
+    [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+    [INFO] [teleop_node-2]: sending signal 'SIGINT' to process[teleop_node-2]
+    [INFO] [joy_node-1]: sending signal 'SIGINT' to process[joy_node-1]
+    [joy_node-1] [INFO] [1796719112.959831512] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+    [teleop_node-2] [INFO] [1796719112.959892855] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+    [teleop_node-2] [INFO] [1796719112.964301690] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+    [joy_node-1] [INFO] [1796719112.965440640] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+    [INFO] [teleop_node-2]: process has finished cleanly [pid 106331]
+    [INFO] [joy_node-1]: process has finished cleanly [pid 106329]
+    
+    - generated xml file: /tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml -
+    =========================== short test summary info ============================
+    FAILED ../../src/mitt_hardware/test/test_teleop_contract.py::TeleopContractTest::test_official_f710_mapping_deadman_and_mux_priority
+    ============================== 1 failed in 0.98s ===============================
+    -- run_test.py: return code 1
+    -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml'
+  >>>
+build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml: 1 test, 0 errors, 1 failure, 0 skipped
+- mitt_hardware.src.mitt_hardware.test.test_teleop_contract.TeleopContractTest test_official_f710_mapping_deadman_and_mux_priority
+  <<< failure message
+    AttributeError: 'Subscription' object has no attribute 'get_publisher_count'
+  >>>
+
+Summary: 66 tests, 0 errors, 2 failures, 0 skipped

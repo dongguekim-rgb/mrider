@@ -1,0 +1,16 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-41-32-322449-platinum-106523
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [joy_node-1]: process started with pid [106525]
+[INFO] [teleop_node-2]: process started with pid [106527]
+[teleop_node-2] [INFO] [1796719292.386956009] [TeleopTwistJoy]: Teleop enable button 4.
+[teleop_node-2] [INFO] [1796719292.387015897] [TeleopTwistJoy]: Linear axis x on 1 at scale 0.500000.
+[teleop_node-2] [INFO] [1796719292.387027066] [TeleopTwistJoy]: Angular axis yaw on 3 at scale 0.100000.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [teleop_node-2]: sending signal 'SIGINT' to process[teleop_node-2]
+[INFO] [joy_node-1]: sending signal 'SIGINT' to process[joy_node-1]
+[teleop_node-2] [INFO] [1796719292.964960850] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[joy_node-1] [INFO] [1796719292.964981356] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[teleop_node-2] [INFO] [1796719292.969259204] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[joy_node-1] [INFO] [1796719292.970295815] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [teleop_node-2]: process has finished cleanly [pid 106527]
+[INFO] [joy_node-1]: process has finished cleanly [pid 106525]

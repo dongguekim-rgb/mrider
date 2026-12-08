@@ -52,7 +52,8 @@ class FakeDbw(Node):
             DbwStatus, '/mitt_hardware_test/status',
             QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         self.command_sub = self.create_subscription(
-            DbwCommand, '/mitt_hardware_test/command', self.on_command, 10)
+            DbwCommand, '/mitt_hardware_test/command', self.on_command,
+            QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT))
         self.reference_pub = self.create_publisher(
             Twist, '/ackermann_steering_controller/reference_unstamped', 10)
         self.controller_client = self.create_client(

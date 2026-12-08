@@ -1,8 +1,10 @@
 # RPLiDAR A2M4-R2 — 방향 A 센서 준비·검증
 
-실차 연결 절차 갱신: 2026-12-03. **팀 사용 모델은 RPLiDAR A2M4-R2**(사용자가 본체 라벨 확인)다.
+실차 연결 절차 갱신: 2026-12-08. **팀 사용 모델은 RPLiDAR A2M4-R2**(사용자가 본체 라벨 확인)다.
 firmware·adapter·serial 및 실제 연결 호환성은 별도 확인한다.
-아래는 ROS2 Humble용 준비 절차이며 이번에 장치 연결·빌드·scan 수신을 실행한 것은 아니다.
+아래는 ROS2 Humble용 준비 절차다. [팀 PR #4](https://github.com/dongguekim-rgb/mrider/pull/4)는 12/07
+실장 A2(model `0x24`, firmware `1.20`, hardware rev `2`)에서 `sllidar_ros2`로 **11.5 Hz**를 수신했다고 기록한다.
+이 문서 갱신에서 실장 장치나 새 노트북의 scan 수신을 다시 실행한 것은 아니다.
 카메라 모델, 장치 serial/adapter, 실측 장착 위치·자세는 별도 확정해야 한다.
 학습 없는 공식 Nav2 경로에서 `/scan`을 사용하며 센서 모델에 따른 통신·탐지 범위를 검증한다.
 새 노트북은 [설치 설명서](new-pc-setup.md)를 먼저 따른다. **공식 실차 frame은 `laser_link`**다.
@@ -57,114 +59,96 @@ firmware·adapter·serial 및 실제 연결 호환성은 별도 확인한다.
 이전 S2의 1000000 baud·DenseBoost·30m·IP65 정보를 A2에 적용하지 않는다.
 탐지 거리·주기·환경 조건은 세부 모델의 공식 사양과 실측으로 확정하며, 이를 확인하기 전 실차 운용 범위를 정하지 않는다.
 
-## A2M4-R2 설정 근거와 남은 확인
+## 1. 현재 driver 선택과 근거
 
-[제조사 A2M4 데이터시트](https://bucket-download.slamtec.com/004eb70efdaba0d30a559d7efc60b4bc6bc257fc/LD204_SLAMTEC_rplidar_datasheet_A2M4_v1.0_en.pdf)의
-검색 색인에 표시된 UART 사양은 **115200 baud**다. 이번 조회에서 PDF 본문 다운로드는 HTTP 403으로 실패했다.
-R2 별도 변경 사양은 확인하지 못했으므로 이 값은 A2M4 자료 기준이며, 연결 성공/장치 정보/scan 수신으로 실기 확인한다.
+[팀 센서 launch](../ros2_ws/src/mitt_bringup/launch/sensors.launch.py)는
+`sllidar_ros2`의 `sllidar_node`를 **115200 baud / `laser_link` / 빈 `scan_mode`**로 실행한다.
+빈 모드는 SDK가 장치의 typical mode를 고르도록 한다. 팀 시험에서는 Express가 선택됐으며,
+firmware 1.20에는 지원 scan mode 목록 조회가 없으므로 `Standard` 같은 이름을 강제하지 않는다.
 
-[고정한 공식 드라이버 버전](https://github.com/Slamtec/sllidar_ros2/tree/34300099fadfc772965962dec837bf436706188f/launch)에는
-A2M4 전용 launch가 없다. 다른 모델의 launch를 A2M4 전용으로 간주하지 않고 아래처럼 공식 노드를 직접 실행한다.
-[노드 소스](https://github.com/Slamtec/sllidar_ros2/blob/34300099fadfc772965962dec837bf436706188f/src/sllidar_node.cpp)에서
-`serial_baudrate`, `frame_id`, `inverted`, `angle_compensate` 파라미터와 빈 `scan_mode`의 typical scan 선택 분기를 확인했다.
-`scan_mode`를 지정하지 않아 장치/SDK의 typical 모드를 선택하도록 한다. 특정 모드 이름을 강제하지 않는다.
-이것은 소스에 근거한 **실기 검증용 예제**이며 A2M4-R2와 이 SDK 조합의 호환성 합격을 의미하지 않는다.
-드라이버가 출력하는 scan frequency 설정값도 실측 주기가 아니므로 `/scan` 수신 주기를 별도 측정한다.
+12/07 팀 기록에서 apt `rplidar_ros` 2.1.4(SDK 2.0.0)는 sample period 0으로
+`std::bad_array_new_length`와 함께 종료했다. 같은 장치는 아래 pin의 `sllidar_ros2`(SDK 2.1.0)로 수신했다.
+현재 경로에서 `rplidar_ros`를 다시 설치·실행하는 것을 복구 절차로 사용하지 않는다.
+[원인·실측·제약 기록](../ros2_ws/src/mitt_bringup/README.md)을 함께 확인한다.
 
-## 1. 공식 실차 경로의 단독 검사 — rplidar_ros
+| 항목 | 현재 기준 | 현장에서 남길 것 |
+|---|---|---|
+| 본체 | 사용자 확인 A2M4-R2 | 라벨 사진·serial·장치 정보의 model/fw/hw |
+| source pin | [sensors.repos](../ros2_ws/sensors.repos): `34300099fadfc772965962dec837bf436706188f` | checkout HEAD와 launch 시작 로그 |
+| 통신·frame | 115200 baud, `laser_link` | 실제 장치·권한·frame·timestamp |
+| scan | 팀 기록: Express, 약 11.5 Hz, driver range 16 m | 실제 주기·공백·거리 오차. 16 m를 모든 표적의 탐지 보장으로 해석하지 않음 |
 
-[공식 real.launch.py](../ros2_ws/src/mitt_bringup/launch/real.launch.py)는 `rplidar_ros`를 사용한다.
-새 노트북 설치에서 `ros-humble-rplidar-ros`를 준비한 뒤, **차량 bringup을 시작하지 않은 상태**에서 센서만 확인한다.
-아래에서 실행 파일 이름을 조회하는 이유는 설치 버전에 따라 `rplidar_node` 또는 `rplidar_composition`이기 때문이다.
-실행 파일이 없으면 다른 모델 launch로 우회하지 말고 package 설치를 확인한다.
+A2M4 데이터시트의 115200 baud를 검색 색인으로 확인했던 과거 조사보다,
+현재는 팀이 기록한 장치 정보·driver 버전·실측 수신 결과를 우선한다.
+R2의 모든 환경·표면 조건이 검증됐다는 뜻은 아니다.
+
+## 2. 설치·빌드
+
+새 노트북은 [설치 설명서 §3–5](new-pc-setup.md)를 따른다.
+`scripts/setup_sensor_laptop.sh`가 native Ubuntu의 의존성·dialout/video 그룹·udev 별칭을 준비하고,
+`ros2_ws/src/sllidar_ros2`를 source pin에 맞춘다. 기존 driver 소스는 먼저 helper로 검사한다.
+
+```bash
+cd ~/mrider-team
+bash tools/ros2/clone_sllidar_ros2.sh
+sudo scripts/setup_sensor_laptop.sh
+git -C ros2_ws/src/sllidar_ros2 rev-parse HEAD
+# 로그아웃·재로그인 후 설치 설명서 §5의 9개 패키지 install-real 빌드 실행
+```
+
+setup script는 **native 로그인 사용자가 sudo로 실행**하는 도구다. 기존 checkout에 로컬 변경이 있으면
+helper가 중단하므로 변경을 먼저 보존·검토한다. `sllidar_ros2`는 ignored 외부 소스이며 전달본에서
+자동 복원되는 팀 파일이 아니다. 각 새 PC에서 pin대로 준비한다.
+기본 `install/`과 네이티브 `install-real/`을 섞지 않는다.
+
+**통과:** build 성공, `ros2 pkg prefix sllidar_ros2`가 의도한 overlay를 가리킴, checkout HEAD가 pin과 일치.
+장치 없는 build/test만으로 센서 합격을 선언하지 않는다.
+
+## 3. 차량 없이 센서·RViz 실행
+
+[공통 환경·장치 설정](new-pc-setup.md)을 준비하고 `LIDAR_PORT`가 실제 A2 장치인지 확인한다.
+팀 udev 별칭은 `/dev/mitt_lidar`지만 CP2102 adapter의 serial이 동일한 사례가 있으므로
+여러 같은 adapter가 있으면 물리 포트와 실제 장치를 대조한다. Teensy와 혼동하지 않는다.
 
 ```bash
 source ~/.config/mrider/vehicle1.bash
-ros2 pkg prefix rplidar_ros
-ros2 pkg executables rplidar_ros
-read -r -p '위 목록의 실행 파일 이름(rplidar_node 또는 rplidar_composition): ' A2_EXECUTABLE
-ros2 run rplidar_ros "$A2_EXECUTABLE" --ros-args \
-  -p serial_port:="$LIDAR_PORT" -p serial_baudrate:=115200 \
-  -p frame_id:=laser_link -p inverted:=false -p angle_compensate:=true
-```
-
-다른 공통 환경 터미널에서 각각 실행한다. `hz`는 Ctrl+C로 종료한 뒤 다음 명령으로 이동한다.
-
-```bash
-source ~/.config/mrider/vehicle1.bash
-ros2 topic info /scan --verbose
-ros2 topic hz /scan
-ros2 topic echo /scan --once
-rviz2
-```
-
-RViz Fixed Frame을 **`laser_link`**, LaserScan topic을 `/scan`으로 설정한다.
-모델/firmware 조회·유효 scan 수신·아래 합격 기록을 확인한다. 공식 launch의 A1 주석이나 같은 baud는
-A2M4-R2 실기 합격을 의미하지 않는다. 이 driver로 연결되지 않으면 실패 로그를 보존하고 다음 대안과 비교한다.
-통합 때에는 단독 driver를 종료한 뒤 real launch의 driver 하나만 사용하거나,
-단독 driver를 유지하고 **`lidar:=false`**로 중복을 방지한다.
-
-## 2. 대안 드라이버 설치·빌드 — sllidar_ros2
-
-Ubuntu 22.04/ROS2 Humble이 준비된 별도 터미널을 사용한다. ROS1 workspace와 분리한다.
-아래 workspace는 센서 검사 전용이며 차량 제어·micro-ROS agent를 시작하지 않는다.
-기존 같은 이름의 checkout이 있으면 덮어쓰지 말고 로컬 변경·버전을 먼저 확인한다.
-
-```bash
-source /opt/ros/humble/setup.bash
-sudo apt-get install git python3-colcon-common-extensions python3-rosdep ros-humble-rviz2
-export A2_WS="$HOME/mrider-a2-ws"
-mkdir -p "$A2_WS/src"
-git clone https://github.com/Slamtec/sllidar_ros2.git "$A2_WS/src/sllidar_ros2"
-git -C "$A2_WS/src/sllidar_ros2" checkout 34300099fadfc772965962dec837bf436706188f
-if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
-  sudo rosdep init
-fi
-rosdep update
-cd "$A2_WS"
-rosdep install --from-paths src --ignore-src --rosdistro humble -r -y
-colcon build --symlink-install
-colcon test --packages-select sllidar_ros2
-colcon test-result --verbose
-source install/setup.bash
 ros2 pkg prefix sllidar_ros2
+test -c "$LIDAR_PORT" && test -r "$LIDAR_PORT" && test -w "$LIDAR_PORT" || exit 1
+ros2 launch mitt_bringup sensors.launch.py camera:=false lidar_port:="$LIDAR_PORT"
 ```
 
-통과: build 성공, 의존성 충족, package 경로 확인. 테스트가 없으면 0개를 장치 합격으로 해석하지 않는다.
-이 커밋은 조회한 소스 버전이며 이 팀의 Humble 실기 검증 버전은 아직 아니다.
-
-### 대안 센서 단독 실행
-
-장치 모델·adapter·전원을 확인하고 `/dev/serial/by-id/`에서 A2의 장치를 식별한다.
-Teensy 장치와 혼동하지 않는다. serial 장치 읽기/쓰기 권한과 안정적인 경로를 준비한다.
-필요 시 장치별 udev/dialout 설정을 적용하고 재로그인 후 확인한다. 포트 이름을 추측하여 고정하지 않는다.
+LiDAR와 카메라를 함께 확인할 때:
 
 ```bash
 source ~/.config/mrider/vehicle1.bash
-source "$HOME/mrider-a2-ws/install/local_setup.bash"
-ls -l /dev/serial/by-id/
-# 사용자 확인 본체 모델: A2M4-R2; A2M4 자료 기준 115200 baud
-read -r -p 'A2M4-R2 serial device path: ' A2_PORT
-test -c "$A2_PORT" && test -r "$A2_PORT" && test -w "$A2_PORT" || exit 1
-ros2 run sllidar_ros2 sllidar_node --ros-args \
-  -p channel_type:=serial -p serial_port:="$A2_PORT" \
-  -p serial_baudrate:=115200 -p frame_id:=laser_link \
-  -p inverted:=false -p angle_compensate:=true
+ros2 launch mitt_bringup sensors.launch.py \
+  lidar_port:="$LIDAR_PORT" camera_device:="$CAMERA_DEVICE" \
+  camera_info_url:="$CAMERA_INFO_URL"
 ```
 
-다른 동일 환경 터미널에서 다음 명령을 각각 실행하고 연속 관찰은 Ctrl+C로 종료한다.
+이 launch는 센서와 RViz만 띄운다. TF·odometry·지도나 차량 제어를 생성하지 않는다.
+RViz Fixed Frame은 `laser_link`이고 영상은 **Camera** 패널에서 확인한다.
+`rviz:=false`를 주면 센서만 실행한다. `install-real/` 환경에서는 기본 `install/`을 요구하는
+`scripts/sensors.sh` 대신 위 명령을 사용한다.
+
+다른 동일 환경 터미널에서 각각 조회한다. `hz`는 충분히 기록한 후 Ctrl+C로 종료한다.
 
 ```bash
+source ~/.config/mrider/vehicle1.bash
 ros2 topic info /scan --verbose
 ros2 topic hz /scan
-ros2 topic echo /scan --once
-rviz2
+ros2 topic echo /scan --once --qos-reliability best_effort
 ```
 
-단독 관찰 시 RViz Fixed Frame은 `laser_link`, LaserScan은 `/scan`이다.
-차량 통합 시 공식 URDF의 `base_link → laser_link` TF를 사용하고 실제 장착 위치·자세를 검증한다.
-실차 bringup은 `lidar:=false`로 실행하여 `rplidar_ros`를 중복 실행하지 않는다.
-임의의 영점 static TF를 실측 calibration으로 간주하지 않는다. driver 중복 실행·중복 TF도 금지한다.
+모델·firmware·scan mode 시작 로그와 아래 합격 기록을 함께 남긴다.
+현재 두 driver는 종료 시 2초 후 자동 재시작하도록 설정돼 있다. 재시작으로 영상/scan이 돌아왔다는
+사실만으로 정상 연속 운용으로 판정하지 않고 최초 종료·재시작 횟수·입력 공백을 기록한다.
+
+통합할 때는 단독 launch를 종료한 뒤 `real.launch.py`의 센서를 실행한다.
+단독 launch를 유지하면 real launch에 **`lidar:=false camera:=false`**를 주어 중복을 막는다.
+카메라만 별도 실행 중이면 `camera:=false`만, LiDAR만 별도 실행 중이면 `lidar:=false`만 적용한다.
+동일 장치에 `rplidar_ros`와 `sllidar_ros2`를 함께 띄우지 않는다.
+실차 TF는 기존 robot_state_publisher 한 경로로 관리하고 본네트 실측을 반영한 뒤 검증한다.
 
 ## 실기 합격 기록
 
@@ -182,15 +166,15 @@ rviz2
 미정 기준이나 미측정 항목은 [실환경 양식](real-world-validation-template.md)에 NOT RUN으로 남긴다.
 A2를 연결했다는 사실만으로 SLAM·장애물 정지·Nav2 통합 완료를 선언하지 않는다.
 
-## 이번 문서 정정 검증
+## 갱신 범위와 남은 검증
 
-2026-11-16: Markdown 20개, 로컬 링크 150개, Bash 예제 57개의 구문 및 코드 블록 구분자 검사를 통과했다.
-A2M4 데이터시트 검색 색인의 통신 설정 및 공식 고정 버전 노드 소스의 파라미터/scan 선택 분기를 대조했다.
-PDF 본문은 403으로 확인하지 못했으며 R2 전용 사양·SDK 실기 호환성은 확인 과제로 남겼다.
-ROS2 빌드·장치 연결·scan 수신·실차 시험은 NOT RUN이다.
+12/08에는 팀 main `aed917f`의 센서 변경과 source pin을 기준으로 문서를 갱신했다.
+12/07의 scan·영상 수신 기록은 팀의 bench 결과이며 새 노트북/본네트 장착/실차 주행 결과가 아니다.
+새 노트북 build/test, 실제 장치 수신·재기동·장시간 공백, 본네트 실측 TF와 가림 검사는 별도로 기록한다.
 
 ## 기존 커스텀 센서 launch와의 구분
 
 `mrider_autonomy/sensors.launch.py`는 이전 커스텀 시험용이며 기본 frame이 `laser`다.
-새 실차 설치의 8개 패키지에는 포함되지 않으므로 현재 공식 경로에서는 위 driver 단독 검사와
-`mitt_bringup/real.launch.py`를 사용한다. 서로 다른 frame/overlay를 섞어 실행하지 않는다.
+현재 실차 설치의 9개 패키지에는 포함되지 않는다. **`mitt_bringup/sensors.launch.py`**와
+`mitt_bringup/real.launch.py`가 같은 센서 정의를 공유하며 `laser_link`를 사용한다.
+서로 다른 frame/overlay를 섞어 실행하지 않는다.

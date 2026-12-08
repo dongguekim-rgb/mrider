@@ -15,6 +15,11 @@
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>rclpy</test_depend>
   <test_depend>geometry_msgs</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+  <test_depend>rcl_interfaces</test_depend>
+  <test_depend>joy</test_depend>
+  <test_depend>teleop_twist_joy</test_depend>
+  <test_depend>twist_mux</test_depend>
   <test_depend>controller_manager_msgs</test_depend>
   <test_depend>ament_index_python</test_depend>
   <test_depend>xacro</test_depend>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.983" timestamp="2026-12-08T08:38:32.253932" hostname="platinum"><testcase classname="mitt_hardware.src.mitt_hardware.test.test_teleop_contract.TeleopContractTest" name="test_official_f710_mapping_deadman_and_mux_priority" time="0.785"><failure message="AttributeError: 'Subscription' object has no attribute 'get_publisher_count'">self = &lt;test_teleop_contract.TeleopContractTest testMethod=test_official_f710_mapping_deadman_and_mux_priority&gt;
+
+    def setUp(self):
+        self.assertEqual(os.environ.get('ROS_DOMAIN_ID'), '173')
+        self.assertEqual(os.environ.get('ROS_LOCALHOST_ONLY'), '1')
+        self.work = tempfile.TemporaryDirectory(prefix='mitt-teleop-contract-')
+        self.work_path = Path(self.work.name)
+        self.processes, self.logs = [], []
+        self.report = {
+            'result': 'FAILED',
+            'scope': 'synthetic Joy and official teleop/mux, no real F710 or vehicle',
+            'ros_domain_id': 173, 'localhost_only': True, 'checks': [],
+        }
+        self.addCleanup(self.cleanup)
+        rclpy.init()
+        self.peer = TeleopPeer()
+        self.executor = SingleThreadedExecutor()
+        self.executor.add_node(self.peer)
+        self.thread = threading.Thread(target=self.executor.spin, daemon=True)
+        self.thread.start()
+        self.launch('teleop', 'teleop.launch.py', 'joy_dev:=999999')
+        self.launch('mux', 'twist_mux.launch.py')
+&gt;       self.wait_for(
+            lambda: self.peer.parameters.service_is_ready()
+            and self.peer.joy_pub.get_subscription_count() &gt; 0
+            and self.peer.nav_pub.get_subscription_count() &gt; 0
+            and self.peer.mux_sub.get_publisher_count() &gt; 0,
+            timeout=12, description='official teleop and mux discovery')
+
+../../src/mitt_hardware/test/test_teleop_contract.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../src/mitt_hardware/test/test_teleop_contract.py:123: in wait_for
+    if predicate():
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    lambda: self.peer.parameters.service_is_ready()
+    and self.peer.joy_pub.get_subscription_count() &gt; 0
+    and self.peer.nav_pub.get_subscription_count() &gt; 0
+&gt;   and self.peer.mux_sub.get_publisher_count() &gt; 0,
+    timeout=12, description='official teleop and mux discovery')
+E   AttributeError: 'Subscription' object has no attribute 'get_publisher_count'
+
+../../src/mitt_hardware/test/test_teleop_contract.py:108: AttributeError</failure></testcase></testsuite></testsuites>

@@ -1,12 +1,12 @@
 # 실차 통합·검증 시행착오 기록
 
-현재 정리 기준: **2026-12-06 KST**. 중요한 실패·수정·재검증을 누적하고, 실제 결과가 없으면 NOT RUN으로 남긴다.
+현재 정리 기준: **2026-12-08 KST**. 중요한 실패·수정·재검증을 누적하고, 실제 결과가 없으면 NOT RUN으로 남긴다.
 [12/07 현장 순서](merge3-2026-12-07.md), [실차 설명서](real-world-test-guide.md), [hardware 시험 근거](../ros2_ws/src/mitt_hardware/README.md)를 함께 본다.
 원본 로그·XML·측정값·영상은 `docs/build/evidence/`에 보존한다.
 
 ## 현재 판정
 
-- 2026-11-30 합성 DBW 소프트웨어 시험 56개 통과. 실제 Teensy·구동·정지 시험은 NOT RUN.
+- 2026-12-08 hardware/합성 F710 63개 통과, 공식 bringup 44개 통과·미측정 skip 3·기존 xfail 1. 자세한 결과는 E44. 11/30의 56개와 별도 실행이다. 실제 Teensy·구동·정지 시험은 NOT RUN.
 - 보정은 미확정 상태를 유지한다. 본네트 LiDAR의 실제 TF도 아직 적용되지 않았다.
 - 현장에서는 실측·firmware·최종 명령과 물리 반응을 확인한다. 이전 통과 수치를 오늘 또는 내일의 결과로 복사하지 않는다.
 
@@ -80,3 +80,17 @@ ID / 날짜(KST) / 제목:
 - **검증:** 보호 MD 83개와 README 원본 본문 보존 확인. 코드·설정·증거 등 비MD 1,584개는 이전과 같은 해시다(mkdocs의 팀 메뉴 정리 제외). 팀 문서 Bash 57개 구문, 전체 잔존 MD 로컬 대상 1,959개, `git diff --check` 통과. MkDocs strict build와 생성 사이트 anchor 검사도 통과했다. 런타임 코드 변경이 없어 차량·주행 회귀 시험은 재실행하지 않았다.
 - **남은 실차 조건:** E팀의 실제 DBW firmware/송수신 준비 상태, 조향 기준·m/tick 보정, 물리 안전 검증은 현장에서 확인해야 한다. 본네트 LiDAR pose는 미측정이며 기존 마스트 TF를 실차 mapping에 쓰지 않는다. 과거 56 PASS와 새 노트북/실차 결과를 구분한다.
 - **전달:** `mrider-real-laptop-2026-12-06-merge3.tar.gz`는 이번 문서 정리본이다. 12/03 이후 실행 코드·차량 설정 변경은 없으며, 기존 노트북의 현장 수정·보정을 덮어쓰지 않는다. 실제 복원·해시 검사 결과는 전달 폴더의 `delivery-validation.json`에 남긴다.
+
+<a id="e44-upstream-sensor-f710"></a>
+## E44 / 2026-12-08 / 최신 센서·F710 통합과 DBW 계약 회귀
+
+- **소스:** 팀 main `aed917f`, 교수님 main `033fefa`를 `sw/software-autonomy`에 병합했다. 기존 미커밋 작업은 `fb7dea5`에 보존하고, 원본 소스·patch·bundle은 저장소 밖 `mrider-document-backups/pre-update-2026-12-08-6g1qf1wy/`에 백업했다. 충돌은 `.gitignore`와 MkDocs 메뉴에서 양쪽 필요한 항목을 보존하여 해결했다. 교수님 MD는 최신 upstream 원문을 그대로 사용한다.
+- **센서:** 팀 main의 `sensors.launch.py`·`sllidar_ros2` 고정 소스 `3430009`를 받았다. 초기 A2 firmware 1.20에서 기존 apt driver가 실패했다는 팀 PR #4 기록을 반영했다. 새 노트북은 native `install-real`, 공식/팀 8개 + LiDAR 1개를 빌드한다. 기존 보정·작업을 덮어쓰지 않는 갱신 절차와 driver clone 보호 도구를 추가했다.
+- **F710:** 최신 Week 13의 X 모드·동글·mapping·deadman·RC takeover를 체크리스트에 반영했다. 합성 Joy로 공식 teleop와 mux를 실행한 결과 **RB는 독립 enable**, 기본 선형 turbo는 1.0 m/s, turbo yaw는 일반 yaw scale과 별도인 **1.0 rad/s**였다. 제한된 bench 예제는 `enable_turbo_button:=-1`로 RB를 끈다. 이것만으로 저속 고곡률·후진 처리나 실제 정지가 검증되지는 않는다.
+- **E팀 계약:** `origin/electrical/firmware`의 `f89ed8e`에 실제 DBW 구현이 있으나 이 브랜치에 합치거나 flash하지 않았다. best-effort command 수신/QoS, stale+E-stop bit64, ESTOP→AUTO→RC→AUTO의 fault 유지 회귀를 보강했다. E팀 임시 `cmd_vel_to_dbw`는 공식 controller/plugin을 우회하므로 `MittSystem`과 병행하지 않는다. 실측 조향 기준과 tick 거리 보정은 여전히 미확정이다.
+- **실행 환경:** 기존 Humble 컨테이너의 `/tmp/mrider-sync-20261208` 별도 소스·build/install, ROS domain173·localhost. 기존 컨테이너 checkout·Lab·RViz를 변경하거나 재시작하지 않았다. 실제 차량·센서·agent는 사용하지 않았다.
+- **최초 실패와 수정:** 새 teleop 시험이 Humble에 없는 `Subscription.get_publisher_count()`를 호출해 실패했다. `Node.count_publishers()`로 수정하고 default·RB 비활성 bench 두 profile을 재검증했다. [최초 실패 소스·로그·XML](build/evidence/stack-sync-2026-12-08/run-01/initial-teleop-failure/)을 보존했다. 당시 이미 통과한 core/plugin/controller를 재실행한 수치로 중복 합산하지 않는다.
+- **이번 실제 결과:** 9개 패키지 build PASS(`mitt_hardware`는 `-Werror`; vendor LiDAR SDK의 기존 pedantic warning은 기록). hardware **63 PASS = core28 + plugin32 + controller1 + 합성 Joy2**, 실패·skip 0. bringup **44 PASS + 미측정 차량2/3/88 skip3 + real launch 종료 코드 기존 xfail1**. clone 보호 도구 **7 PASS**. CTest wrapper는 시험 개수에 더하지 않는다. 실제 controller→합성 DBW 명령 주기는 **100.004186 Hz**, 좌/우 DBW 각도는 약 ±0.106199 rad였다.
+- **알려진 경계:** 없는 장치를 지정한 sensors launch는 driver를 시작하지 않고 이유를 출력했지만 exit code는 0이었다. real launch의 같은 종료 코드 문제도 기존 xfail로 남긴다. 센서 launch가 시작됐다는 판정에 `$?` 하나만 사용하지 않는다. 공유 launch 인터페이스를 임의 수정하지 않았다.
+- **근거·재현:** [이번 집계](build/evidence/stack-sync-2026-12-08/run-01/summary.json), [시험별 XML 집계](build/evidence/stack-sync-2026-12-08/run-01/test-results-summary.json), [controller 왕복](build/evidence/stack-sync-2026-12-08/run-01/controller-round-trip.json), [기본 Joy](build/evidence/stack-sync-2026-12-08/run-01/teleop-contract-default.json), [bench Joy](build/evidence/stack-sync-2026-12-08/run-01/teleop-contract-bench.json). [설치 설명서 §5·6](new-pc-setup.md)의 build/test 명령과 `python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q`로 재현한다. `.github/workflows/workspace.yml`에도 pinned driver 준비와 hardware/Joy 시험을 추가했으며 변경된 원격 CI 실행은 아직 미검증이다.
+- **전달·남은 검증:** `mrider-real-laptop-2026-12-08-sync` 소스 전달본은 별도 빈 폴더 복원·SHA256 검사로 확인한다. 새 네이티브 설치, Docker image 전체 rebuild, 실물 F710/USB·LiDAR/카메라·Teensy·정지/권한·Gazebo 재주행은 NOT RUN이다. 본네트 TF, steering/tick 보정, 실제 flash 버전과 장기 주기/정지 증거를 E/C와 확인한 뒤 Merge 3 잔여 항목과 Merge 4로 진행한다.

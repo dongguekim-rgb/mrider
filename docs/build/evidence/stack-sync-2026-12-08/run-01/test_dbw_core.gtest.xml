@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="28" failures="0" disabled="0" errors="0" time="0.001" timestamp="2026-12-08T08:38:23" name="AllTests">
+  <testsuite name="DbwConfiguration" tests="4" failures="0" disabled="0" errors="0" time="0.001" timestamp="2026-12-08T08:38:23">
+    <testcase name="RequiresMeasuredGeometryAndCalibration" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConfiguration" />
+    <testcase name="BoundsTimingAndPlausibilityParameters" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConfiguration" />
+    <testcase name="RejectsImpossibleGeometryAndUnknownSteeringReference" status="run" result="completed" time="0.001" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConfiguration" />
+    <testcase name="ChecksFirmwareLimitInConfiguredWheelBasis" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConfiguration" />
+  </testsuite>
+  <testsuite name="DbwConversion" tests="10" failures="0" disabled="0" errors="0" time="0" timestamp="2026-12-08T08:38:23">
+    <testcase name="StraightConvertsRadiansPerSecondToMetersPerSecond" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="LeftTurnUsesAckermannGeometryNotArithmeticAngleAverage" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="RightTurnPreservesNegativeSteeringAndOuterWheelOrdering" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="OutputsTheExplicitLeftOrRightFirmwareBasis" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="RejectsInconsistentLeftAndRightAngles" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="RejectsNaNInfinityAndNinetyDegreeSteering" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="RejectsOverLimitInsteadOfClamping" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="StopsInvalidRearPairEvenWhenAverageIsZero" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="RejectsWrongRearSpeedDifferentialForTurn" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+    <testcase name="ReverseRequiresExplicitOptIn" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwConversion" />
+  </testsuite>
+  <testsuite name="DbwFeedback" tests="14" failures="0" disabled="0" errors="0" time="0" timestamp="2026-12-08T08:38:23">
+    <testcase name="FirstValidMessageAnchorsRelativeWheelPosition" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="MeasuredCenterAngleExpandsToDifferentSteeringJoints" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="LeftSensorAngleRecoversCenterGeometry" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RightSensorAngleRecoversCenterGeometry" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RearPositionUsesTicksAndPassiveFrontUsesMeasuredSpeed" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="PassiveFrontPositionUsesTrapezoidalMeasuredSpeed" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="MeasuresReverseMotionEvenWhenReverseCommandIsDisabled" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="HandlesForwardInt32WrapWithoutSignedOverflow" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="HandlesReverseInt32WrapWithoutSignedOverflow" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RejectsEncoderResetAndKeepsLastValidBaseline" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RejectsStaleZeroNegativeOrNonfiniteInterval" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RejectsNonfiniteOrPhysicallyImplausibleMeasurements" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="ResetEstablishesNewMeasuredPositionOrigin" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+    <testcase name="RejectsVelocityConversionOverflowFromBadRadius" status="run" result="completed" time="0" timestamp="2026-12-08T08:38:23" classname="mitt_hardware.DbwFeedback" />
+  </testsuite>
+</testsuites>

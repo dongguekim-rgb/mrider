@@ -43,6 +43,10 @@ if(BUILD_TESTING)
   set_tests_properties(test_controller_round_trip PROPERTIES
     ENVIRONMENT "ROS_DOMAIN_ID=173;ROS_LOCALHOST_ONLY=1"
     RUN_SERIAL TRUE)
+  ament_add_pytest_test(test_teleop_contract test/test_teleop_contract.py TIMEOUT 60)
+  set_tests_properties(test_teleop_contract PROPERTIES
+    ENVIRONMENT "ROS_DOMAIN_ID=173;ROS_LOCALHOST_ONLY=1"
+    RUN_SERIAL TRUE)
 endif()
 
 ament_export_targets(export_mitt_hardware HAS_LIBRARY_TARGET)

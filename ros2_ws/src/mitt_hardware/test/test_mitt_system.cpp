@@ -45,6 +45,10 @@ const std::vector<std::string> COMMAND_KEYS{
 
 const rclcpp_lifecycle::State PREVIOUS_STATE(0, "test");
 
+// E-team electrical/firmware f89ed8e uses this wire bit without changing
+// the shared DbwStatus definition. Unknown nonzero faults must also stop us.
+constexpr std::uint16_t kEteamEstopFault = 64;
+
 std::map<std::string, std::string> parameters()
 {
   return {
@@ -114,14 +118,15 @@ public:
     publisher_ = node_->create_publisher<Status>(
       "/mitt_hardware_test/status", rclcpp::QoS(1).best_effort());
     subscription_ = node_->create_subscription<Command>(
-      "/mitt_hardware_test/command", rclcpp::QoS(20).reliable(),
+      "/mitt_hardware_test/command", rclcpp::QoS(20).best_effort(),
       [this](const Command::SharedPtr message) {
         std::lock_guard<std::mutex> lock(mutex_);
         commands_.push_back(*message);
         if (clear_stale_on_neutral_ && message->speed == 0.0f &&
-          message->steering_angle == 0.0f && status_.faults == Status::FAULT_SETPOINT_STALE)
+          message->steering_angle == 0.0f && (status_.faults & Status::FAULT_SETPOINT_STALE))
         {
-          status_.faults = 0;
+          // A fresh command clears command age, not E-stop or another fault.
+          status_.faults &= static_cast<std::uint16_t>(~Status::FAULT_SETPOINT_STALE);
         }
       });
     timer_ = node_->create_wall_timer(10ms, [this]() {publish();});
@@ -182,6 +187,12 @@ public:
   {
     std::lock_guard<std::mutex> lock(mutex_);
     commands_.clear();
+  }
+
+  std::uint16_t faults()
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return status_.faults;
   }
 
   bool received(const std::function<bool(const Command &)> & predicate)
@@ -486,6 +497,81 @@ TEST_F(MittSystemTest, NeutralStartupHandshakeCanClearFirmwareStaleFault)
   EXPECT_FALSE(peer_->received([](const Command & message) {return message.speed != 0.0f;}));
 }
 
+class FirmwareStartupFaultTest : public MittSystemTest,
+  public ::testing::WithParamInterface<std::uint16_t>
+{};
+
+TEST_P(FirmwareStartupFaultTest, NeutralCannotClearEstopOrAuthorizeActivation)
+{
+  const auto faults = GetParam();
+  peer_->change([faults](Status & message) {
+    message.mode = Status::MODE_ESTOP;
+    message.faults = faults;
+  });
+  peer_->resolve_stale_on_neutral();
+  auto params = parameters();
+  params["activation_timeout"] = "0.25";
+  ASSERT_EQ(initialize(params), Callback::SUCCESS);
+  ASSERT_EQ(hardware_->on_configure(PREVIOUS_STATE), Callback::SUCCESS);
+  ASSERT_TRUE(wait_until([this]() {return peer_->connected();}));
+  EXPECT_EQ(hardware_->on_activate(PREVIOUS_STATE), Callback::ERROR);
+  ASSERT_TRUE(neutral_received());
+  // Even when stale clears, the physical E-stop/hold-off bit must remain.
+  EXPECT_EQ(peer_->faults(), kEteamEstopFault);
+  EXPECT_FALSE(peer_->received([](const Command & message) {
+    return message.speed != 0.0f || message.steering_angle != 0.0f;
+  }));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  FirmwareEstop, FirmwareStartupFaultTest,
+  ::testing::Values(kEteamEstopFault,
+  static_cast<std::uint16_t>(kEteamEstopFault | Status::FAULT_SETPOINT_STALE)),
+  [](const ::testing::TestParamInfo<std::uint16_t> & info) {
+    return info.param == kEteamEstopFault ? "EstopOnly" : "StaleAndEstop";
+  });
+
+TEST_F(MittSystemTest, FirmwareEstopAutonomousManualSequenceRequiresReconfigure)
+{
+  peer_->change([](Status & message) {
+    message.mode = Status::MODE_ESTOP;
+    message.faults = Status::FAULT_SETPOINT_STALE;
+  });
+  peer_->resolve_stale_on_neutral();
+  ASSERT_TRUE(activate());
+  ASSERT_TRUE(claim());
+  straight(0.2);
+  ASSERT_EQ(read(), Return::OK);
+  ASSERT_EQ(write(), Return::OK);
+  ASSERT_TRUE(neutral_received());
+  EXPECT_FALSE(peer_->received([](const Command & message) {return message.speed != 0.0f;}));
+
+  // Model the firmware's operator-authorized CH6 KILL -> AUTO edge. The
+  // hardware plugin cannot create this transition by publishing a command.
+  publish_phase_without_read([](Status & message) {message.mode = Status::MODE_AUTONOMOUS;});
+  ASSERT_FALSE(::testing::Test::HasFatalFailure());
+  ASSERT_EQ(read(), Return::OK);
+  straight(0.2);
+  ASSERT_EQ(write(), Return::OK);
+  ASSERT_TRUE(wait_until([this]() {
+    return peer_->received([](const Command & message) {return message.speed > 0.19f;});
+  }));
+  peer_->clear_commands();
+
+  // RC takeover, then returning CH6 to AUTO, cannot resume a latched host.
+  publish_phase_without_read([](Status & message) {message.mode = Status::MODE_MANUAL_RC;});
+  ASSERT_FALSE(::testing::Test::HasFatalFailure());
+  ASSERT_EQ(read(), Return::ERROR);
+  ASSERT_EQ(write(), Return::ERROR);
+  ASSERT_TRUE(neutral_received());
+  publish_phase_without_read([](Status & message) {message.mode = Status::MODE_AUTONOMOUS;});
+  ASSERT_FALSE(::testing::Test::HasFatalFailure());
+  straight(0.2);
+  EXPECT_EQ(read(), Return::ERROR);
+  EXPECT_EQ(write(), Return::ERROR);
+  EXPECT_FALSE(peer_->received([](const Command & message) {return message.speed != 0.0f;}));
+}
+
 TEST_F(MittSystemTest, PartialCommandClaimsAreRefused)
 {
   ASSERT_TRUE(activate());
@@ -661,7 +747,10 @@ TEST_F(MittSystemTest, NonFiniteControllerCommandStopsInsteadOfPublishingNan)
   }));
 }
 
-enum class BadFeedback {Old, Future, Replay, AngleNan, SpeedNan, SetpointNan, Fault, UnknownMode};
+enum class BadFeedback {
+  Old, Future, Replay, AngleNan, SpeedNan, SetpointNan, Fault, UnknownMode,
+  EstopFault, StaleAndEstopFault
+};
 
 class InvalidStatusTest : public MittSystemTest, public ::testing::WithParamInterface<BadFeedback>
 {};
@@ -695,6 +784,14 @@ TEST_P(InvalidStatusTest, RejectsInvalidFeedbackAndSendsNeutral)
     case BadFeedback::UnknownMode:
       peer_->change([](Status & message) {message.mode = 99;});
       break;
+    case BadFeedback::EstopFault:
+      peer_->change([](Status & message) {message.faults = kEteamEstopFault;});
+      break;
+    case BadFeedback::StaleAndEstopFault:
+      peer_->change([](Status & message) {
+        message.faults = kEteamEstopFault | Status::FAULT_SETPOINT_STALE;
+      });
+      break;
   }
   ASSERT_TRUE(wait_until([this]() {return read() == Return::ERROR;}));
   EXPECT_EQ(write(), Return::ERROR);
@@ -705,7 +802,7 @@ TEST_P(InvalidStatusTest, RejectsInvalidFeedbackAndSendsNeutral)
 std::string bad_feedback_name(const ::testing::TestParamInfo<BadFeedback> & info)
 {
   const char * names[] = {"OldStamp", "FutureStamp", "ReplayStamp", "AngleNan", "SpeedNan",
-    "SetpointNan", "FirmwareFault", "UnknownMode"};
+    "SetpointNan", "FirmwareFault", "UnknownMode", "EstopFault", "StaleAndEstopFault"};
   return names[static_cast<int>(info.param)];
 }
 
@@ -713,7 +810,8 @@ INSTANTIATE_TEST_SUITE_P(
   ContractFailures, InvalidStatusTest,
   ::testing::Values(BadFeedback::Old, BadFeedback::Future, BadFeedback::Replay,
   BadFeedback::AngleNan, BadFeedback::SpeedNan, BadFeedback::SetpointNan,
-  BadFeedback::Fault, BadFeedback::UnknownMode), bad_feedback_name);
+  BadFeedback::Fault, BadFeedback::UnknownMode,
+  BadFeedback::EstopFault, BadFeedback::StaleAndEstopFault), bad_feedback_name);
 
 enum class PhysicalFeedback {AngleTooLarge, SpeedTooLarge, EncoderJump};
 

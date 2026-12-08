@@ -19,6 +19,8 @@ on:
     branches: [main, light]
     paths:
       - 'ros2_ws/**'
+      - 'tools/ros2/clone_sllidar_ros2.sh'
+      - 'tools/ros2/test_clone_sllidar_ros2.py'
       - 'firmware/**'
       - 'docs/course/environment.md'
       - 'scripts/check_packages.py'
@@ -26,6 +28,8 @@ on:
   pull_request:
     paths:
       - 'ros2_ws/**'
+      - 'tools/ros2/clone_sllidar_ros2.sh'
+      - 'tools/ros2/test_clone_sllidar_ros2.py'
       - 'firmware/**'
       - 'docs/course/environment.md'
       - 'scripts/check_packages.py'
@@ -156,6 +160,15 @@ jobs:
           test -n "$SKIP"
           for marker in $SKIP; do touch "$marker"; done
 
+      - name: pinned LiDAR source and hardware test dependencies
+        run: |
+          set -euo pipefail
+          apt-get install -y -qq python3-yaml python3-pytest \
+            ros-humble-ament-cmake-gtest ros-humble-ament-cmake-pytest \
+            ros-humble-joy ros-humble-teleop-twist-joy ros-humble-twist-mux >/dev/null
+          python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q
+          bash tools/ros2/clone_sllidar_ros2.sh
+
       - name: colcon build
         run: |
           set -euo pipefail
@@ -165,7 +178,12 @@ jobs:
           # it across the source and put it straight back.
           set +u; source setup_env.sh; set -u
           colcon list --names-only
-          colcon build --symlink-install --event-handlers console_direct+
+          # Grade the official stack plus team hardware and its pinned drivers.
+          # Legacy mrider_* experiments have a different dependency/test scope.
+          colcon build --symlink-install --event-handlers console_direct+ \
+            --packages-select mitt_msgs mitt_description mitt_control \
+            mitt_localization mitt_navigation mitt_hardware mitt_sim \
+            mitt_bringup sllidar_ros2 gz_ros2_control
 
       # The workspace building is not the same as it being usable. This is the
       # cheapest assertion that the install tree is real: the description must
@@ -203,6 +221,18 @@ jobs:
             --event-handlers console_direct+
           colcon test-result --test-result-base build/mitt_bringup --verbose
 
+      # Synthetic DBW/Joy only; never join a real vehicle domain in CI.
+      - name: hardware and F710 software contracts
+        run: |
+          set -euo pipefail
+          cd ros2_ws
+          set +u; source setup_env.sh; source install/setup.bash; set -u
+          export ROS_DOMAIN_ID=173 ROS_LOCALHOST_ONLY=1
+          export MRIDER_HARDWARE_REPORT_DIR="$PWD/log/hardware-contracts"
+          colcon test --packages-select mitt_hardware --executor sequential \
+            --ctest-args -j1 --output-on-failure --event-handlers console_direct+
+          colcon test-result --test-result-base build/mitt_hardware --verbose
+
       # The linters are reported, not enforced: on 2026-11-28 flake8 (E402)
       # and pep257 already fail on sim.launch.py and real.launch.py as they
       # stand on upstream main. Those files are shared between the teams, so
@@ -214,5 +244,8 @@ jobs:
           set -euo pipefail
           cd ros2_ws
           set +u; source setup_env.sh; source install/setup.bash; set -u
-          colcon test --ctest-args -E 'test_vehicle_geometry|test_launch_refusal'
+          colcon test --packages-select mitt_msgs mitt_description mitt_control \
+            mitt_localization mitt_navigation mitt_sim mitt_bringup \
+            sllidar_ros2 gz_ros2_control \
+            --ctest-args -E 'test_vehicle_geometry|test_launch_refusal'
           colcon test-result

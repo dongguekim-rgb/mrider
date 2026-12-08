@@ -59,8 +59,33 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-navigation2 ros-humble-nav2-bringup \
         ros-humble-ros2-control ros-humble-ros2-controllers \
         ros-humble-robot-localization ros-humble-twist-mux \
+        ros-humble-usb-cam ros-humble-joy ros-humble-teleop-twist-joy \
+        ros-humble-slam-toolbox ros-humble-camera-calibration v4l-utils \
         ros-humble-launch-testing-ament-cmake ros-humble-launch-testing-ros \
         python3-pytest python3-yaml python3-colcon-common-extensions \
  && rm -rf /var/lib/apt/lists/*
 
+# The early A2 (firmware 1.20) needs the legacy support in sllidar_ros2.
+# Build the same pinned source as the native laptop. The native setup script
+# is deliberately not used here: it modifies host groups/udev and needs
+# SUDO_USER. Build context must be the repository root:
+# docker build -f tools/ros2/Dockerfile -t mrider-humble .
+COPY ros2_ws/sensors.repos /opt/mrider-sensor-source/sensors.repos
+COPY tools/ros2/clone_sllidar_ros2.sh /opt/mrider-tools/clone_sllidar_ros2.sh
+RUN bash /opt/mrider-tools/clone_sllidar_ros2.sh \
+        /opt/mrider-sensors /opt/mrider-sensor-source/sensors.repos \
+ && /bin/bash -c 'source /opt/ros/humble/setup.bash && cd /opt/mrider-sensors && \
+        colcon build --merge-install --packages-select sllidar_ros2 \
+          --cmake-args -DBUILD_TESTING=OFF' \
+ && printf '%s\n' '#!/usr/bin/env bash' 'set -e' \
+        'source /opt/ros/humble/setup.bash' \
+        'source /opt/mrider-sensors/install/local_setup.bash' \
+        'exec "$@"' > /mrider_entrypoint.sh \
+ && chmod +x /mrider_entrypoint.sh
+
+# New containers source the sensor underlay before the command. docker exec
+# skips ENTRYPOINT: in an exec shell, source the underlay explicitly, followed
+# by the selected team install-docker/install-real overlay.
+ENTRYPOINT ["/mrider_entrypoint.sh"]
+CMD ["bash"]
 WORKDIR /work

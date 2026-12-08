@@ -1,26 +1,32 @@
 # MRider — 팀 W·S 실차 통합
 
-**2026-12-06 기준.** 현재 작업은 교수님 제공 **SLAM·Nav2 → twist_mux → Ackermann controller → ros2_control**에
+**2026-12-08 기준.** 현재 작업은 교수님 제공 **SLAM·Nav2 → twist_mux → Ackermann controller → ros2_control**에
 팀 `mitt_hardware/MittSystem`을 연결하는 실차 통합입니다. 차량은 **vehicle 1 / domain 11**, 새 노트북은 **Ubuntu 22.04 LTS / ROS 2 Humble**입니다.
 
-## 내일 12월 7일 Merge 3
+## 실차 통합과 Merge 3 잔여 검증
 
-먼저 [**현장 체크리스트**](docs/merge3-2026-12-07.md)를 읽으세요.
+먼저 [**최신 현장 체크리스트**](docs/merge3-2026-12-07.md)를 읽으세요.
 목표는 **실제 Teensy의 명령·측정 피드백 연결과 sim/real의 공통 controller 구성 확인**입니다.
 
 | 순서 | 필요한 설명서 |
 |---|---|
 | 1. 새 노트북 설치·소스 전달·colcon build/test | [설치 설명서](docs/new-pc-setup.md) |
-| 2. 현장 준비·E/C 인계·Merge 3 확인·증거 제출 | [12/07 체크리스트](docs/merge3-2026-12-07.md) |
+| 2. 현장 준비·E/C 인계·Merge 3 확인·증거 제출 | [Merge 3·F710 체크리스트](docs/merge3-2026-12-07.md) |
 | 3. 센서·agent·보정·bench·수동 주행·후속 Navigation | [실차 연결·검증](docs/real-world-test-guide.md) |
 | 4. 메시지·권한·Teensy 통신 | [Teensy 계약](docs/teensy-ros2-integration.md), [hardware 구현·시험](ros2_ws/src/mitt_hardware/README.md) |
 | 5. A2M4-R2와 본네트 장착·TF 검사 | [LiDAR 설명서](docs/rplidar-a2-setup.md) |
 | 6. 결과 기록 | [실환경 기록 양식](docs/real-world-validation-template.md), [실험 기록](docs/experiment-log.md) |
 
-## 현재 확인한 것과 남은 것
+## 최신 반영과 남은 검증
 
-- **소프트웨어:** 2026-11-30의 가상 DBW·공식 controller 연결 시험 **56개 통과**. [원본 증거](docs/build/evidence/mitt-hardware-2026-11-30/run-01/summary.json).
-- **실차:** 실제 Teensy 송수신·조향·구동·정지 시험은 아직 NOT RUN입니다. E팀 firmware의 현재 준비 상태는 현장에서 확인해야 합니다.
+팀 `main`의 `aed917f`와 교수님 `main`의 `033fefa`를 통합했습니다. 초기형 A2용 `sllidar_ros2`와
+센서 단독 `sensors.launch.py`, F710 X모드 teleop 인자가 포함됩니다. 기존 노트북도 새 드라이버를 준비하고
+다시 build/source해야 하며 [설치 설명서](docs/new-pc-setup.md)의 업데이트 절차를 따릅니다.
+
+
+- **이번 검증:** 12/08 Humble 9개 패키지 빌드, hardware·합성 F710 **63개 통과**, bringup **44개 통과·skip 3·기존 xfail 1**, clone 보호 시험 **7개 통과**. [원본 증거](docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json).
+- **F710:** 제한된 bench profile은 RB turbo를 끕니다. 일반 yaw scale이 turbo yaw까지 제한하지 않음을 시험으로 확인했습니다. [설정·실차 검증](docs/real-world-test-guide.md).
+- **실차:** 실제 Teensy 송수신·조향·구동·정지 시험은 아직 NOT RUN입니다. E팀 `electrical/firmware`의 `f89ed8e`에 DBW 구현이 있으며 실제 flash·보정·현장 수행 결과는 E팀과 확인합니다.
 - **보정:** 조향 기준·`meters_per_tick`이 미확정이며 `calibration_verified: false`입니다. 검증 없이 활성화하지 않습니다.
 - **LiDAR:** 앞바퀴 조향축 부근 본네트 장착 예정입니다. URDF에는 기존 마스트 위치가 남아 있어 실측 TF 반영 전 SLAM/AMCL/Nav2 실차 시험을 진행하지 않습니다.
 - **후속 주행:** plugin 초기 0.5 m/s·전진 제한과 Nav2 기본 0.6 m/s·후진 허용의 일치가 필요합니다. 지도 작성·Nav2 목표 주행은 Merge 4 범위입니다.

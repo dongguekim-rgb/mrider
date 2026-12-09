@@ -3,25 +3,25 @@
 **2026-12-08 기준.** 현재 작업은 교수님 제공 **SLAM·Nav2 → twist_mux → Ackermann controller → ros2_control**에
 팀 `mitt_hardware/MittSystem`을 연결하는 실차 통합입니다. 차량은 **vehicle 1 / domain 11**, 새 노트북은 **Ubuntu 22.04 LTS / ROS 2 Humble**입니다.
 
-## 실차 통합과 Merge 3 잔여 검증
+## 실차 설치·실행·검증
 
-먼저 [**최신 현장 체크리스트**](docs/merge3-2026-12-07.md)를 읽으세요.
+**[실차 통합 설명서 하나](docs/real-world-test-guide.md)를 1단계부터 순서대로 진행하세요.**
+2026-12-10에 새 노트북 설치·colcon build/test부터 센서·보정·F710·SLAM·Nav2·결과 기록까지 통합했습니다.
 목표는 **실제 Teensy의 명령·측정 피드백 연결과 sim/real의 공통 controller 구성 확인**입니다.
 
-| 순서 | 필요한 설명서 |
+| 용도 | 문서 |
 |---|---|
-| 1. 새 노트북 설치·소스 전달·colcon build/test | [설치 설명서](docs/new-pc-setup.md) |
-| 2. 현장 준비·E/C 인계·Merge 3 확인·증거 제출 | [Merge 3·F710 체크리스트](docs/merge3-2026-12-07.md) |
-| 3. 센서·agent·보정·bench·수동 주행·후속 Navigation | [실차 연결·검증](docs/real-world-test-guide.md) |
-| 4. 메시지·권한·Teensy 통신 | [Teensy 계약](docs/teensy-ros2-integration.md), [hardware 구현·시험](ros2_ws/src/mitt_hardware/README.md) |
-| 5. A2M4-R2와 본네트 장착·TF 검사 | [LiDAR 설명서](docs/rplidar-a2-setup.md) |
-| 6. 결과 기록 | [실환경 기록 양식](docs/real-world-validation-template.md), [실험 기록](docs/experiment-log.md) |
+| 순서대로 실행할 기준 문서 | [설치부터 실차 주행·검증까지](docs/real-world-test-guide.md) |
+| 메시지·권한·Teensy 구현 상세 | [Teensy 계약](docs/teensy-ros2-integration.md), [hardware 구현·시험](ros2_ws/src/mitt_hardware/README.md) |
+| 센서 선택·장착 근거 | [LiDAR 설명서](docs/rplidar-a2-setup.md) |
+| 기록 형식·기존 결과 참고 | [실환경 기록 양식](docs/real-world-validation-template.md), [실험 기록](docs/experiment-log.md) |
 
 ## 최신 반영과 남은 검증
 
 팀 `main`의 `aed917f`와 교수님 `main`의 `033fefa`를 통합했습니다. 초기형 A2용 `sllidar_ros2`와
 센서 단독 `sensors.launch.py`, F710 X모드 teleop 인자가 포함됩니다. 기존 노트북도 새 드라이버를 준비하고
-다시 build/source해야 하며 [설치 설명서](docs/new-pc-setup.md)의 업데이트 절차를 따릅니다.
+다시 build/source해야 하며 [통합 설명서의 소스 갱신 절차](docs/real-world-test-guide.md#source-transfer)를 따릅니다.
+12/08 코드가 이미 설치된 노트북은 이번 문서 통합만을 이유로 재빌드할 필요가 없습니다.
 
 
 - **이번 검증:** 12/08 Humble 9개 패키지 빌드, hardware·합성 F710 **63개 통과**, bringup **44개 통과·skip 3·기존 xfail 1**, clone 보호 시험 **7개 통과**. [원본 증거](docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json).

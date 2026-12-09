@@ -76,7 +76,7 @@
 - 재시험 범위: 미정
 - 최종 판정 및 확인자: NOT RUN / 미정
 
-관련 절차: [현행 공식 스택 구조](architecture.md), [실차 시험](real-world-test-guide.md), [12/07 Merge 3](merge3-2026-12-07.md).
+관련 절차: [현행 공식 스택 구조](architecture.md), [실차 시험·현장 인계·기록 방법](real-world-test-guide.md).
 
 - F710 LB 해제 시험 시 RB도 해제했는가: ____
 - 제한된 bench에서 `enable_turbo_button=-1` 적용 및 RB 비활성 확인 증거: ____

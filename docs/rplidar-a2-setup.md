@@ -7,7 +7,7 @@ firmware·adapter·serial 및 실제 연결 호환성은 별도 확인한다.
 이 문서 갱신에서 실장 장치나 새 노트북의 scan 수신을 다시 실행한 것은 아니다.
 카메라 모델, 장치 serial/adapter, 실측 장착 위치·자세는 별도 확정해야 한다.
 학습 없는 공식 Nav2 경로에서 `/scan`을 사용하며 센서 모델에 따른 통신·탐지 범위를 검증한다.
-새 노트북은 [설치 설명서](new-pc-setup.md)를 먼저 따른다. **공식 실차 frame은 `laser_link`**다.
+새 노트북부터 실차까지의 실행은 [통합 설명서](real-world-test-guide.md)를 순서대로 따른다. **공식 실차 frame은 `laser_link`**다.
 기존 2D 시뮬레이터의 `laser` frame과 구분한다.
 
 <a id="vehicle1-bonnet-mount"></a>
@@ -84,20 +84,19 @@ R2의 모든 환경·표면 조건이 검증됐다는 뜻은 아니다.
 
 ## 2. 설치·빌드
 
-새 노트북은 [설치 설명서 §3–5](new-pc-setup.md)를 따른다.
-`scripts/setup_sensor_laptop.sh`가 native Ubuntu의 의존성·dialout/video 그룹·udev 별칭을 준비하고,
-`ros2_ws/src/sllidar_ros2`를 source pin에 맞춘다. 기존 driver 소스는 먼저 helper로 검사한다.
+새 노트북은 [통합 설명서 4–8단계](real-world-test-guide.md#dependencies)를 따른다.
+의존성 설치 후 helper로 `ros2_ws/src/sllidar_ros2`를 source pin에 맞추고, dialout/video 그룹과 실제 장치의 by-id 경로를 확인한다.
+통합 절차에서는 기존 udev 규칙을 덮어쓰는 `scripts/setup_sensor_laptop.sh`를 실행하지 않는다.
 
 ```bash
 cd ~/mrider-team
 bash tools/ros2/clone_sllidar_ros2.sh
-sudo scripts/setup_sensor_laptop.sh
 git -C ros2_ws/src/sllidar_ros2 rev-parse HEAD
-# 로그아웃·재로그인 후 설치 설명서 §5의 9개 패키지 install-real 빌드 실행
+# 통합 설명서 6단계의 9개 패키지 install-real 빌드 실행
 ```
 
-setup script는 **native 로그인 사용자가 sudo로 실행**하는 도구다. 기존 checkout에 로컬 변경이 있으면
-helper가 중단하므로 변경을 먼저 보존·검토한다. `sllidar_ros2`는 ignored 외부 소스이며 전달본에서
+기존 checkout에 로컬 변경이 있으면 helper가 중단하므로 변경을 먼저 보존·검토한다.
+`sllidar_ros2`는 ignored 외부 소스이며 전달본에서
 자동 복원되는 팀 파일이 아니다. 각 새 PC에서 pin대로 준비한다.
 기본 `install/`과 네이티브 `install-real/`을 섞지 않는다.
 

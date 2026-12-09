@@ -2,8 +2,7 @@
 
 **2026-12-08 업데이트.** 현재 인계 대상은 교수님이 제공한 `mitt_*` 제어·위치 추정·Navigation 스택과
 팀이 추가한 `mitt_hardware/MittSystem`이다. 새 노트북은 [설치·빌드 설명서](new-pc-setup.md),
-Merge 3 미완료 항목과 F710 확인 순서는 [현장 체크리스트](merge3-2026-12-07.md), 실제 명령과 합격 조건은
-[실차 시험 설명서](real-world-test-guide.md)를 따른다.
+현장 인계·F710 확인 순서·실행 명령과 합격 조건은 [실차 시험 설명서](real-world-test-guide.md)를 따른다.
 
 ## 명령과 측정값의 흐름
 
@@ -91,7 +90,7 @@ DBW 조향각과 단위가 다르다. Ackermann controller가 joint 명령을 �
 현재 실제 설정의 `calibration_verified=false`는 보정 미확정을 나타내며 근거 없이 바꾸지 않는다.
 새 노트북 설치·빌드·시험, 실제 DBW 왕복, tick 거리·조향 기준, 물리 정지·권한 전환을 확인해야 한다.
 초기 plugin의 0.5 m/s·전진 제한과 공식 Nav2의 0.6 m/s·후진 요청 범위도 아직 맞춰야 한다.
-[Merge 3 할 일](merge3-2026-12-07.md)에서 당일 확인 결과를 기록하고,
+[실환경 기록 양식](real-world-validation-template.md)에 당일 확인 결과를 기록하고,
 F710 소프트웨어 경로·deadman·RC takeover, SLAM·Nav2의 추가 통과 조건은 [실차 시험 설명서](real-world-test-guide.md)를 따른다.
 
 원본 설계 근거는 [Software](design/software.md), [DBW](design/dbw.md), [Safety](design/safety.md)이며

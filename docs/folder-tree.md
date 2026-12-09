@@ -1,8 +1,8 @@
 # 팀 저장소 구조와 문서 위치
 
 **2026-12-08 기준.** 현재 실차 작업은 교수 제공 `mitt_*` 스택에 팀의 `mitt_hardware`를 연결하는 것이다.
-구성 흐름은 [공식 실차 구조](architecture.md), 설치는 [새 노트북 설명서](new-pc-setup.md),
-당일 작업은 [12월 7일 Merge 3](merge3-2026-12-07.md)에서 확인한다.
+구성 흐름은 [공식 실차 구조](architecture.md), 설치부터 현장 실행·검증까지의 순서는
+[실차 통합 설명서](real-world-test-guide.md)에서 확인한다.
 
 ```text
 mrider-team/
@@ -31,9 +31,8 @@ mrider-team/
 └── docs/
     ├── course/ · design/ · learn/      # 교수님 수업·설계·학습 문서
     ├── run-the-twin.md                # 교수님 공식 twin 설명서
-    ├── new-pc-setup.md                # 새 Ubuntu 22.04 실차 노트북 설치
-    ├── merge3-2026-12-07.md            # Merge 3 잔여 항목·F710·bench 확인 순서
-    ├── real-world-test-guide.md       # 실차 단계별 명령과 통과 조건
+    ├── new-pc-setup.md                # 기존 설치 링크 → 통합 설명서 안내
+    ├── real-world-test-guide.md       # 설치·빌드부터 실차 실행·검증까지 1–15단계
     ├── real-world-validation-template.md  # 회차별 PASS/FAIL/NOT RUN 기록
     ├── teensy-ros2-integration.md     # DBW·agent·controller 연결 계약
     ├── rplidar-a2-setup.md            # A2 드라이버·본네트 실측·TF 확인

@@ -1,7 +1,7 @@
 # 실차 통합·검증 시행착오 기록
 
 현재 정리 기준: **2026-12-08 KST**. 중요한 실패·수정·재검증을 누적하고, 실제 결과가 없으면 NOT RUN으로 남긴다.
-[12/07 현장 순서](merge3-2026-12-07.md), [실차 설명서](real-world-test-guide.md), [hardware 시험 근거](../ros2_ws/src/mitt_hardware/README.md)를 함께 본다.
+[실차 설명서](real-world-test-guide.md), [hardware 시험 근거](../ros2_ws/src/mitt_hardware/README.md)를 함께 본다.
 원본 로그·XML·측정값·영상은 `docs/build/evidence/`에 보존한다.
 
 ## 현재 판정
@@ -76,7 +76,7 @@ ID / 날짜(KST) / 제목:
 - **출처·보호:** 로컬 upstream `9f8e435`의 MD 83개를 대조했다. README 이외 원본 82개와 팀 규칙 `.github/README.md`는 파일 전체를 보존한다. 혼합 README는 교수님 원본 본문 5,366 bytes를 그대로 두고 팀 머리말만 정리했다.
 - **정리:** 팀 전용 2D/GT 시뮬레이션·인지 MD 10개를 저장소 밖에 백업한 뒤 삭제했다. `architecture.md`·`folder-tree.md`·기존 컨테이너 안내는 현재 공식 실차 스택 기준으로 축약했다. 과거 E01~E39는 원본 백업·Git 이력·증거를 보존하고 현재 기록의 본문에서 분리했다. 코드·실측 기록·XML·영상은 삭제하지 않았다.
 - **백업:** 호스트의 `/home3/mjk/mrider-document-backups/merge3-cleanup-2026-12-06-l00pu7vc/`에 정리 전 107개 파일과 원문 해시를 보존했다. `documents-before.tar.gz`, `manifest-before.json`, `cleanup-validation.json`으로 복구·대조할 수 있다.
-- **현장 안내:** `merge3-2026-12-07.md`에 설치 여부 확인, E/C 인계, agent/status 단독 확인, 실측 보정·안전, 공식 controller 연결, twin 대조, 기록·종료를 정리했다. 실차 명령은 기존 검증 절차를 따르며 실제 차량 시험을 실행하지 않았다. 설치가 끝난 노트북은 동일 작업을 반복하지 않는다.
+- **현장 안내:** 당시 `merge3-2026-12-07.md`에 설치 여부 확인, E/C 인계, agent/status 단독 확인, 실측 보정·안전, 공식 controller 연결, twin 대조, 기록·종료를 정리했다. 실차 명령은 기존 검증 절차를 따르며 실제 차량 시험을 실행하지 않았다. 설치가 끝난 노트북은 동일 작업을 반복하지 않는다. **12/09 정리:** 별도 체크리스트 파일은 삭제하고 필요한 인계·대조·기록 설명은 [기존 실차 설명서](real-world-test-guide.md)에 통합했다.
 - **검증:** 보호 MD 83개와 README 원본 본문 보존 확인. 코드·설정·증거 등 비MD 1,584개는 이전과 같은 해시다(mkdocs의 팀 메뉴 정리 제외). 팀 문서 Bash 57개 구문, 전체 잔존 MD 로컬 대상 1,959개, `git diff --check` 통과. MkDocs strict build와 생성 사이트 anchor 검사도 통과했다. 런타임 코드 변경이 없어 차량·주행 회귀 시험은 재실행하지 않았다.
 - **남은 실차 조건:** E팀의 실제 DBW firmware/송수신 준비 상태, 조향 기준·m/tick 보정, 물리 안전 검증은 현장에서 확인해야 한다. 본네트 LiDAR pose는 미측정이며 기존 마스트 TF를 실차 mapping에 쓰지 않는다. 과거 56 PASS와 새 노트북/실차 결과를 구분한다.
 - **전달:** `mrider-real-laptop-2026-12-06-merge3.tar.gz`는 이번 문서 정리본이다. 12/03 이후 실행 코드·차량 설정 변경은 없으며, 기존 노트북의 현장 수정·보정을 덮어쓰지 않는다. 실제 복원·해시 검사 결과는 전달 폴더의 `delivery-validation.json`에 남긴다.

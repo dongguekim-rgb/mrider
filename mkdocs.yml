@@ -86,10 +86,8 @@ extra:
 nav:
   - 공식 프로젝트 소개: index.md
   - 팀 실행·문서 안내: https://github.com/dongguekim-rgb/mrider/blob/sw/software-autonomy/README.md
-  - 실차 준비와 Merge 3:
-      - 12월 7일 현장 체크리스트: merge3-2026-12-07.md
-      - 새 노트북 설치·빌드: new-pc-setup.md
-      - 실차 연결·검증: real-world-test-guide.md
+  - 실차 설치·실행·검증:
+      - 통합 설명서 — 설치부터 실차 검증까지: real-world-test-guide.md
       - 실차 기록 양식: real-world-validation-template.md
       - Teensy 연동: teensy-ros2-integration.md
       - RPLiDAR A2M4-R2·본네트 장착: rplidar-a2-setup.md

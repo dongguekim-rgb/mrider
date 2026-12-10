@@ -51,6 +51,9 @@ def _mapping(context, *_args, **_kwargs):
     except ValueError as error:
         raise RuntimeError(f'[mapping] will not start: {error}') from error
 
+    # Includes share launch configurations. real -> sensors sets rviz=false;
+    # capture the wrapper's choice before those children can overwrite it.
+    captured_rviz = LaunchConfiguration('rviz').perform(context)
     real_arguments = {
         name: LaunchConfiguration(name).perform(context)
         for name in (
@@ -80,7 +83,7 @@ def _mapping(context, *_args, **_kwargs):
                 FindPackageShare('mitt_bringup'), 'rviz', 'mapping.rviz',
             ])],
             parameters=[{'use_sim_time': False}],
-            condition=IfCondition(LaunchConfiguration('rviz')),
+            condition=IfCondition(captured_rviz),
             output='screen',
         ),
     ]

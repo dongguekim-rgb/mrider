@@ -139,7 +139,33 @@ def test_composition_keeps_real_arguments_and_one_wall_time_slam_ekf(
     assert targets['slam.launch.py'] == {'use_sim_time': 'false', 'ekf': 'true'}
     assert not nodes[0].condition.evaluate(context)
     context.launch_configurations['rviz'] = 'true'
-    assert nodes[0].condition.evaluate(context)
+    assert not nodes[0].condition.evaluate(context)
+
+
+@pytest.mark.parametrize('requested, child_value, expected', [
+    ('true', 'false', True), ('false', 'true', False),
+])
+def test_child_include_cannot_overwrite_mapping_rviz_choice(
+        monkeypatch, requested, child_value, expected):
+    monkeypatch.setenv('ROS_DOMAIN_ID', '11')
+    context = LaunchContext()
+    context.launch_configurations.update({
+        'vehicle': '1', 'agent': 'false', 'dbw_port': '/test/teensy',
+        'dbw_baud': '115200', 'lidar': 'false', 'lidar_port': '/test/lidar',
+        'camera': 'false', 'camera_device': '/test/camera',
+        'camera_info_url': '', 'rviz': requested,
+    })
+    description = _mapping_module().generate_launch_description()
+    opaque = [action for action in description.entities if isinstance(action, OpaqueFunction)]
+    assert len(opaque) == 1
+    actions = opaque[0].execute(context)
+    rviz = [action for action in actions if isinstance(action, Node)]
+    assert len(rviz) == 1
+    assert rviz[0].condition.evaluate(context) is expected
+    # IncludeLaunchDescription is not scoped: real -> sensors sets rviz=false
+    # in this context. Do not execute sensors or any other real child process.
+    context.launch_configurations['rviz'] = child_value
+    assert rviz[0].condition.evaluate(context) is expected
 
 
 def test_installed_rviz_displays_the_mapping_inputs_without_goal_tools():

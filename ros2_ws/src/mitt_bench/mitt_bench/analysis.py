@@ -236,12 +236,15 @@ def analyze_steer(samples: Sequence[Sample], segments: Sequence[Segment],
 
     # steady state: the last second of every reachable hold of 3 s or more
     ss = []
+    ss_missing = False
     for seg in segments:
         if seg.kind == 'hold' and abs(seg.target) <= limit_deg and seg.t1 - seg.t0 >= 2.9:
             e = steady_state_error(samples, seg.t1 - 1.0, seg.t1)
             out['steady_state'].append({'target_deg': seg.target, 'error_deg': _r(e)})
             if e is not None:
                 ss.append(e)
+            else:
+                ss_missing = True
     ss_worst = max(ss) if ss else None
 
     # steps
@@ -291,7 +294,8 @@ def analyze_steer(samples: Sequence[Sample], segments: Sequence[Segment],
     clamp_ok = [c['clamped'] for c in out['clamp']]
     out['verdict'] = {
         'steady_state_error_deg': {'worst': _r(ss_worst), 'limit': SS_ERROR_MAX_DEG,
-                                   'pass': _pass(ss_worst, SS_ERROR_MAX_DEG)},
+                                   # A partial record cannot establish this gate.
+                                   'pass': None if ss_missing else _pass(ss_worst, SS_ERROR_MAX_DEG)},
         'sweep_rms_deg': {'value': _r(sweep_rms), 'limit': SWEEP_RMS_MAX_DEG,
                           'pass': _pass(sweep_rms, SWEEP_RMS_MAX_DEG)},
         'step_rise_90_s': {'worst': _r(rise_worst), 'limit': STEP_RISE_90_MAX_S,

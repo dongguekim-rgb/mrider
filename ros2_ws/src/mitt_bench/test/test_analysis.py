@@ -113,3 +113,26 @@ def test_missing_observations_do_not_become_passing_measurements():
     assert all(item['pass'] is None for item in result['verdict'].values())
     assert result['steady_state'][0]['error_deg'] is None
     assert result['sweep']['rms_error_deg'] is None
+
+
+@pytest.mark.parametrize('missing_direction', [-1.0, 1.0])
+def test_missing_left_or_right_hold_tail_makes_steady_state_gate_unknown(missing_direction):
+    valid_target = -missing_direction * 5.0
+    missing_target = missing_direction * 10.0
+    samples = [
+        an.Sample(t=2.5, cmd=valid_target, sp=valid_target, meas=valid_target - 0.3),
+        # This sample exists during the second hold, but its required final
+        # one-second measurement window [6, 7] has no observations.
+        an.Sample(t=4.5, cmd=missing_target, sp=missing_target, meas=missing_target),
+    ]
+    segments = [
+        an.Segment(kind='hold', t0=0.0, t1=3.0, target=valid_target),
+        an.Segment(kind='hold', t0=4.0, t1=7.0, target=missing_target),
+    ]
+
+    result = an.analyze_steer(samples, segments)
+
+    assert result['steady_state'][0]['error_deg'] == 0.3
+    assert result['steady_state'][1]['error_deg'] is None
+    assert result['verdict']['steady_state_error_deg']['worst'] == 0.3
+    assert result['verdict']['steady_state_error_deg']['pass'] is None

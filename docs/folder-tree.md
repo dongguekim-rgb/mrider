@@ -19,7 +19,10 @@ mrider-team/
 │       ├── mitt_localization/         # 교수 제공: wheel odometry + IMU EKF
 │       ├── mitt_navigation/           # 교수 제공: SLAM·AMCL·Nav2
 │       ├── mitt_sim/                  # 교수 제공: 공식 Gazebo twin 자산
-│       ├── mitt_bringup/              # 교수 제공 + 팀 센서: sim/real/sensors bringup
+│       ├── mitt_bringup/              # 교수 제공 + 팀 센서·지도 작성 통합 기동
+│       │   ├── launch/mapping.launch.py  # 팀 추가: real + EKF 포함 SLAM + 선택적 RViz
+│       │   ├── rviz/mapping.rviz      # 실차 지도·scan·TF·차량 관측
+│       │   └── test/test_mapping_launch.py  # 통합 구성·인자·거부 조건 검사
 │       ├── sllidar_ros2/               # 고정 커밋 clone; Git 추적 제외
 │       ├── mitt_hardware/             # 팀 신규: ros2_control ↔ Teensy DBW
 │       │   ├── README.md              # 구현·보정·빌드·시험·제약
@@ -54,6 +57,12 @@ mrider-team/
 `mitt_navigation`, `mitt_hardware`, `mitt_sim`, `mitt_bringup`, `mitt_bench`와 외부 `sllidar_ros2`의 **10개 패키지**를 선택한다.
 `mitt_sim`은 bringup의 자산 의존성 때문에 포함하며 이 단계에서 Gazebo를 실행하지 않는다.
 기존 `mrider_*` 실험 코드는 삭제하지 않지만 이 설치·빌드 대상에서 제외한다.
+
+`mitt_hardware`는 DBW 통신·joint 변환, `mitt_bringup/mapping.launch.py`는 프로세스 기동을 담당한다.
+[실차 통합 설명서](real-world-test-guide.md)의 source·실측 보정·firmware·물리 정지·센서 TF 검증을 마친 뒤
+`ros2 launch mitt_bringup mapping.launch.py vehicle:=1`을 사용한다. 기존 real launch 인자를 전달할 수 있고,
+RViz는 기본 활성화하며 `rviz:=false`로 생략한다. Nav2·teleop은 자동 실행하지 않으며 firmware gate도 해제하지 않는다.
+기존 분리 launch는 진단용으로 유지하고 통합 launch와 중복 실행하지 않는다. **native Humble 통합 기동·지도 생성은 아직 미검증**이다.
 
 네이티브 실차 노트북은 `build-real/install-real/log-real`을 사용한다.
 다른 PC·Docker의 `build/install/log` 또는 `build-docker/install-docker/log-docker`를 복사하지 않는다.

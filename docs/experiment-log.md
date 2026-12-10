@@ -6,6 +6,7 @@
 
 ## 현재 판정
 
+- 통합 지도 작성 `mapping.launch.py`를 추가했다(E46). 정적 검사는 통과했으며 새 Humble 기능 시험 15개와 실제 통합 기동은 NOT RUN이다.
 - 2026-12-10 최신 main firmware 반영 후 호스트 시험 42개 PASS. 새 노트북 네이티브 Humble 빌드·ROS 통합 시험은 NOT RUN이다(E45). 실제 flash는 미확인이고 status 조향 관측은 사용자 보고로만 확인했다.
 - 2026-12-08 hardware/합성 F710 63개 통과, 공식 bringup 44개 통과·미측정 skip 3·기존 xfail 1. 자세한 결과는 E44. 11/30의 56개와 별도 실행이다. 실제 Teensy·구동·정지 시험은 NOT RUN.
 - 보정은 미확정 상태를 유지한다. 본네트 LiDAR의 실제 TF도 아직 적용되지 않았다.
@@ -109,3 +110,14 @@ ID / 날짜(KST) / 제목:
 - **인계·재현:** [통합 설명서](real-world-test-guide.md)의 최신 bundle·SHA256 → 의존성 → 10개 패키지 `colcon build` → 격리 기능 시험 → 11/0 환경·agent·status 관측 순서를 따른다. 이전 12/08 전달본과 다른 PC의 build/install은 이번 설치에 재사용하지 않는다.
 - **남은 확인:** 새 노트북 빌드·ROS/C++ 시험(새 승인 사례 12개 포함), 실제 flash 근거, 30분 micro-ROS 관측, 실제 보정·E-stop·RC·주행은 미완료다. 미확인 flash 상태에서 hardware/teleop/Nav2 또는 직접 DBW command를 시작하지 않는다.
 - **증거:** [이번 집계·소스 해시](build/evidence/firmware-sync-2026-12-10/run-01/summary.json), [pytest XML](build/evidence/firmware-sync-2026-12-10/run-01/host-tests.xml). 교수님 문서는 main에서 받은 변경만 수용하고 이번 후속 수정에서는 보존했다.
+
+<a id="e46-mapping-launch"></a>
+## E46 / 2026-12-10 / 한 번의 명령으로 실차 SLAM 기동
+
+- **문제:** 현장 설명이 agent·real·EKF·SLAM·RViz의 개별 실행 중심이어서 사용자가 여러 터미널에서 순서를 조립해야 했다. `mitt_hardware`의 장치 통신 역할과 launch의 프로세스 기동 역할도 구분이 필요했다.
+- **수정:** `mitt_bringup/mapping.launch.py`가 기존 real launch와 EKF를 포함한 기존 SLAM launch, 선택적 RViz를 함께 구성한다. 기존 real의 인자 9개와 기본값을 유지하며 vehicle/domain을 하위 프로세스 시작 전에 검사한다. 실차 시간과 단일 EKF를 사용한다. firmware·보정 gate를 해제하지 않고, 주행 조작은 기존 현장 절차를 따른다.
+- **RViz·운영:** 지도·scan·TF·차량 모델을 미리 설정했다. 기본 실행은 통합 launch 하나이며 개별 launch는 진단용으로 보존했다. 실행 중인 개별 노드와 통합 launch를 중복 기동하지 않고, 지도 입력이 없으면 topic·TF를 점검한다. 지연 타이머·자동 재시작 루프는 추가하지 않았다.
+- **구성 검토 중 보완:** real launch가 포함하는 센서 launch의 `rviz=false`가 공통 launch context를 바꿀 수 있었다. 통합 launch의 RViz 선택을 child 실행 전에 고정해 하위 설정에 영향받지 않도록 수정했다. 이는 소스 검토로 발견한 문제이며 실제 GUI 재현 결과는 아니다.
+- **검증:** 호스트에서 Python AST 2개, real 인자/default 9개, RViz YAML·관측 Topic·QoS, 기존 공유 launch·hardware gate 보존, CMake·필수 CI 등록을 확인했다. Humble 시험은 show-args 1개·잘못된 vehicle/domain 거부 8개·구성/전달 3개·RViz 계약 1개·하위 설정 덮어쓰기 2개로 **15개 작성했으나 미실행**이다. 과거 호스트 42 PASS를 이번 ROS launch 시험 결과로 합산하지 않는다.
+- **재현·남은 검증:** 새 노트북에서 설명서 6·7단계의 build/test와 13단계의 실제 입력·TF·지도 검증을 수행한다. native Humble·장치가 현재 작업 PC에 없어 ROS/GUI 실행은 NOT RUN이며 Docker를 사용하지 않았다.
+- **근거:** [이번 정적 검사와 소스 해시](build/evidence/mapping-launch-2026-12-10/run-01/summary.json), [단일 실행·검증 명령](real-world-test-guide.md#mapping).

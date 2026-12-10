@@ -162,7 +162,7 @@ git -C ~/mrider-team remote add upstream https://github.com/jrkwon/mrider.git
 git -C ~/mrider-team branch --show-current
 git -C ~/mrider-team rev-parse HEAD
 git -C ~/mrider-team merge-base --is-ancestor \
-  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
+  923184bae7aef2e5dfbdf9fd3fd0eedcf0f53b6c HEAD
 test -f ~/mrider-team/ros2_ws/src/mitt_hardware/src/mitt_system.cpp
 ```
 
@@ -172,30 +172,30 @@ test -f ~/mrider-team/ros2_ws/src/mitt_hardware/src/mitt_system.cpp
 
 ### Git 접근이 없거나 원격 버전이 오래되었을 때 — 최신 소스 bundle
 
-**12/08 전달본에는 이번 firmware 확인 조건·실차 DDS 설정·bench 수정이 없다. 최신 설치용으로 사용하지 않는다.**
+**12/08 전달본에는 firmware 대응 변경이 없고, 초기 12/10 `mrider-native-2026-12-10.bundle`에는 통합 mapping launch가 없다. 아래 `mapping` 전달본을 사용한다.**
 준비 PC의 `/home3/mjk/mrider-delivery/2026-12-10/`에서 아래 두 파일을 새 노트북의 `~/Downloads`로 복사한다.
 이 전달본은 커밋된 소스와 이 설명서를 포함한다. 다른 PC의 build/install이나 노트북 밖에 저장된 현장 보정·장치 환경 파일은 포함하지 않는다. 차량 geometry는 저장소의 실측값을 유지한다.
 
-- `mrider-native-2026-12-10.bundle`
-- `mrider-native-2026-12-10.bundle.sha256`
+- `mrider-native-mapping-2026-12-10.bundle`
+- `mrider-native-mapping-2026-12-10.bundle.sha256`
 
 `~/mrider-team`이 없는 새 노트북에서만 clone한다. 이미 있는 경우 다음 절의 병합 절차를 사용한다.
 
 ```bash
 sudo apt install -y git python3
 cd ~/Downloads
-sha256sum --check mrider-native-2026-12-10.bundle.sha256
+sha256sum --check mrider-native-mapping-2026-12-10.bundle.sha256
 # OK일 때만 다음 블록 진행
 ```
 
 ```bash
 git clone --branch sw/software-autonomy \
-  "$HOME/Downloads/mrider-native-2026-12-10.bundle" "$HOME/mrider-team"
+  "$HOME/Downloads/mrider-native-mapping-2026-12-10.bundle" "$HOME/mrider-team"
 git -C ~/mrider-team remote set-url origin https://github.com/dongguekim-rgb/mrider.git
 git -C ~/mrider-team remote add upstream https://github.com/jrkwon/mrider.git
-git -C ~/mrider-team bundle verify "$HOME/Downloads/mrider-native-2026-12-10.bundle"
+git -C ~/mrider-team bundle verify "$HOME/Downloads/mrider-native-mapping-2026-12-10.bundle"
 git -C ~/mrider-team merge-base --is-ancestor \
-  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
+  923184bae7aef2e5dfbdf9fd3fd0eedcf0f53b6c HEAD
 git -C ~/mrider-team branch --show-current
 git -C ~/mrider-team status --short
 ```
@@ -214,7 +214,7 @@ git -C ~/mrider-team log --oneline HEAD..origin/sw/software-autonomy
 git -C ~/mrider-team merge --ff-only origin/sw/software-autonomy
 git -C ~/mrider-team rev-parse HEAD
 git -C ~/mrider-team merge-base --is-ancestor \
-  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
+  923184bae7aef2e5dfbdf9fd3fd0eedcf0f53b6c HEAD
 ```
 
 `--ff-only`가 거부하면 분기된 변경을 검토하며 reset/force로 덮어쓰지 않는다.
@@ -228,12 +228,12 @@ git -C ~/mrider-team merge-base --is-ancestor \
 
 ```bash
 cd ~/Downloads
-sha256sum --check mrider-native-2026-12-10.bundle.sha256
+sha256sum --check mrider-native-mapping-2026-12-10.bundle.sha256
 # 검증 성공을 확인한 뒤 실행
 ```
 
 ```bash
-git -C ~/mrider-team fetch "$HOME/Downloads/mrider-native-2026-12-10.bundle" \
+git -C ~/mrider-team fetch "$HOME/Downloads/mrider-native-mapping-2026-12-10.bundle" \
   refs/heads/sw/software-autonomy
 git -C ~/mrider-team log --oneline HEAD..FETCH_HEAD
 git -C ~/mrider-team diff HEAD FETCH_HEAD -- ros2_ws/src/mitt_hardware/config/vehicles.yaml
@@ -243,7 +243,7 @@ git -C ~/mrider-team diff HEAD FETCH_HEAD -- ros2_ws/src/mitt_hardware/config/ve
 ```bash
 git -C ~/mrider-team merge --ff-only FETCH_HEAD
 git -C ~/mrider-team merge-base --is-ancestor \
-  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
+  923184bae7aef2e5dfbdf9fd3fd0eedcf0f53b6c HEAD
 ```
 
 새 `false/0.0/unconfirmed`를 오류 회피 목적으로 변경하지 않는다. 기존 승인값도 flash 이미지 확인 없이 자동 이관하지 않는다.
@@ -371,6 +371,8 @@ ros2 pkg prefix mitt_bringup
 ros2 pkg prefix sllidar_ros2
 ros2 pkg prefix mitt_bench
 ros2 pkg prefix micro_ros_agent
+# 인자 목록만 확인한다. 프로세스나 장치 연결은 시작하지 않는다.
+ros2 launch mitt_bringup mapping.launch.py --show-args
 cd ~/mrider-team
 python3 scripts/check_vehicle_dims.py
 dpkg-query -W > ~/mrider-deployment-records/apt-packages-final.tsv
@@ -403,7 +405,7 @@ colcon --log-base log-real test --build-base build-real --install-base install-r
 colcon test-result --test-result-base build-real/mitt_hardware --verbose
 colcon --log-base log-real test --build-base build-real --install-base install-real \
   --packages-select mitt_bringup --executor sequential \
-  --ctest-args -R 'test_vehicle_geometry|test_launch_refusal' \
+  --ctest-args -R 'test_vehicle_geometry|test_launch_refusal|test_mapping_launch' \
   --event-handlers console_direct+
 colcon test-result --test-result-base build-real/mitt_bringup --verbose
 colcon --log-base log-real test --build-base build-real --install-base install-real \
@@ -418,7 +420,8 @@ python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py tools/ros2/test_setup_en
 **과거 기준:** 11/30 시험은 28 core + 27 ROS plugin + 1 공식 controller 연결 = **56 passed, 0 failures**였다.
 12/08 격리 Humble 시험은 hardware 63 PASS, bringup 44 PASS·미측정 차량2/3/88 skip3·기존 real launch 종료 코드 xfail1, helper 7 PASS였다.
 12/10 현재 호스트에서 환경 13개·clone 보호 7개·bench 분석 22개, 총 **42개 PASS**를 확인했다.
-새 firmware 확인 조건을 포함한 Humble ROS/C++ 시험과 새 노트북의 10개 패키지 빌드·시험은 **NOT RUN**이다.
+새 firmware 확인 조건과 통합 mapping launch를 포함한 Humble 기능 시험, 새 노트북의 10개 패키지 빌드는 **NOT RUN**이다.
+추가한 `test_mapping_launch`는 인자 전달·실차 시간·단일 EKF 구성과 잘못된 차량/domain에서 하위 프로세스가 시작되지 않는지 검사한다.
 [이번 범위와 원본 XML](build/evidence/firmware-sync-2026-12-10/run-01/summary.json)을 참고하고,
 새 노트북에서는 실제 출력·XML·보고서로 시험 수와 실패·skip 이유를 다시 기록한다.
 다른 의존 패키지의 test wrapper 수를 hardware 시험 수에 더하지 않는다.
@@ -479,6 +482,7 @@ Teensy firmware 자체도 domain 11로 빌드되어 있어야 한다. agent 환�
 | R | 9단계 bag 기록, 필요 시 짧은 영상 기록용 추가 탭 | 기존 회차 덮어쓰기 |
 
 표의 터미널은 역할 구분이다. 오래 실행되는 `hz`, `tf2_echo`, `bag record`는 별도 탭에서 실행하고 Ctrl+C로 해당 명령만 끝낸다.
+이 표는 단계별 검증을 위한 분리 실행 기준이다. 13단계의 통합 mapping launch에서는 agent·real bringup·EKF·SLAM·RViz를 한 터미널에서 기동하며, 조회·기록 탭만 필요에 따라 추가한다.
 
 ### USB 권한·포트·카메라 준비
 
@@ -582,8 +586,8 @@ git -C ~/mrider-team rev-parse HEAD > "$MRIDER_SESSION_DIR/source-head.txt"
 git -C ~/mrider-team status --short > "$MRIDER_SESSION_DIR/source-status.txt"
 git -C ~/mrider-team diff HEAD --binary > "$MRIDER_SESSION_DIR/source-changes.patch"
 # bundle로 설치했다면 전달본의 SHA256도 보존한다.
-if [ -f ~/Downloads/mrider-native-2026-12-10.bundle.sha256 ]; then
-  cp ~/Downloads/mrider-native-2026-12-10.bundle.sha256 "$MRIDER_SESSION_DIR/"
+if [ -f ~/Downloads/mrider-native-mapping-2026-12-10.bundle.sha256 ]; then
+  cp ~/Downloads/mrider-native-mapping-2026-12-10.bundle.sha256 "$MRIDER_SESSION_DIR/"
 fi
 cp ~/mrider-team/ros2_ws/src/mitt_hardware/config/vehicles.yaml "$MRIDER_SESSION_DIR/"
 cp ~/mrider-team/ros2_ws/src/mitt_description/config/vehicles/vehicle1.yaml "$MRIDER_SESSION_DIR/"
@@ -1078,37 +1082,80 @@ Ground Truth pose, 가짜 odometry 또는 중복 static TF로 대체하지 않�
 TF 발행자는 `odom→base_link`: EKF, `map→odom`: SLAM 또는 AMCL 중 하나,
 `base_link→센서/바퀴`: robot_state_publisher다. 플러그인은 별도 pose나 TF를 발행하지 않는다.
 
-지도 없이 EKF만 먼저 검증할 때 터미널 D에서:
+### 기본 실행 — 통합 launch 하나
+
+`mitt_hardware`는 DBW 통신·측정 변환을 맡고, **프로세스를 함께 시작하는 역할은 `mapping.launch.py`**가 맡는다.
+이 launch는 기존 `real.launch.py` → agent·센서·robot_state_publisher·controller/mux와
+기존 `slam.launch.py` → EKF·SLAM을 포함하며 RViz도 함께 연다. 실차 시간(`use_sim_time=false`)을 사용한다.
+SLAM 알고리즘이나 기존 공통 launch 인자를 새로 정의하지 않는다.
+
+**선행 설치·flash/보정·TF·물리 정지 검증을 마친 뒤 실행한다.** 현재 미확인 firmware 설정은 그대로 거부된다.
+앞 단계에서 개별 `real.launch.py`, agent, 센서, EKF, SLAM, RViz가 실행 중이면
+차량 정지·물리 권한 해제를 확인하고 해당 회차의 개별 실행을 Ctrl+C로 정상 종료한 뒤 통합 방식으로 전환한다.
+두 방식을 겹쳐 실행하지 않는다. 전체 ROS 프로세스를 일괄 종료하는 명령은 사용하지 않는다.
+
+새 노트북에서 다음 한 터미널만으로 기동한다.
+
+```bash
+source ~/.config/mrider/vehicle1.bash
+ros2 launch mitt_bringup mapping.launch.py vehicle:=1 \
+  dbw_port:="$DBW_PORT" lidar_port:="$LIDAR_PORT" \
+  camera_device:="$CAMERA_DEVICE" camera_info_url:="$CAMERA_INFO_URL"
+```
+
+장치 경로가 기본 `/dev/mitt_dbw`, `/dev/mitt_lidar`, `/dev/mitt_camera`와 같고 카메라 보정 파일을 별도로 주지 않는 경우에는
+`ros2 launch mitt_bringup mapping.launch.py vehicle:=1`로 줄일 수 있다. 카메라 보정 검증은 생략되지 않는다.
+외부 agent를 의도적으로 유지할 때만 `agent:=false`, 화면이 없는 연결에서는 `rviz:=false`를 추가한다.
+통합 launch가 EKF를 소유하므로 EKF·SLAM을 추가 터미널에서 또 실행하지 않는다.
+
+기동된 RViz는 Fixed Frame=`map`과 Map·LaserScan·TF·RobotModel을 미리 설정한다.
+지도가 생기기 전 `map` TF 대기는 입력을 진단할 상황이며, RViz나 전체 launch를 반복 재시작할 이유는 아니다.
+**통합 기동과 차량 조작은 구분한다.** 수동 지도 작성의 F710/RC 운용은 12단계의 검증된 절차를 따르며,
+이 launch는 teleop·Nav2 목표나 주행 명령을 추가하지 않는다. 기존 real bringup의 중립 handshake는 물리 조향을 움직일 수 있다.
+
+### 연결 확인·지도 품질 검증
+
+추가 터미널은 노드 기동이 아니라 **관측·기록**에 사용한다. 같은 차량 환경을 source하고 각 조회를 마치면 Ctrl+C로 종료한다.
+
+```bash
+source ~/.config/mrider/vehicle1.bash
+ros2 node list
+ros2 topic echo /scan --once --field header --qos-reliability best_effort
+ros2 topic echo /imu/data --once --field header --qos-reliability best_effort
+ros2 topic echo /ackermann_steering_controller/odometry --once
+ros2 topic echo /odometry/filtered --once
+ros2 topic echo /map --once --field info
+ros2 run tf2_ros tf2_echo odom base_link
+# 위 조회 종료 후 다음 변환 확인
+ros2 run tf2_ros tf2_echo map base_link
+```
+
+**연결 통과:** EKF와 SLAM은 각각 하나이며 scan·IMU·실측 wheel odometry가 계속 수신된다.
+센서 frame/stamp와 TF가 일치하고 `/map`이 생성되어야 한다. 단순히 node 이름이 보이는 것으로 통과하지 않는다.
+정지 시 추정 속도가 실제 정지와 맞고, 실측 직선 거리·좌우 방향과 odometry/TF 변화가 일치하는지 확인한다.
+20 m 직선 이동에서 거리 drift ≤2%, 총 20 m 폐쇄 8자 경로 복귀에서 방향 오차 ≤5°를 목표로 독립 측정한다.
+허용 거리 오차는 사전에 기록한다.
+
+실제 건물을 천천히 수동 주행하며 **총 30 m 이상** 이동하고 처음 위치로 돌아오는 loop를 포함한다.
+현재 공식 SLAM의 `max_laser_range`는 12 m 설정이다. 실센서의 신뢰 거리·반사·실내 조건을 측정하고 적용 범위를 기록한다.
+
+### 문제를 분리할 때만 — 개별 launch
+
+아래는 통합 실행과 **택일하는 진단 경로**다. 통합 launch를 종료하고,
+11단계의 agent·센서·controller가 포함된 real bringup을 먼저 준비한다. 지도 없이 EKF만 먼저 검사한다.
 
 ```bash
 ros2 launch mitt_localization ekf.launch.py use_sim_time:=false
 ```
 
-다른 조회 터미널에서:
+EKF를 계속 유지한다면 SLAM은 EKF를 중복 생성하지 않도록 실행한다.
 
 ```bash
-ros2 topic echo /ackermann_steering_controller/odometry --once
-ros2 topic echo /odometry/filtered --once
-ros2 run tf2_ros tf2_echo odom base_link
+ros2 launch mitt_navigation slam.launch.py use_sim_time:=false ekf:=false
 ```
 
-**통과:** 정지 시 추정 속도가 실제 정지와 맞고, 실측 직선 거리·좌우 방향과 odometry/TF 변화가 일치한다.
-20 m 직선 이동에서 거리 drift ≤2%, 총 20 m 폐쇄 8자 경로 복귀에서 방향 오차 ≤5°를 목표로 독립 측정한다. 허용 거리 오차는 사전에 기록하며 단순히 TF가 보인다는 이유로 통과하지 않는다.
-
-위 단독 EKF를 종료한 뒤 SLAM을 시작한다. SLAM launch는 EKF도 포함한다.
-기존 EKF를 유지하는 경우에만 같은 명령에 `ekf:=false`를 추가한다.
-
-```bash
-ros2 launch mitt_navigation slam.launch.py use_sim_time:=false
-```
-
-RViz를 별도 터미널에서 열고 Fixed Frame=`map`, Map=`/map`, LaserScan=`/scan`, TF와 RobotModel을 설정한다.
-Camera/Image display는 `/camera/image_raw`로 관찰한다. 실제 건물을 천천히 수동 주행하며 **총 30 m 이상** 이동하고 처음 위치로 돌아오는 loop를 포함한다.
-현재 공식 SLAM의 `max_laser_range`는 12 m 설정이다. 실센서의 신뢰 거리·반사·실내 조건을 측정하고 적용 범위를 기록한다.
-
-```bash
-rviz2 --ros-args -p use_sim_time:=false
-```
+EKF를 따로 실행하지 않았거나 종료했다면 `ekf:=false`를 생략한다. 개별 RViz가 필요하면
+`rviz2 --ros-args -p use_sim_time:=false`로 열고 Fixed Frame=`map`, Map=`/map`, LaserScan=`/scan`을 설정한다.
 
 **통과:** 벽이 겹쳐 두 겹으로 생기지 않고, scan이 벽과 정렬되며, loop 복귀 오차와 위치 drift를 독립 측정으로 기록한다. 같은 벽의 정합 오차 **10 cm 이하**를 목표로 측정 위치·방법을 남긴다.
 `failed to compute odom pose`가 반복되면 scan 시각의 TF/시간/IMU·odometry 입력을 확인한다.
@@ -1235,6 +1282,8 @@ PASS/FAIL/NOT RUN, 실제 값, 측정 조건, 파일 위치, 실패 원인·다�
 `use_sim_time:=true`를 맞춘다. 기록된 `/tf`와 새 EKF/SLAM이 같은 변환을 중복 발행하지 않게 분리한다.
 
 정상 종료는 목표 취소·실제 정지 확인 → 물리 권한 해제 → teleop/Nav2/SLAM 또는 AMCL 종료 → bringup 종료 → agent 종료 순서다.
+통합 mapping launch를 사용했다면 실제 정지·물리 권한 해제와 별도 조작 노드 종료를 먼저 확인하고,
+통합 launch 터미널에서 Ctrl+C를 눌러 그 launch가 시작한 하위 프로세스를 함께 종료한다. 외부 agent를 유지했다면 마지막에 별도로 종료한다.
 launch 종료가 실제 정지를 보장한다고 가정하지 않는다. 기록 담당자는 마지막 정지 상태와 종료 시각을 남긴다.
 
 USB/status 오류 시에는 MCU의 자체 정지, plugin의 중립 요청·fault latch와 hardware ERROR를 각각 확인한다.

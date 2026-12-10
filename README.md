@@ -9,6 +9,11 @@
 2026-12-10에 새 노트북 설치·colcon build/test부터 센서·보정·F710·SLAM·Nav2·결과 기록까지 통합했습니다.
 목표는 **실제 Teensy의 명령·측정 피드백 연결과 sim/real의 공통 controller 구성 확인**입니다.
 
+설치·실차 검증 후에는 **`ros2 launch mitt_bringup mapping.launch.py vehicle:=1` 한 번으로**
+차량 연결·센서·EKF·SLAM·RViz를 시작합니다. `mitt_hardware`는 통신·변환을, 이 통합 launch는 프로세스 기동을 담당합니다.
+장치 경로·source·기존 프로세스 정리와 검증은 [13단계](docs/real-world-test-guide.md#mapping)를 따릅니다.
+새 launch를 받으면 6·7단계의 재빌드·기능 시험이 필요하며, 현재 새 노트북에서의 실행 검증은 미완료입니다.
+
 | 용도 | 문서 |
 |---|---|
 | 순서대로 실행할 기준 문서 | [설치부터 실차 주행·검증까지](docs/real-world-test-guide.md) |
@@ -25,7 +30,7 @@
 - **firmware:** 현재 flash 빌드는 미확인입니다. 저장소의 `vehicle1` 기본 빌드는 RC·E-stop 감지 우회 등이 있는 벤치용입니다. 확인 전에는 agent·센서·상태 기록까지만 진행합니다.
 - **하드웨어 연결:** 주행용 flash 확인과 바이너리 해시가 없으면 `MittSystem`이 명령 발행 전에 초기화를 거부합니다. 설정값은 운영자 증빙이며 MCU 자동 인증 기능은 아닙니다.
 - **통신:** 실차 `setup_env.sh`는 domain 11·`ROS_LOCALHOST_ONLY=0`, 합성 시험은 domain 173·localhost 1입니다.
-- **이번 호스트 검증:** 환경 13개·driver clone 보호 7개·bench 분석 22개, **총 42개 통과**. 새 노트북의 Humble 빌드·ROS 통합 시험은 미실행입니다. [이번 검증 범위](docs/build/evidence/firmware-sync-2026-12-10/run-01/summary.json).
+- **firmware 대응 당시 호스트 검증:** 환경 13개·driver clone 보호 7개·bench 분석 22개, **총 42개 통과**. 새 노트북의 Humble 빌드·ROS 통합 시험은 미실행입니다. [이번 검증 범위](docs/build/evidence/firmware-sync-2026-12-10/run-01/summary.json).
 - **과거 검증:** 12/08의 Humble 9개 패키지 빌드·hardware 63개·bringup 44개 통과는 당시 소스 결과입니다. 이번 변경의 빌드 통과로 재사용하지 않습니다. [과거 원본 증거](docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json).
 - **실차:** `/mitt/dbw/status` 조향값 관측은 사용자 보고로 확인했습니다. 실제 flash·보정·정지·주행의 검증 기록은 추가로 필요합니다.
 - **보정·센서:** 조향 기준·`meters_per_tick`이 미확정이고 본네트 LiDAR 실측 TF가 아직 반영되지 않았습니다. SLAM/AMCL/Nav2 전에 확인합니다.

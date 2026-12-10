@@ -16,6 +16,6 @@
 | 기록·실제 연결·보정·주행·종료 | [9단계 이후](real-world-test-guide.md#start-recording) |
 
 Git 경로는 팀 저장소의 `sw/software-autonomy` 브랜치를 사용한다.
-오프라인 전달은 3단계의 **12/10 Git bundle·SHA256**을 사용한다.
+오프라인 전달은 3단계의 **12/10 mapping Git bundle·SHA256**을 사용한다.
 12/08 전달본에는 이번 firmware 확인 조건·DDS 설정 변경이 없으므로 문서만 교체해 사용하지 않는다.
 기존 설치·현장 보정은 덮어쓰지 않고 비교·검증한다.

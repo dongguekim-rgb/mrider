@@ -93,6 +93,8 @@ B채널 tick의 방향은 구동 effort에서 추정한다. 따라서 그 status
 |---|---|
 | `mitt_bringup/launch/real.launch.py`, `sim.launch.py` | 교수 제공 + 팀 센서 통합. 장치·plugin·시간 설정을 구분하여 공통 controller와 mux를 시작 |
 | `mitt_bringup/launch/sensors.launch.py`, `ros2_ws/sensors.repos` | 팀 main의 A2·카메라 단독 bringup과 고정 드라이버 버전. real launch에서도 같은 센서 정의를 사용 |
+| `mitt_bringup/launch/mapping.launch.py`, `rviz/mapping.rviz` | 팀 통합 진입점. 기존 real bringup·EKF 포함 SLAM·선택적 RViz를 함께 시작하며 Nav2·teleop은 자동 실행하지 않음 |
+| `mitt_bringup/test/test_mapping_launch.py` | 통합 launch의 인자 전달·구성·거부 조건을 검사. 실제 장치와 새 노트북 런타임 검증은 별도 |
 | `mitt_control/` | 교수 제공. Ackermann controller 설정, mux, teleop |
 | `mitt_bench/` | E팀 bench 수신·보정·직접 명령 시험 도구. 각 도구의 권한과 부작용을 구분 |
 | `mitt_localization/`, `mitt_navigation/` | 교수 제공. EKF, SLAM/AMCL, Nav2 |
@@ -104,8 +106,28 @@ B채널 tick의 방향은 구동 effort에서 추정한다. 따라서 그 status
 
 공식 sim과 real은 controller·mux·차량 설정을 공유하고 hardware와 센서 연결을 바꾼다.
 `sim.launch.py`는 Gazebo, `real.launch.py`는 팀 plugin·agent·실센서를 사용한다.
-실차 bringup만으로 EKF·SLAM·Nav2가 모두 시작되는 것은 아니며 단계별로 추가한다.
+`real.launch.py` 자체는 EKF·SLAM·Nav2를 시작하지 않는다. 지도 작성 통합 실행에는 아래 `mapping.launch.py`를 사용한다.
 공식 twin 준비와 실행은 [교수님 원본 설명서](run-the-twin.md)에 있다.
+
+### 지도 작성 통합 실행
+
+`mitt_hardware`는 DBW 통신과 joint 명령·상태 변환을 담당하고, `mapping.launch.py`는 필요한 프로세스를 기동한다.
+[실차 설명서](real-world-test-guide.md)의 설치·재빌드·환경 source와 firmware·보정·물리 정지·LiDAR TF 검증을
+먼저 완료한 뒤 다음 진입점을 사용한다. 실제 USB 경로 등은 설명서에 따라 기존 real launch 인자로 전달한다.
+
+```bash
+ros2 launch mitt_bringup mapping.launch.py vehicle:=1
+```
+
+통합 launch는 vehicle·domain을 확인한 뒤 기존 `real.launch.py`, `slam.launch.py`와 RViz를 함께 시작한다.
+SLAM은 `use_sim_time:=false`, `ekf:=true`이며 RViz는 기본 활성화하고 `rviz:=false`로 생략할 수 있다.
+Nav2와 teleop을 자동 실행하거나 주행 목표를 보내지 않는다. 다만 real bringup에는 hardware 활성화가 포함되므로
+**flash 미확인 상태의 관측용 실행 명령이 아니다.** 기존 firmware·보정 gate를 해제하지 않는다.
+별도의 startup 지연이나 재시작으로 준비 상태를 대신하지 않으며, 실제 센서·TF 수신과 지도 생성은 현장에서 확인한다.
+
+기존 `real.launch.py`·단독 EKF·SLAM 실행은 단계별 진단용으로 보존한다. 통합 launch와 동시에 실행하여
+agent·driver·controller·EKF·SLAM을 중복 기동하지 않는다. **새 노트북의 native Humble 통합 기동은 아직 미검증**이며,
+launch 구성 시험과 실제 지도 생성·수동 주행 검증은 구분해서 기록한다.
 
 기존 팀 `mrider_autonomy`와 `mrider_navigation_sim` 코드는 과거 실험 재현을 위해 보존한다.
 새 실차 설치의 선택 빌드 10개 패키지(공식·팀 9개, `mitt_bench` 포함 + `sllidar_ros2`)에는 포함하지 않는다. 이전 인지 그림도 2D 실험 기록이며

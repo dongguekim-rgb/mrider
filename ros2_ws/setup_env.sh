@@ -130,11 +130,18 @@ export GZ_IP=127.0.0.1
 # does not set it), and real.launch.py refuses to start in any other. All
 # three follow the one rule, 10 + N.
 #
-# ROS_LOCALHOST_ONLY stays 1 on the vehicle too. Everything that drives the
-# car runs on its own laptop, and the Teensy arrives over USB serial.
+# ROS_LOCALHOST_ONLY is turned OFF on a vehicle. This used to say it stays 1,
+# and measured on vehicle 1 (2026-12-09) that hides the Teensy completely: the
+# micro-ROS agent is a plain Fast DDS application, it does not read
+# ROS_LOCALHOST_ONLY, and with the variable at 1 the ros2 CLI saw only
+# /parameter_events and /rosout while the agent log showed the session up and
+# every publisher created. With 0, /mitt/dbw/status arrived at 100 Hz.
+# The vehicles stay apart by domain (10 + N), which is the reason this
+# section exists.
 case "${MITT_VEHICLE:-}" in
   "")    ;;
-  1|2|3) export ROS_DOMAIN_ID=$((10 + MITT_VEHICLE)) ;;
+  1|2|3) export ROS_DOMAIN_ID=$((10 + MITT_VEHICLE))
+         export ROS_LOCALHOST_ONLY=0 ;;
   *)     echo "MITT env: MITT_VEHICLE must be 1, 2 or 3 (got '${MITT_VEHICLE}') - ROS_DOMAIN_ID NOT set" >&2 ;;
 esac
 
@@ -144,7 +151,11 @@ _here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 unset _here
 
 echo "MITT env: RMW=${RMW_IMPLEMENTATION}, GZ_VERSION=${GZ_VERSION}, user-site disabled"
-echo "          isolated to loopback (ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}, GZ_IP=${GZ_IP})"
+if [ "${ROS_LOCALHOST_ONLY}" = 1 ]; then
+  echo "          isolated to loopback (ROS_LOCALHOST_ONLY=1, GZ_IP=${GZ_IP})"
+else
+  echo "          vehicle: ROS_LOCALHOST_ONLY=0 so the micro-ROS agent is visible (GZ_IP=${GZ_IP})"
+fi
 # Say what the shell IS, not what was asked for: a domain left over from an
 # earlier `MITT_VEHICLE=N source` in this same shell is still in force.
 case "${MITT_VEHICLE:-}:${ROS_DOMAIN_ID:-}" in

@@ -1,0 +1,12 @@
+# Source-built sensor drivers that are not in the Humble apt repositories.
+# scripts/setup_sensor_laptop.sh clones each one into src/ at the pinned
+# commit (plain git; `vcs import src < sensors.repos` works too). The clones
+# are gitignored - this file is the record, not the checkout.
+repositories:
+  # Slamtec's current RPLIDAR driver. Needed because the LiDARs in hand run
+  # firmware 1.20 (early A2, model 0x24), which the apt rplidar_ros 2.1.4
+  # crashes on - see mitt_bringup/launch/sensors.launch.py.
+  src/sllidar_ros2:
+    type: git
+    url: https://github.com/Slamtec/sllidar_ros2.git
+    version: 34300099fadfc772965962dec837bf436706188f

@@ -25,8 +25,8 @@ the whole design (ADR-SW4, docs/design/software.md 7):
     -----------------------------------  -----------------------------------
     xacro sim:=true                      xacro sim:=false
     controller_manager inside Gazebo     ros2_control_node + mitt_hardware
-    ros_gz_bridge  -> /scan              rplidar_ros      -> /scan
-                   -> /camera/image_raw  usb_cam          -> /camera/image_raw
+    ros_gz_bridge  -> /scan              sensors.launch.py -> /scan
+                   -> /camera/image_raw                    -> /camera/image_raw
                    -> /imu/data          the Teensy, through the agent
     twist_mux, both spawners             the same, from the same files
     use_sim_time true                    use_sim_time false
@@ -54,8 +54,11 @@ Before any node runs it checks, and stops with the reason:
      drives the neighbour's car. See docs/design/software.md 3.4.
   2. mitt_hardware is installed. Without it ros2_control_node dies with a
      pluginlib error forty lines up the log.
-  3. The device nodes exist. A missing /dev/mitt_dbw otherwise shows up as
-     an agent that waits forever in silence.
+  3. The Teensy's device node exists. A missing /dev/mitt_dbw otherwise
+     shows up as an agent that waits forever in silence. The LiDAR and
+     camera are checked the same way by sensors.launch.py, which this file
+     includes - the sensor nodes are defined there, once, so they can be
+     brought up on a bench without the rest of this.
 
 THERE IS NO IMU DRIVER HERE, BECAUSE THE IMU IS NOT THE LAPTOP'S
 ---------------------------------------------------------------
@@ -133,16 +136,6 @@ def _refuse(problems):
     ]
 
 
-def _lidar_executable():
-    """rplidar_ros ships its node under two names depending on the release
-    (`rplidar_node`, `rplidar_composition`). Ask the install which it has
-    rather than pin a name that is right on one laptop and not the next."""
-    libdir = os.path.join(get_package_prefix("rplidar_ros"), "lib", "rplidar_ros")
-    for name in ("rplidar_node", "rplidar_composition"):
-        if os.path.isfile(os.path.join(libdir, name)):
-            return name
-    return None
-
 
 def _bringup(context, *_args, **_kwargs):
     def arg(name):
@@ -177,10 +170,6 @@ def _bringup(context, *_args, **_kwargs):
         needed.append(("micro_ros_agent",
                        "built from source, docs/build/05-software.md 5.4. Or "
                        "run it yourself and pass agent:=false"))
-    if on("lidar"):
-        needed.append(("rplidar_ros", "sudo apt install ros-humble-rplidar-ros"))
-    if on("camera"):
-        needed.append(("usb_cam", "sudo apt install ros-humble-usb-cam"))
     missing = set()
     for pkg, hint in needed:
         try:
@@ -189,24 +178,11 @@ def _bringup(context, *_args, **_kwargs):
             missing.add(pkg)
             problems.append(f"package '{pkg}' is not installed - {hint}")
 
-    lidar_exe = None
-    if on("lidar") and "rplidar_ros" not in missing:
-        lidar_exe = _lidar_executable()
-        if lidar_exe is None:
-            problems.append("rplidar_ros is installed but has neither "
-                            "rplidar_node nor rplidar_composition")
-
-    # -- 3. Are the devices there? --------------------------------------------
-    devices = []
-    if on("agent"):
-        devices.append((arg("dbw_port"), "the Teensy. udev rule: 05-software 5.6"))
-    if on("lidar"):
-        devices.append((arg("lidar_port"), "the LiDAR. udev rule: 05-software 5.6"))
-    if on("camera"):
-        devices.append((arg("camera_device"), "the camera. `v4l2-ctl --list-devices`"))
-    for dev, hint in devices:
-        if not os.path.exists(dev):
-            problems.append(f"{dev} does not exist - {hint}")
+    # -- 3. Is the Teensy there? ----------------------------------------------
+    # The LiDAR and camera are sensors.launch.py's to check.
+    if on("agent") and not os.path.exists(arg("dbw_port")):
+        problems.append(f"{arg('dbw_port')} does not exist - the Teensy. "
+                        "udev rule: 05-software 5.6")
 
     # -- This vehicle's measured geometry ------------------------------------
     # config/vehicles/vehicle<N>.yaml over the estimates: in the URDF through
@@ -290,51 +266,22 @@ def _bringup(context, *_args, **_kwargs):
     ))
 
     # -- Sensors: what ros_gz_bridge stands in for ---------------------------
-    # Topic and frame names are the twin's, not the driver's defaults. A bag
-    # recorded on the vehicle and one recorded in the twin must be playable
-    # into the same stack.
-    if on("lidar"):
-        actions.append(Node(
-            package="rplidar_ros",
-            executable=lidar_exe,
-            name="rplidar",
-            parameters=[{
-                "serial_port": arg("lidar_port"),
-                "serial_baudrate": 115200,      # RPLIDAR A1M8
-                "frame_id": "laser_link",
-                "angle_compensate": True,
-            }],
-            output="screen",
-        ))
-
-    if on("camera"):
-        camera_params = {
-            "video_device": arg("camera_device"),
-            # mjpeg2rgb, not the YUYV default: this camera does 10 fps at
-            # 720p in YUYV and 30 in MJPG (docs/order-log.md, line 17).
-            "pixel_format": "mjpeg2rgb",
-            "image_width": 1280,
-            "image_height": 720,
-            "framerate": 30.0,
-            "camera_name": "camera_front",
-            "frame_id": "camera_optical_link",
-        }
-        # No intrinsics are shipped: each camera is calibrated on its own
-        # vehicle (06-bench-test 6.7). Without a file usb_cam publishes an
-        # empty camera_info and says so; that is the honest state.
-        if arg("camera_info_url"):
-            camera_params["camera_info_url"] = arg("camera_info_url")
-        actions.append(Node(
-            package="usb_cam",
-            executable="usb_cam_node_exe",
-            name="camera_front",
-            parameters=[camera_params],
-            remappings=[
-                ("image_raw", "/camera/image_raw"),
-                ("camera_info", "/camera/camera_info"),
-            ],
-            output="screen",
-        ))
+    # Defined in sensors.launch.py, once. It does its own preflight (package
+    # installed, device present and openable) and refuses the same way.
+    actions.append(IncludeLaunchDescription(
+        PythonLaunchDescriptionSource([
+            PathJoinSubstitution([FindPackageShare("mitt_bringup"), "launch",
+                                  "sensors.launch.py"])
+        ]),
+        launch_arguments={
+            "lidar": arg("lidar"),
+            "lidar_port": arg("lidar_port"),
+            "camera": arg("camera"),
+            "camera_device": arg("camera_device"),
+            "camera_info_url": arg("camera_info_url"),
+            "rviz": "false",
+        }.items(),
+    ))
 
     # -- Controllers ----------------------------------------------------------
     # No wall-clock delay here, unlike the twin: that delay waits for Gazebo
@@ -394,7 +341,7 @@ def generate_launch_description():
         DeclareLaunchArgument("lidar", default_value="true"),
         DeclareLaunchArgument("lidar_port", default_value="/dev/mitt_lidar"),
         DeclareLaunchArgument("camera", default_value="true"),
-        DeclareLaunchArgument("camera_device", default_value="/dev/video0"),
+        DeclareLaunchArgument("camera_device", default_value="/dev/mitt_camera"),
         DeclareLaunchArgument(
             "camera_info_url", default_value="",
             description="file:///abs/path/camera_front.yaml from the "

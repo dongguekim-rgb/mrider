@@ -60,3 +60,7 @@ docs/images/.system-overview.gv
 
 # pytest
 .pytest_cache/
+
+# Source-built sensor drivers: pinned in ros2_ws/sensors.repos, cloned by
+# scripts/setup_sensor_laptop.sh
+/ros2_ws/src/sllidar_ros2/

@@ -42,6 +42,8 @@
           <param name="track_width">${dims['track_width']}</param>
           <param name="wheel_radius">${dims['wheel_radius']}</param>
           <param name="min_turning_radius">${dims['min_turning_radius']}</param>
+          <param name="firmware_drive_verified">${dbw_vehicle.get('firmware_drive_verified', False)}</param>
+          <param name="firmware_build_sha256">${dbw_vehicle.get('firmware_build_sha256', 'unconfirmed')}</param>
           <param name="calibration_verified">${dbw_vehicle.get('calibration_verified', False)}</param>
           <param name="steering_reference">${dbw_vehicle.get('steering_reference', 'unconfirmed')}</param>
           <param name="meters_per_tick">${dbw_vehicle.get('meters_per_tick', 0.0)}</param>

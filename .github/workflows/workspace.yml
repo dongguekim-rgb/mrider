@@ -21,6 +21,7 @@ on:
       - 'ros2_ws/**'
       - 'tools/ros2/clone_sllidar_ros2.sh'
       - 'tools/ros2/test_clone_sllidar_ros2.py'
+      - 'tools/ros2/test_setup_env.py'
       - 'firmware/**'
       - 'docs/course/environment.md'
       - 'scripts/check_packages.py'
@@ -30,6 +31,7 @@ on:
       - 'ros2_ws/**'
       - 'tools/ros2/clone_sllidar_ros2.sh'
       - 'tools/ros2/test_clone_sllidar_ros2.py'
+      - 'tools/ros2/test_setup_env.py'
       - 'firmware/**'
       - 'docs/course/environment.md'
       - 'scripts/check_packages.py'
@@ -184,7 +186,8 @@ jobs:
           apt-get install -y -qq python3-yaml python3-pytest \
             ros-humble-ament-cmake-gtest ros-humble-ament-cmake-pytest \
             ros-humble-joy ros-humble-teleop-twist-joy ros-humble-twist-mux >/dev/null
-          python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q
+          python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py \
+            tools/ros2/test_setup_env.py -q
           bash tools/ros2/clone_sllidar_ros2.sh
 
       - name: colcon build
@@ -200,7 +203,7 @@ jobs:
           # Legacy mrider_* experiments have a different dependency/test scope.
           colcon build --symlink-install --event-handlers console_direct+ \
             --packages-select mitt_msgs mitt_description mitt_control \
-            mitt_localization mitt_navigation mitt_hardware mitt_sim \
+            mitt_localization mitt_navigation mitt_hardware mitt_bench mitt_sim \
             mitt_bringup sllidar_ros2 gz_ros2_control
 
       # The workspace building is not the same as it being usable. This is the
@@ -238,6 +241,16 @@ jobs:
             --ctest-args -R 'test_vehicle_geometry|test_launch_refusal' \
             --event-handlers console_direct+
           colcon test-result --test-result-base build/mitt_bringup --verbose
+
+      # Pure analysis only: no bench publisher, Teensy or vehicle connection.
+      - name: bench analysis acceptance gates
+        run: |
+          set -euo pipefail
+          cd ros2_ws
+          set +u; source setup_env.sh; source install/setup.bash; set -u
+          colcon test --packages-select mitt_bench --event-handlers console_direct+ \
+            --pytest-args test/test_analysis.py
+          colcon test-result --test-result-base build/mitt_bench --verbose
 
       # Synthetic DBW/Joy only; never join a real vehicle domain in CI.
       - name: hardware and F710 software contracts

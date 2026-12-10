@@ -98,6 +98,23 @@ CallbackReturn MittSystem::on_init(const hardware_interface::HardwareInfo & info
   states_.fill(std::numeric_limits<double>::quiet_NaN());
   commands_.fill(0.0);
   try {
+    // This is an operator attestation about the image actually flashed, not
+    // remote firmware identification: DbwStatus carries no build/profile ID.
+    // Check before configure can create a publisher. Even a neutral handshake
+    // can synthesize an AUTO edge in the vehicle1 bench-only firmware profile.
+    if (!boolean(parameter(info, "firmware_drive_verified", "false"))) {
+      throw std::invalid_argument(
+              "firmware drive profile is unverified: confirm the flashed image and build flags");
+    }
+    const auto firmware_sha256 = parameter(info, "firmware_build_sha256", "unconfirmed");
+    const bool hexadecimal = std::all_of(
+      firmware_sha256.begin(), firmware_sha256.end(), [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+      });
+    if (firmware_sha256.size() != 64 || !hexadecimal) {
+      throw std::invalid_argument(
+              "firmware_build_sha256 must identify the verified flashed image with 64 hex digits");
+    }
     if (!boolean(parameter(info, "calibration_verified", "false"))) {
       throw std::invalid_argument(
               "real calibration is unverified: confirm steering_reference and meters_per_tick");

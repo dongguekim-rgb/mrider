@@ -1,6 +1,7 @@
 // Copyright 2026 MRider team contributors
 // SPDX-License-Identifier: Apache-2.0
-// Integration fixture only: the calibration below is synthetic, NOT vehicle calibration.
+// Integration fixture only: calibration and firmware attestation are synthetic.
+// No image is flashed and these parameters MUST NOT be used for a real vehicle.
 
 #include <gtest/gtest.h>
 
@@ -49,11 +50,17 @@ const rclcpp_lifecycle::State PREVIOUS_STATE(0, "test");
 // the shared DbwStatus definition. Unknown nonzero faults must also stop us.
 constexpr std::uint16_t kEteamEstopFault = 64;
 
+// SHA-256 of the UTF-8 test marker (including its final newline):
+// "mitt_hardware synthetic firmware fixture; no binary flashed\n".
+constexpr char kSyntheticFirmwareSha256[] =
+  "8944ff8bd20570d890f31328993f8b8168c46910ff0de73031afbfbf17512250";
+
 std::map<std::string, std::string> parameters()
 {
   return {
     {"wheelbase", "0.533"}, {"track_width", "0.435"}, {"wheel_radius", "0.101"},
     {"min_turning_radius", "2.10"}, {"meters_per_tick", "0.001"},
+    {"firmware_drive_verified", "true"}, {"firmware_build_sha256", kSyntheticFirmwareSha256},
     {"calibration_verified", "true"}, {"steering_reference", "center"},
     {"max_speed", "0.5"}, {"allow_reverse", "false"},
     {"status_timeout", "0.2"}, {"future_tolerance", "0.05"},
@@ -152,6 +159,9 @@ public:
     return publisher_->get_subscription_count() > 0 &&
            subscription_->get_publisher_count() > 0;
   }
+
+  std::size_t command_publishers() const {return subscription_->get_publisher_count();}
+  std::size_t status_subscribers() const {return publisher_->get_subscription_count();}
 
   void change(const std::function<void(Status &)> & update)
   {
@@ -419,6 +429,70 @@ TEST_F(MittSystemTest, RefusesUnverifiedOrMissingCalibration)
   params = parameters();
   params["steering_reference"] = "unconfirmed";
   EXPECT_EQ(initialize(params), Callback::ERROR);
+}
+
+struct FirmwareAttestationCase
+{
+  const char * name;
+  const char * verified;
+  const char * sha256;
+};
+
+class FirmwareAttestationTest : public MittSystemTest,
+  public ::testing::WithParamInterface<FirmwareAttestationCase> {};
+
+TEST_P(FirmwareAttestationTest, RefusesBeforeTransportEvenWithVerifiedCalibration)
+{
+  auto params = parameters();
+  const auto & value = GetParam();
+  if (value.verified) {
+    params["firmware_drive_verified"] = value.verified;
+  } else {
+    params.erase("firmware_drive_verified");
+  }
+  if (value.sha256) {
+    params["firmware_build_sha256"] = value.sha256;
+  } else {
+    params.erase("firmware_build_sha256");
+  }
+  ASSERT_EQ(params.at("calibration_verified"), "true");
+  ASSERT_EQ(initialize(params), Callback::ERROR);
+  // A healthy-looking AUTO status must not bypass image approval. Rejection
+  // must precede even neutral commands: bench firmware can arm on that stream.
+  const auto before = peer_->publications();
+  ASSERT_TRUE(wait_until([this, before]() {return peer_->publications() >= before + 4;}));
+  EXPECT_EQ(peer_->command_publishers(), 0u);
+  EXPECT_EQ(peer_->status_subscribers(), 0u);
+  EXPECT_FALSE(peer_->received([](const Command &) {return true;}));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  FirmwareImageApproval, FirmwareAttestationTest,
+  ::testing::Values(
+    FirmwareAttestationCase{"CalibrationOnly", nullptr, nullptr},
+    FirmwareAttestationCase{"MissingApproval", nullptr, kSyntheticFirmwareSha256},
+    FirmwareAttestationCase{"UnverifiedImage", "false", kSyntheticFirmwareSha256},
+    FirmwareAttestationCase{"InvalidApproval", "approved", kSyntheticFirmwareSha256},
+    FirmwareAttestationCase{"MissingHash", "true", nullptr},
+    FirmwareAttestationCase{"PlaceholderHash", "true", "unconfirmed"},
+    FirmwareAttestationCase{"GitCommitInsteadOfImage", "true",
+      "0123456789abcdef0123456789abcdef01234567"},
+    FirmwareAttestationCase{"NonHexHash", "true",
+      "g944ff8bd20570d890f31328993f8b8168c46910ff0de73031afbfbf17512250"},
+    FirmwareAttestationCase{"ShortHash", "true",
+      "944ff8bd20570d890f31328993f8b8168c46910ff0de73031afbfbf17512250"},
+    FirmwareAttestationCase{"LongHash", "true",
+      "08944ff8bd20570d890f31328993f8b8168c46910ff0de73031afbfbf17512250"},
+    FirmwareAttestationCase{"HashWithWhitespace", "true",
+      "8944ff8bd20570d890f31328993f8b8168c46910ff0de73031afbfbf17512250 "}),
+  [](const ::testing::TestParamInfo<FirmwareAttestationCase> & info) {return info.param.name;});
+
+TEST_F(MittSystemTest, AcceptsUppercaseSyntheticImageHash)
+{
+  auto params = parameters();
+  params["firmware_build_sha256"] =
+    "8944FF8BD20570D890F31328993F8B8168C46910FF0DE73031AFBFBF17512250";
+  EXPECT_EQ(initialize(params), Callback::SUCCESS);
 }
 
 TEST_F(MittSystemTest, ActivationRequiresLiveFeedbackAndOnlySendsNeutralWhileWaiting)

@@ -4,10 +4,11 @@
 """Official controller -> real plugin -> synthetic DBW -> measured interfaces.
 
 This is a transport/controller integration test, not a physical vehicle test.
-It changes only a generated URDF, uses synthetic encoder calibration, and runs
+It changes only a generated URDF, uses synthetic calibration/image attestation, and runs
 on a localhost-only non-vehicle domain with dedicated DBW topic names.
 """
 
+import hashlib
 import importlib.util
 import json
 import math
@@ -30,6 +31,11 @@ import rclpy
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+
+
+# This marker represents the synthetic peer, not a flashable or verified image.
+SYNTHETIC_FIRMWARE_SHA256 = hashlib.sha256(
+    b'mitt_hardware synthetic firmware fixture; no binary flashed\n').hexdigest()
 
 
 class FakeDbw(Node):
@@ -137,6 +143,10 @@ class ControllerRoundTripTest(unittest.TestCase):
             'ros_domain_id': 173,
             'localhost_only': True,
             'synthetic_calibration': {'meters_per_tick': 0.001, 'steering_reference': 'center'},
+            'synthetic_firmware_attestation': {
+                'firmware_build_sha256': SYNTHETIC_FIRMWARE_SHA256,
+                'scope': 'hash of test marker only; no firmware image flashed or verified',
+            },
             'checks': [],
         }
         self.addCleanup(self.cleanup)
@@ -221,7 +231,15 @@ class ControllerRoundTripTest(unittest.TestCase):
         hardware = robot.find('ros2_control/hardware')
         self.assertIsNotNone(hardware)
         self.assertEqual(hardware.findtext('plugin'), 'mitt_hardware/MittSystem')
+        # The installed official xacro must carry the unapproved defaults.
+        # Only this generated fixture receives synthetic approval below.
+        self.assertEqual(
+            hardware.findtext("param[@name='firmware_drive_verified']").lower(), 'false')
+        self.assertEqual(
+            hardware.findtext("param[@name='firmware_build_sha256']"), 'unconfirmed')
         overrides = {
+            'firmware_drive_verified': 'true',
+            'firmware_build_sha256': SYNTHETIC_FIRMWARE_SHA256,
             'calibration_verified': 'true', 'meters_per_tick': '0.001',
             'steering_reference': 'center',
             'command_topic': '/mitt_hardware_test/command',

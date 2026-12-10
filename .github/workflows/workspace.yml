@@ -238,7 +238,7 @@ jobs:
           cd ros2_ws
           set +u; source setup_env.sh; source install/setup.bash; set -u
           colcon test --packages-select mitt_bringup \
-            --ctest-args -R 'test_vehicle_geometry|test_launch_refusal' \
+            --ctest-args -R 'test_vehicle_geometry|test_launch_refusal|test_mapping_launch' \
             --event-handlers console_direct+
           colcon test-result --test-result-base build/mitt_bringup --verbose
 
@@ -278,5 +278,5 @@ jobs:
           colcon test --packages-select mitt_msgs mitt_description mitt_control \
             mitt_localization mitt_navigation mitt_sim mitt_bringup \
             sllidar_ros2 gz_ros2_control \
-            --ctest-args -E 'test_vehicle_geometry|test_launch_refusal'
+            --ctest-args -E 'test_vehicle_geometry|test_launch_refusal|test_mapping_launch'
           colcon test-result

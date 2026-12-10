@@ -63,9 +63,25 @@ void AngleSensor::Update(const Sample &s, float dt_s, const Params &p) {
     const float a = dt_s / (kRateTauS + dt_s);
     rate_ += a * (raw_rate - rate_);
   }
+#ifdef MITT_ANGLE_LPF_TAU_S
+  // BENCH ONLY, off by default: first-order low-pass on the reported angle,
+  // time constant MITT_ANGLE_LPF_TAU_S seconds. Plausibility checks above and
+  // the D-term rate still use the unfiltered angle. Adds lag to the steering
+  // loop. Build with PLATFORMIO_BUILD_FLAGS=-DMITT_ANGLE_LPF_TAU_S=0.05f
+  if (!have_last_) {
+    filt_angle_ = angle;  // seed, so the filter does not ramp up from 0
+  } else if (dt_s > 0.0f) {
+    const float af = dt_s / ((float)(MITT_ANGLE_LPF_TAU_S) + dt_s);
+    filt_angle_ += af * (angle - filt_angle_);
+  }
+  last_angle_ = angle;
+  have_last_ = true;
+  angle_ = filt_angle_;
+#else
   last_angle_ = angle;
   have_last_ = true;
   angle_ = angle;
+#endif
 
   if (!plausible) {
     ok_ = false;

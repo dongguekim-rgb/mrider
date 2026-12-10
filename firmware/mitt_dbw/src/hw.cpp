@@ -57,7 +57,16 @@ dbw::AngleSensor::Sample AngleRead() {
   uint8_t raw[2] = {0, 0};
   if (!ReadBytes(kRegStatus, &status, 1) || !ReadBytes(kRegRawHi, raw, 2)) return s;
   s.read_ok = true;
+#ifdef MITT_ACCEPT_WEAK_MAGNET
+  // BENCH ONLY, off by default: accept a magnet the chip flags as too weak
+  // (ML set, AGC pinned at maximum). Vehicle 1, 2026-12-09: the steering
+  // magnet reads AGC 128 / ML at every angle yet tracks lock to lock
+  // repeatably (raw ~710..1023). No magnet (MD clear) and too strong (MH)
+  // are still refused. Build with PLATFORMIO_BUILD_FLAGS=-DMITT_ACCEPT_WEAK_MAGNET.
+  s.magnet_ok = (status & kStatusMD) && !(status & kStatusMH);
+#else
   s.magnet_ok = (status & kStatusMD) && !(status & kStatusML) && !(status & kStatusMH);
+#endif
   s.raw = (uint16_t)(((raw[0] & 0x0F) << 8) | raw[1]);
   return s;
 }

@@ -40,6 +40,26 @@ IntervalTimer g_timer;
 // open-drain and the signal board carries 10 k pull-ups (bench quad_count).
 QuadEncoder g_enc(1, cfg::kPinEncA, cfg::kPinEncB, 0);
 
+#ifdef MITT_ENC_SINGLE_B
+// BENCH ONLY, off by default: count the B latch alone (vehicle 1,
+// 2026-12-10: A is wired and alive but does not see the wheel magnets).
+// One latch gives half the edges of the quadrature pair, so each edge counts
+// 2 to keep drive_m_per_tick valid. A single channel cannot see direction:
+// the sign is taken from the last drive effort this firmware commanded, so a
+// wheel pushed or rolling back with no effort counts in the wrong direction.
+// Build with PLATFORMIO_BUILD_FLAGS=-DMITT_ENC_SINGLE_B
+volatile int32_t g_enc_single = 0;
+volatile int8_t g_enc_dir = 1;
+void OnEncB() { g_enc_single += 2 * g_enc_dir; }
+#endif
+
+#ifdef MITT_BENCH_AUTOZERO
+bool g_autozero_done = false;  // tick-only
+int32_t g_autozero_ref = 0;
+int32_t g_autozero_sum = 0;
+int32_t g_autozero_n = 0;
+#endif
+
 dbw::Supervisor g_sup;
 dbw::AngleSensor g_angle;
 dbw::WheelSpeed g_wheel;
@@ -105,9 +125,31 @@ void Tick() {
   // ---- sense ----------------------------------------------------------------
   const dbw::AngleSensor::Sample s = hw::AngleRead();
   const uint32_t meas_us = micros();
+#ifdef MITT_BENCH_AUTOZERO
+  // BENCH ONLY, off by default: the wheels are taken to be STRAIGHT at
+  // power-up. The first 200 good AS5600 samples (0.5 s) are averaged into
+  // steer_zero_counts, overriding the saved value for this boot only (not
+  // written to EEPROM). Bench arming waits for it. Power up with the wheels
+  // straight, or the whole steering range is offset by the error.
+  if (!g_autozero_done && s.read_ok && s.magnet_ok) {
+    if (g_autozero_n == 0) g_autozero_ref = s.raw;
+    g_autozero_sum += dbw::AngleSensor::Wrap((int32_t)s.raw - g_autozero_ref);
+    if (++g_autozero_n >= 200) {
+      int32_t c0 = g_autozero_ref + (int32_t)lroundf((float)g_autozero_sum / (float)g_autozero_n);
+      c0 = ((c0 % 4096) + 4096) % 4096;
+      g_params.steer_zero_counts = c0;
+      g_autozero_done = true;
+      PushEvent("boot: steering auto-zeroed (wheels assumed straight)");
+    }
+  }
+#endif
   g_angle.Update(s, dt_s, p);
 
+#ifdef MITT_ENC_SINGLE_B
+  const int32_t ticks = g_enc_single;
+#else
   const int32_t ticks = g_enc.read();
+#endif
   g_wheel.Update(ticks, now_ms, p.drive_m_per_tick);
 
   while (Serial3.available() > 0) {
@@ -143,10 +185,44 @@ void Tick() {
   in.cmd_speed_mps = g_cmd_speed;
   in.wheel_speed_mps = g_wheel.speed_mps();
 
+#ifdef MITT_BENCH_NO_RC_ESTOP
+  // BENCH ONLY, off by default. WHEELS OFF THE GROUND. Vehicle 1, 2026-12-10:
+  // no i-BUS and no E-stop sense wired yet, so the laptop command stream
+  // stands in for both. The E-stop SENSE is faked high - the button still
+  // cuts traction in hardware through the contactor. The RC switch is
+  // synthesised: KILL while /mitt/dbw/command is stale, AUTO while it is
+  // live; in ESTOP with a live command it toggles KILL/AUTO every 250 ms so
+  // the supervisor gets a KILL->AUTO edge to arm on. Stopping the laptop
+  // nodes is therefore the kill. Build with
+  // PLATFORMIO_BUILD_FLAGS=-DMITT_BENCH_NO_RC_ESTOP
+  {
+#ifdef MITT_BENCH_AUTOZERO
+    const bool cmd_live = in.cmd_age_ms <= dbw::limits::kCmdStaleMs && g_autozero_done;
+#else
+    const bool cmd_live = in.cmd_age_ms <= dbw::limits::kCmdStaleMs;
+#endif
+    const bool armed = g_snap.mode != (uint8_t)dbw::Mode::kEstop;
+    dbw::RcSwitch vsw = dbw::RcSwitch::kKill;
+    if (cmd_live) {
+      vsw = armed ? dbw::RcSwitch::kAuto
+                  : (((now_ms / 250u) & 1u) ? dbw::RcSwitch::kAuto : dbw::RcSwitch::kKill);
+    }
+    in.estop_high = true;
+    in.rc_age_ms = 0;
+    in.rc_switch = vsw;
+    in.rc_steer = 0.0f;
+    in.rc_throttle = 0.0f;
+  }
+#endif
+
   const dbw::Outputs out = g_sup.Step(in, p);
 
   // ---- act ------------------------------------------------------------------
   hw::PulsesWrite(dbw::SteerPulseUs(out.steer_effort), dbw::DrivePulseUs(out.drive_effort));
+#ifdef MITT_ENC_SINGLE_B
+  if (out.drive_effort > 0.02f) g_enc_dir = 1;
+  else if (out.drive_effort < -0.02f) g_enc_dir = -1;
+#endif
   hw::RelayGate(out.relay_dbw);
 
   if (out.event) PushEvent(out.event);
@@ -186,13 +262,24 @@ void Tick() {
 
 void Begin(const dbw::Params &p) {
   g_params = p;
+#ifdef MITT_STEER_RAD_PER_COUNT
+  // BENCH ONLY, off by default: force the steering scale at every boot,
+  // over whatever EEPROM holds. Build with
+  // PLATFORMIO_BUILD_FLAGS=-DMITT_STEER_RAD_PER_COUNT=0.0032f
+  g_params.steer_rad_per_count = (float)(MITT_STEER_RAD_PER_COUNT);
+#endif
   g_heartbeat_ms = millis();
 
   pinMode(cfg::kPinEstopSense, INPUT);  // the divider drives it; no pull
   hw::AngleBegin();
 
+#ifdef MITT_ENC_SINGLE_B
+  pinMode(cfg::kPinEncB, INPUT);  // 10 k pull-up on the signal board
+  attachInterrupt(digitalPinToInterrupt(cfg::kPinEncB), OnEncB, CHANGE);
+#else
   g_enc.setInitConfig();
   g_enc.init();
+#endif
 
   Serial3.begin(115200);  // 8N1, not inverted: i-BUS
   Serial3.addMemoryForRead(g_ibus_rx_buf, sizeof(g_ibus_rx_buf));

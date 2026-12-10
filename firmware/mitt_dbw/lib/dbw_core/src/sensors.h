@@ -51,6 +51,7 @@ class AngleSensor {
   int good_streak_ = 0;
   float angle_ = 0.0f;
   float last_angle_ = 0.0f;
+  float filt_angle_ = 0.0f;  // only used with MITT_ANGLE_LPF_TAU_S
   float rate_ = 0.0f;
   uint16_t raw_ = 0;
 };

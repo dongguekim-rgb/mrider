@@ -1,0 +1,6 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-37-12-554170-platinum-105577
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: 
+[sensors] NOT STARTING THE SENSORS.
+[sensors]   - /tmp/mrider-intentionally-absent-lidar does not exist - the LiDAR. Plugged in? udev rule: scripts/setup_sensor_laptop.sh
+

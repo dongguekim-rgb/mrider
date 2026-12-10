@@ -1,0 +1,29 @@
+{
+  "date_kst": "2026-12-10",
+  "scope": "static validation only; not launch execution",
+  "python_ast_files": 2,
+  "real_argument_defaults_preserved": 9,
+  "rviz_mapping_inputs_and_qos": "PASS",
+  "existing_shared_launch_and_firmware_gates": "unchanged",
+  "cmake_and_required_ci_registration": "PASS",
+  "humble_functional_cases_authored": 15,
+  "humble_functional_tests": "NOT RUN: native Humble unavailable on platinum; target is new Ubuntu 22.04 laptop",
+  "actual_sensor_vehicle_gui_execution": "NOT RUN",
+  "docker_used": false,
+  "source_commit": "923184bae7aef2e5dfbdf9fd3fd0eedcf0f53b6c",
+  "source_sha256": {
+    ".github/workflows/workspace.yml": "4bb0e8930cca6e2fdf233c4dd3b12362581e5b5db730882a0d6c435218349d3c",
+    "ros2_ws/src/mitt_bringup/CMakeLists.txt": "18151e97f5fea073758982eb5f098ac7dd844a44e1b09619b28ed06f474389fe",
+    "ros2_ws/src/mitt_bringup/launch/mapping.launch.py": "102f4476e6a1b14b954109b555e0d349db8eb2915a382e87e0632f444db2a14a",
+    "ros2_ws/src/mitt_bringup/rviz/mapping.rviz": "6d541410c13075206e5aa78a59f2da28eb03208cd7a45613e61f7279a1c1a337",
+    "ros2_ws/src/mitt_bringup/test/test_mapping_launch.py": "f2dd329ff82bd2e4c57c41384d03fba2b1bce98b4c4e4fb2256a07bd890a50d8"
+  },
+  "native_reproduction": [
+    "colcon --log-base log-real build --build-base build-real --install-base install-real --symlink-install --packages-select mitt_bringup --cmake-args -DBUILD_TESTING=ON (after full dependencies/install per guide)",
+    "source install-real/setup.bash; export ROS_DOMAIN_ID=173 ROS_LOCALHOST_ONLY=1",
+    "colcon --log-base log-real test --build-base build-real --install-base install-real --packages-select mitt_bringup --ctest-args -R test_mapping_launch --output-on-failure",
+    "colcon test-result --test-result-base build-real/mitt_bringup --verbose"
+  ],
+  "rviz_option_capture_before_child_actions": "PASS (AST inspection)",
+  "documentation": "check_docs.sh PASS; 3 OpenSCAD figure generators skipped (tool unavailable)"
+}

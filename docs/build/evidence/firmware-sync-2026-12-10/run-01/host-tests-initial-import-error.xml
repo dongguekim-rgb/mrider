@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite errors="1" failures="0" hostname="platinum" name="pytest" skipped="0" tests="1" time="0.150" timestamp="2026-12-10T20:22:29.834798"><testcase classname="" file="ros2_ws/src/mitt_bench/test/test_analysis.py" name="ros2_ws.src.mitt_bench.test.test_analysis" time="0.000"><error message="collection failure">ImportError while importing test module &apos;/home3/mjk/mrider-team/ros2_ws/src/mitt_bench/test/test_analysis.py&apos;.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+ros2_ws/src/mitt_bench/test/test_analysis.py:11: in &lt;module&gt;
+    from mitt_bench import analysis as an
+E   ModuleNotFoundError: No module named &apos;mitt_bench&apos;</error></testcase></testsuite></testsuites>

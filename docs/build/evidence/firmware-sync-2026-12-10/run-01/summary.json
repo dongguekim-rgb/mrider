@@ -1,0 +1,77 @@
+{
+  "date_kst": "2026-12-10",
+  "team_main": "fe5c6ee",
+  "merge_commit": "2cf8036",
+  "tested_host_code_commit": "ceedeefdc64c627fdbd87047a793384e72c3ac9d",
+  "target": "new laptop: native Ubuntu 22.04 LTS / ROS 2 Humble, no Docker required",
+  "executed_host": "Linux Mint 20.2 / Ubuntu focal; no native Humble installed",
+  "host_tests": {
+    "command": "PYTHONPATH=ros2_ws/src/mitt_bench python3 -m pytest tools/ros2/test_setup_env.py tools/ros2/test_clone_sllidar_ros2.py ros2_ws/src/mitt_bench/test/test_analysis.py -q --junitxml=host-tests.xml",
+    "passed": 42,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "environment": 13,
+    "clone_guard": 7,
+    "bench_analysis": 22,
+    "seconds": 1.779
+  },
+  "static_validation": {
+    "python_ast": "PASS",
+    "xacro_xml": "PASS",
+    "unverified_vehicle_defaults": "PASS"
+  },
+  "not_run": [
+    "native Ubuntu 22.04 colcon build (10 packages)",
+    "Humble mitt_hardware ROS/C++ regression, including 12 new firmware attestation cases",
+    "Humble mitt_bringup functional regression",
+    "native mitt_bench colcon/pytest integration",
+    "new laptop micro-ROS, A2 and camera reception",
+    "firmware build and flash",
+    "physical E-stop, RC, odometry, steering and driving"
+  ],
+  "actual_vehicle": {
+    "flashed_image": "unknown (user reply)",
+    "status_steering_observation": "reported by user, no bag/firmware identity available",
+    "firmware_drive_verified": false
+  },
+  "initial_attempts": [
+    {
+      "scope": "host tests",
+      "result": "collection ERROR: mitt_bench not installed/on PYTHONPATH",
+      "correction": "set PYTHONPATH=ros2_ws/src/mitt_bench: 40 PASS; after adding two incomplete-hold regression cases: 42 PASS"
+    },
+    {
+      "scope": "historical container attempt before user requested native-only work",
+      "result": "FAILED: switching old build cache to symlink-install collided with existing mitt_msgs generated directory"
+    },
+    {
+      "scope": "fresh isolated build attempt before native-only request",
+      "result": "FAILED: applying global -Werror rejected upstream sllidar_ros2 warnings; 8 packages finished, sllidar failed, hardware aborted",
+      "resolution": "no Docker work after user correction; new laptop follows native guide without global -Werror; not counted as successful build"
+    }
+  ],
+  "source_sha256": {
+    ".github/workflows/workspace.yml": "21f30e266544861ea5ab992bd34dd5ceaccfa992c25e8e0eac1cd0b7d6bd8155",
+    "ros2_ws/src/mitt_bench/mitt_bench/analysis.py": "c6422c2ea028e0ee0780fcfe7e28bedeab5b0f850881221e60e94d0d72541b4b",
+    "ros2_ws/src/mitt_bench/package.xml": "85ad92b52b73ffc3f9e478dec3223013f8f7870de4ac7f308ad0c6770ed7de1c",
+    "ros2_ws/src/mitt_bench/setup.py": "473c5e8e3f994bc18588f9e4f9107849e9622e29f5c31d64a4500e54d0d386be",
+    "ros2_ws/src/mitt_bench/test/test_analysis.py": "75b24618861c0060bf4b7d826a61d83ab85d64bedebe6a75bf62dfa2d8220901",
+    "ros2_ws/src/mitt_description/urdf/mitt_ros2_control.xacro": "cbb59483175cd5568cf29f9c21cc34512dbf99caccade469ef5057259c12d414",
+    "ros2_ws/src/mitt_hardware/config/vehicles.yaml": "7bf9fc91968a71ded4e4e736dd78e0cef4c13135c8088ca10c5cf9991c198414",
+    "ros2_ws/src/mitt_hardware/src/mitt_system.cpp": "17f62519a1500aeb93b996a3b3f8cff0e993f8fd0744e1db8c28099c372b431f",
+    "ros2_ws/src/mitt_hardware/test/test_controller_round_trip.py": "da1995f9c5a9a540800d338abcfd5047f0ac9084ecfef9572ba92b5d64f8bae8",
+    "ros2_ws/src/mitt_hardware/test/test_mitt_system.cpp": "1d537929722bf95e4ddfc5169105b18f83a180516d3f95224b86cdd4e42db484",
+    "tools/ros2/test_setup_env.py": "d8c190632245b666a47a4a4403d5cc02e1dddaf9ca260665b9bd7f14b53ef8e6",
+    "ros2_ws/setup_env.sh": "c73c0d56e3d56ca21643c85a5915b55d70b35da5e54cbbb8adbebc7b92a0ba4b",
+    "firmware/mitt_dbw/platformio.ini": "494302a11102ba53e3829fdb95a2f57d7ce6e3c8b377114dbe337ae05a21637f"
+  },
+  "documentation": {
+    "check_docs_sh": "PASS (exit 0)",
+    "heading_anchors": 5735,
+    "pages": 79,
+    "openscad_generators_skipped": 3,
+    "protected_professor_md_unchanged_since_main_merge": 84,
+    "note": "Final file-link/bash report in doc-validation.json"
+  }
+}

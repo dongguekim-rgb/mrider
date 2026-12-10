@@ -1,0 +1,77 @@
+[WARN] [1796719107.661300432] [controller_manager]: [Deprecated] Passing the robot description parameter directly to the control_manager node is deprecated. Use '~/robot_description' topic from 'robot_state_publisher' instead.
+[INFO] [1796719107.661725893] [resource_manager]: Loading hardware 'MittSystem' 
+[INFO] [1796719107.664099234] [resource_manager]: Initialize hardware 'MittSystem' 
+[INFO] [1796719107.664827154] [resource_manager]: Successful initialization of hardware 'MittSystem'
+[INFO] [1796719107.665059681] [resource_manager]: 'configure' hardware 'MittSystem' 
+[INFO] [1796719107.671461986] [resource_manager]: Successful 'configure' of hardware 'MittSystem'
+[INFO] [1796719107.671494133] [resource_manager]: 'activate' hardware 'MittSystem' 
+[INFO] [1796719107.722460893] [resource_manager]: Successful 'activate' of hardware 'MittSystem'
+[INFO] [1796719107.733020911] [controller_manager]: update rate is 100 Hz
+[INFO] [1796719107.733092566] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[WARN] [1796719107.733285807] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[INFO] [1796719108.005826430] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[INFO] [1796719108.057928305] [controller_manager]: Configuring controller 'joint_state_broadcaster'
+[INFO] [1796719108.058054728] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[INFO] [1796719108.505694450] [controller_manager]: Loading controller 'ackermann_steering_controller'
+[INFO] [1796719108.547922689] [controller_manager]: Configuring controller 'ackermann_steering_controller'
+[INFO] [1796719108.548030403] [ackermann_steering_controller]: Ackermann odom configure successful
+[INFO] [1796719108.553085885] [ackermann_steering_controller]: configure successful
+[WARN] [1796719108.742147789] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719108.792089338] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719108.832086270] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719108.872076975] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719108.922054876] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719108.962098152] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.012130288] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.062160567] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.102129613] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.151952565] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.192070594] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.242077018] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.282013941] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.322081334] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.372089644] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.412064717] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.452082728] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.492098387] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.532085441] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.582011880] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.622062266] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.672078291] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.721790326] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.771852274] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719109.821842913] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.422148966] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.472090201] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.522060448] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.562019196] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.612010014] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.661987103] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.702078948] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.752049207] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.792040204] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.842134709] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.882095325] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.922134943] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719110.972117655] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[ERROR] [1796719110.973664584] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus timeout (receive age or measurement stamp)
+[WARN] [1796719111.022030131] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.062123660] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.102268784] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.152147068] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.202149029] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.252115246] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.302106244] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.342192291] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.392184026] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[WARN] [1796719111.442160481] [ackermann_steering_controller]: Use of Twist message without stamped is deprecated and it will be removed in ROS 2 J-Turtle version. Use '~/reference' topic with 'geometry_msgs::msg::TwistStamped' message type in the future.
+[INFO] [1796719111.450205757] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1796719111.450297683] [controller_manager]: Shutdown request received....
+[INFO] [1796719111.450346391] [controller_manager]: Shutting down all controllers in the controller manager.
+[INFO] [1796719111.450390550] [controller_manager]: Deactivating controller 'joint_state_broadcaster'
+[INFO] [1796719111.450450716] [controller_manager]: Shutting down controller 'joint_state_broadcaster'
+[INFO] [1796719111.450512948] [controller_manager]: Deactivating controller 'ackermann_steering_controller'
+[INFO] [1796719111.450551772] [controller_manager]: Shutting down controller 'ackermann_steering_controller'
+[INFO] [1796719111.450597421] [resource_manager]: 'shutdown' hardware 'MittSystem' 
+[INFO] [1796719111.450656977] [resource_manager]: Successful 'shutdown' of hardware 'MittSystem'
+[INFO] [1796719111.450686230] [controller_manager]: Shutting down the controller manager.

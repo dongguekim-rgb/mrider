@@ -1,0 +1,248 @@
+{
+  "result": "PASS",
+  "scope": "official ros2_control controllers with synthetic DBW, no real hardware",
+  "ros_domain_id": 173,
+  "localhost_only": true,
+  "synthetic_calibration": {
+    "meters_per_tick": 0.001,
+    "steering_reference": "center"
+  },
+  "checks": [
+    {
+      "name": "straight",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.0,
+      "expected_dbw_angle_rad": 0.0,
+      "last_dbw_command": {
+        "monotonic_s": 10551972.714256965,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.0,
+        "stamp_ns": 1796719109093666383
+      },
+      "command_count": 36
+    },
+    {
+      "name": "left",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.03,
+      "expected_dbw_angle_rad": 0.1061989457463886,
+      "last_dbw_command": {
+        "monotonic_s": 10551973.074242074,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.10619894415140152,
+        "stamp_ns": 1796719109453682293
+      },
+      "command_count": 36
+    },
+    {
+      "name": "right",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": -0.03,
+      "expected_dbw_angle_rad": -0.1061989457463886,
+      "last_dbw_command": {
+        "monotonic_s": 10551973.474164808,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": -0.10619894415140152,
+        "stamp_ns": 1796719109853571200
+      },
+      "command_count": 40
+    },
+    {
+      "name": "reference_timeout",
+      "result": "PASS"
+    },
+    {
+      "name": "motion_before_dropout",
+      "result": "PASS",
+      "reference_speed_mps": 0.15,
+      "reference_yaw_rate_rad_s": 0.0,
+      "expected_dbw_angle_rad": 0.0,
+      "last_dbw_command": {
+        "monotonic_s": 10551974.394220812,
+        "speed_mps": 0.15000000596046448,
+        "steering_rad": 0.0,
+        "stamp_ns": 1796719110773663942
+      },
+      "command_count": 36
+    },
+    {
+      "name": "feedback_dropout",
+      "result": "PASS",
+      "controller_states_after_dropout": {
+        "joint_state_broadcaster": "active",
+        "ackermann_steering_controller": "active"
+      },
+      "hardware_after_dropout": {
+        "state_id": 1,
+        "state_label": "unconfigured",
+        "command_interfaces": [
+          {
+            "name": "front_left_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          }
+        ],
+        "state_interfaces": [
+          {
+            "name": "front_left_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_left_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh_feedback_and_reference_do_not_auto_resume",
+      "result": "PASS",
+      "hardware_after_feedback_restored": {
+        "state_id": 1,
+        "state_label": "unconfigured",
+        "command_interfaces": [
+          {
+            "name": "front_left_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          }
+        ],
+        "state_interfaces": [
+          {
+            "name": "front_left_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_steer_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "rear_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_left_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_left_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_wheel_joint/position",
+            "available": false,
+            "claimed": false
+          },
+          {
+            "name": "front_right_wheel_joint/velocity",
+            "available": false,
+            "claimed": false
+          }
+        ]
+      },
+      "requires_manual_lifecycle_reconfiguration": true
+    }
+  ],
+  "geometry_from_official_xacro": {
+    "wheelbase": 0.533,
+    "track_width": 0.435,
+    "wheel_radius": 0.101,
+    "min_turning_radius": 2.1
+  },
+  "observed_command_rate_hz": 100.00418631415836
+}

@@ -1,0 +1,13 @@
+{
+  "date_kst": "2026-12-08",
+  "protected_upstream_md": 84,
+  "protected_different": [],
+  "readme_body_preserved": true,
+  "team_rules_preserved": true,
+  "markdown_files": 101,
+  "team_bash_blocks": 62,
+  "local_file_links": 2111,
+  "workflow_bash_steps": 13,
+  "whitespace_scope": "source/docs/config; raw evidence files retain original whitespace",
+  "errors": []
+}

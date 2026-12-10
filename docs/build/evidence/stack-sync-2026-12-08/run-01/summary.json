@@ -1,0 +1,81 @@
+{
+  "date_kst": "2026-12-08",
+  "team_main": "aed917f238579a0e1ecebe4da1639ae9bdecd710",
+  "upstream_main": "033fefaeda71e5f3c8b71088f8e9742ee2502367",
+  "firmware_audited_not_merged": "f89ed8ecb90aa12a0b83f921df7fd62961e345a0",
+  "integration_base": "8dfd67b2eeb2ff56d487a68a5b8e4aca10b984f6",
+  "environment": "existing ros2_humble / Ubuntu22.04 / Humble; separate /tmp/mrider-sync-20261208; domain173 localhost",
+  "build": {
+    "result": "PASS",
+    "packages": 9,
+    "sllidar_pin": "34300099fadfc772965962dec837bf436706188f",
+    "hardware_werror": true,
+    "vendor_sdk_pedantic_warnings": true
+  },
+  "hardware_tests": {
+    "passed": 63,
+    "failures": 0,
+    "skipped": 0,
+    "core": 28,
+    "plugin": 32,
+    "controller": 1,
+    "synthetic_joy_profiles": 2
+  },
+  "bringup_tests": {
+    "passed": 44,
+    "failures": 0,
+    "skipped_unmeasured_vehicle": 3,
+    "expected_failure_real_launch_exit_code": 1
+  },
+  "clone_helper_tests": {
+    "passed": 7,
+    "command": "python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q"
+  },
+  "source_hashes_checked": 171,
+  "source_mismatches": [],
+  "controller_command_hz": 100.00418631415836,
+  "initial_failure": "test used Subscription.get_publisher_count unavailable in Humble; replaced with Node.count_publishers; original source/log/XML retained under initial-teleop-failure",
+  "sensor_refusal": {
+    "command": [
+      "ros2",
+      "launch",
+      "mitt_bringup",
+      "sensors.launch.py",
+      "lidar_port:=/tmp/mrider-intentionally-absent-lidar",
+      "camera:=false",
+      "rviz:=false"
+    ],
+    "exit_code": 0,
+    "refusal_message": true,
+    "missing_device_named": true,
+    "no_driver_started": true
+  },
+  "not_run": [
+    "remote CI for these local changes",
+    "Docker image rebuild",
+    "fresh native laptop apt/agent install",
+    "real F710/USB input and sensors",
+    "actual E firmware/Teensy/vehicle tests",
+    "Gazebo twin rerun",
+    "LiDAR bonnet TF calibration"
+  ],
+  "documentation": {
+    "repository_checks": 25,
+    "result": "PASS",
+    "anchors": 5633,
+    "pages": 80,
+    "team_bash_blocks": 62,
+    "local_file_links": 2111,
+    "workflow_bash_steps": 13,
+    "upstream_markdown_preserved": 84,
+    "readme_original_body_preserved": true
+  },
+  "runtime_versions": {
+    "controller_manager": "2.54.2",
+    "ackermann_steering_controller": "2.54.0",
+    "joy": "3.3.0",
+    "teleop_twist_joy": "2.4.8",
+    "twist_mux": "4.3.0"
+  },
+  "ci_scope": "official 8 packages + pinned sllidar_ros2 + pinned gz_ros2_control; legacy mrider_* excluded"
+}

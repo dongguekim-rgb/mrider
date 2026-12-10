@@ -1,0 +1,236 @@
+Starting >>> mitt_hardware
+UpdateCTestConfiguration  from :/tmp/mitt-hardware-20261130/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mitt-hardware-20261130/build/mitt_hardware/CTestConfiguration.ini
+   Site: platinum
+   Build name: (empty)
+ Add coverage exclude regular expressions.
+Create new tag: 20261130-0654 - Experimental
+UpdateCTestConfiguration  from :/tmp/mitt-hardware-20261130/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mitt-hardware-20261130/build/mitt_hardware/CTestConfiguration.ini
+Test project /tmp/mitt-hardware-20261130/build/mitt_hardware
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: test_dbw_core
+
+1: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mitt-hardware-20261130/build/mitt_hardware/ament_cmake_gtest/test_dbw_core.txt" "--command" "/tmp/mitt-hardware-20261130/build/mitt_hardware/test_dbw_core" "--gtest_output=xml:/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml"
+1: Test timeout computed to be: 60
+1: -- run_test.py: invoking following command in '/tmp/mitt-hardware-20261130/build/mitt_hardware':
+1:  - /tmp/mitt-hardware-20261130/build/mitt_hardware/test_dbw_core --gtest_output=xml:/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml
+1: Running main() from /opt/ros/humble/src/gtest_vendor/src/gtest_main.cc
+1: [==========] Running 28 tests from 3 test suites.
+1: [----------] Global test environment set-up.
+1: [----------] 4 tests from DbwConfiguration
+1: [ RUN      ] DbwConfiguration.RequiresMeasuredGeometryAndCalibration
+1: [       OK ] DbwConfiguration.RequiresMeasuredGeometryAndCalibration (1 ms)
+1: [ RUN      ] DbwConfiguration.BoundsTimingAndPlausibilityParameters
+1: [       OK ] DbwConfiguration.BoundsTimingAndPlausibilityParameters (0 ms)
+1: [ RUN      ] DbwConfiguration.RejectsImpossibleGeometryAndUnknownSteeringReference
+1: [       OK ] DbwConfiguration.RejectsImpossibleGeometryAndUnknownSteeringReference (0 ms)
+1: [ RUN      ] DbwConfiguration.ChecksFirmwareLimitInConfiguredWheelBasis
+1: [       OK ] DbwConfiguration.ChecksFirmwareLimitInConfiguredWheelBasis (0 ms)
+1: [----------] 4 tests from DbwConfiguration (1 ms total)
+1: 
+1: [----------] 10 tests from DbwConversion
+1: [ RUN      ] DbwConversion.StraightConvertsRadiansPerSecondToMetersPerSecond
+1: [       OK ] DbwConversion.StraightConvertsRadiansPerSecondToMetersPerSecond (0 ms)
+1: [ RUN      ] DbwConversion.LeftTurnUsesAckermannGeometryNotArithmeticAngleAverage
+1: [       OK ] DbwConversion.LeftTurnUsesAckermannGeometryNotArithmeticAngleAverage (0 ms)
+1: [ RUN      ] DbwConversion.RightTurnPreservesNegativeSteeringAndOuterWheelOrdering
+1: [       OK ] DbwConversion.RightTurnPreservesNegativeSteeringAndOuterWheelOrdering (0 ms)
+1: [ RUN      ] DbwConversion.OutputsTheExplicitLeftOrRightFirmwareBasis
+1: [       OK ] DbwConversion.OutputsTheExplicitLeftOrRightFirmwareBasis (0 ms)
+1: [ RUN      ] DbwConversion.RejectsInconsistentLeftAndRightAngles
+1: [       OK ] DbwConversion.RejectsInconsistentLeftAndRightAngles (0 ms)
+1: [ RUN      ] DbwConversion.RejectsNaNInfinityAndNinetyDegreeSteering
+1: [       OK ] DbwConversion.RejectsNaNInfinityAndNinetyDegreeSteering (0 ms)
+1: [ RUN      ] DbwConversion.RejectsOverLimitInsteadOfClamping
+1: [       OK ] DbwConversion.RejectsOverLimitInsteadOfClamping (0 ms)
+1: [ RUN      ] DbwConversion.StopsInvalidRearPairEvenWhenAverageIsZero
+1: [       OK ] DbwConversion.StopsInvalidRearPairEvenWhenAverageIsZero (0 ms)
+1: [ RUN      ] DbwConversion.RejectsWrongRearSpeedDifferentialForTurn
+1: [       OK ] DbwConversion.RejectsWrongRearSpeedDifferentialForTurn (0 ms)
+1: [ RUN      ] DbwConversion.ReverseRequiresExplicitOptIn
+1: [       OK ] DbwConversion.ReverseRequiresExplicitOptIn (0 ms)
+1: [----------] 10 tests from DbwConversion (0 ms total)
+1: 
+1: [----------] 14 tests from DbwFeedback
+1: [ RUN      ] DbwFeedback.FirstValidMessageAnchorsRelativeWheelPosition
+1: [       OK ] DbwFeedback.FirstValidMessageAnchorsRelativeWheelPosition (0 ms)
+1: [ RUN      ] DbwFeedback.MeasuredCenterAngleExpandsToDifferentSteeringJoints
+1: [       OK ] DbwFeedback.MeasuredCenterAngleExpandsToDifferentSteeringJoints (0 ms)
+1: [ RUN      ] DbwFeedback.LeftSensorAngleRecoversCenterGeometry
+1: [       OK ] DbwFeedback.LeftSensorAngleRecoversCenterGeometry (0 ms)
+1: [ RUN      ] DbwFeedback.RightSensorAngleRecoversCenterGeometry
+1: [       OK ] DbwFeedback.RightSensorAngleRecoversCenterGeometry (0 ms)
+1: [ RUN      ] DbwFeedback.RearPositionUsesTicksAndPassiveFrontUsesMeasuredSpeed
+1: [       OK ] DbwFeedback.RearPositionUsesTicksAndPassiveFrontUsesMeasuredSpeed (0 ms)
+1: [ RUN      ] DbwFeedback.PassiveFrontPositionUsesTrapezoidalMeasuredSpeed
+1: [       OK ] DbwFeedback.PassiveFrontPositionUsesTrapezoidalMeasuredSpeed (0 ms)
+1: [ RUN      ] DbwFeedback.MeasuresReverseMotionEvenWhenReverseCommandIsDisabled
+1: [       OK ] DbwFeedback.MeasuresReverseMotionEvenWhenReverseCommandIsDisabled (0 ms)
+1: [ RUN      ] DbwFeedback.HandlesForwardInt32WrapWithoutSignedOverflow
+1: [       OK ] DbwFeedback.HandlesForwardInt32WrapWithoutSignedOverflow (0 ms)
+1: [ RUN      ] DbwFeedback.HandlesReverseInt32WrapWithoutSignedOverflow
+1: [       OK ] DbwFeedback.HandlesReverseInt32WrapWithoutSignedOverflow (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsEncoderResetAndKeepsLastValidBaseline
+1: [       OK ] DbwFeedback.RejectsEncoderResetAndKeepsLastValidBaseline (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsStaleZeroNegativeOrNonfiniteInterval
+1: [       OK ] DbwFeedback.RejectsStaleZeroNegativeOrNonfiniteInterval (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsNonfiniteOrPhysicallyImplausibleMeasurements
+1: [       OK ] DbwFeedback.RejectsNonfiniteOrPhysicallyImplausibleMeasurements (0 ms)
+1: [ RUN      ] DbwFeedback.ResetEstablishesNewMeasuredPositionOrigin
+1: [       OK ] DbwFeedback.ResetEstablishesNewMeasuredPositionOrigin (0 ms)
+1: [ RUN      ] DbwFeedback.RejectsVelocityConversionOverflowFromBadRadius
+1: [       OK ] DbwFeedback.RejectsVelocityConversionOverflowFromBadRadius (0 ms)
+1: [----------] 14 tests from DbwFeedback (0 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 28 tests from 3 test suites ran. (1 ms total)
+1: [  PASSED  ] 28 tests.
+1: -- run_test.py: return code 0
+1: -- run_test.py: inject classname prefix into gtest result file '/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml'
+1: -- run_test.py: verify result file '/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_dbw_core.gtest.xml'
+1/3 Test #1: test_dbw_core ....................   Passed    0.15 sec
+test 2
+    Start 2: test_mitt_system
+
+2: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mitt-hardware-20261130/build/mitt_hardware/ament_cmake_gtest/test_mitt_system.txt" "--command" "/tmp/mitt-hardware-20261130/build/mitt_hardware/test_mitt_system" "--gtest_output=xml:/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml"
+2: Environment variables: 
+2:  ROS_DOMAIN_ID=173
+2:  ROS_LOCALHOST_ONLY=1
+2: Test timeout computed to be: 90
+2: -- run_test.py: invoking following command in '/tmp/mitt-hardware-20261130/build/mitt_hardware':
+2:  - /tmp/mitt-hardware-20261130/build/mitt_hardware/test_mitt_system --gtest_output=xml:/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml
+2: Running main() from /opt/ros/humble/src/gtest_vendor/src/gtest_main.cc
+2: [==========] Running 27 tests from 3 test suites.
+2: [----------] Global test environment set-up.
+2: [----------] 16 tests from MittSystemTest
+2: [ RUN      ] MittSystemTest.PluginlibExportsTheOfficialJointContract
+2: [       OK ] MittSystemTest.PluginlibExportsTheOfficialJointContract (24 ms)
+2: [ RUN      ] MittSystemTest.RefusesUnverifiedOrMissingCalibration
+2: [ERROR] [1796021683.295696113] [mitt_hardware]: real calibration is unverified: confirm steering_reference and meters_per_tick
+2: [ERROR] [1796021683.296014317] [mitt_hardware]: missing hardware parameter: meters_per_tick
+2: [ERROR] [1796021683.296183458] [mitt_hardware]: steering_reference must be verified: center/left/right
+2: [       OK ] MittSystemTest.RefusesUnverifiedOrMissingCalibration (11 ms)
+2: [ RUN      ] MittSystemTest.ActivationRequiresLiveFeedbackAndOnlySendsNeutralWhileWaiting
+2: [ERROR] [1796021683.561458423] [mitt_hardware_transport]: activation refused: no DbwStatus received
+2: [       OK ] MittSystemTest.ActivationRequiresLiveFeedbackAndOnlySendsNeutralWhileWaiting (274 ms)
+2: [ RUN      ] MittSystemTest.ConvertsControllerCommandsAndUsesMeasuredFeedback
+2: [       OK ] MittSystemTest.ConvertsControllerCommandsAndUsesMeasuredFeedback (35 ms)
+2: [ RUN      ] MittSystemTest.NeutralStartupHandshakeCanClearFirmwareStaleFault
+2: [       OK ] MittSystemTest.NeutralStartupHandshakeCanClearFirmwareStaleFault (24 ms)
+2: [ RUN      ] MittSystemTest.PartialCommandClaimsAreRefused
+2: [       OK ] MittSystemTest.PartialCommandClaimsAreRefused (30 ms)
+2: [ RUN      ] MittSystemTest.RepeatedCommandNameCannotMasqueradeAsFourJointClaims
+2: [       OK ] MittSystemTest.RepeatedCommandNameCannotMasqueradeAsFourJointClaims (28 ms)
+2: [ RUN      ] MittSystemTest.ManualAuthorityCannotMoveAndStoppingControllerRevokesCommands
+2: [       OK ] MittSystemTest.ManualAuthorityCannotMoveAndStoppingControllerRevokesCommands (67 ms)
+2: [ RUN      ] MittSystemTest.DeactivationSendsNeutralAndCannotReuseOldCommand
+2: [       OK ] MittSystemTest.DeactivationSendsNeutralAndCannotReuseOldCommand (43 ms)
+2: [ RUN      ] MittSystemTest.InactiveStateDoesNotAdvertiseAnOldMeasuredVelocity
+2: [       OK ] MittSystemTest.InactiveStateDoesNotAdvertiseAnOldMeasuredVelocity (37 ms)
+2: [ RUN      ] MittSystemTest.ImmediateConfigureCleanupHasBoundedLifetime
+2: [       OK ] MittSystemTest.ImmediateConfigureCleanupHasBoundedLifetime (66 ms)
+2: [ RUN      ] MittSystemTest.ReceptionTimeoutLatchesEvenWhenControllerTimeDoesNotAdvance
+2: [ERROR] [1796021684.189600877] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus timeout (receive age or measurement stamp)
+2: [       OK ] MittSystemTest.ReceptionTimeoutLatchesEvenWhenControllerTimeDoesNotAdvance (331 ms)
+2: [ RUN      ] MittSystemTest.FaultAndAuthorityLossDoNotAutomaticallyResume
+2: [ERROR] [1796021684.266714725] [mitt_hardware_transport]: DBW stopped; reconfigure required: autonomous authority lost
+2: [       OK ] MittSystemTest.FaultAndAuthorityLossDoNotAutomaticallyResume (78 ms)
+2: [ RUN      ] MittSystemTest.FirmwareFaultThenCleanBetweenReadsStillLatches
+2: [ERROR] [1796021684.431424742] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=8
+2: [       OK ] MittSystemTest.FirmwareFaultThenCleanBetweenReadsStillLatches (131 ms)
+2: [ RUN      ] MittSystemTest.AutonomousManualAutonomousBetweenReadsStillLatches
+2: [ERROR] [1796021684.566884035] [mitt_hardware_transport]: DBW stopped; reconfigure required: autonomous authority lost
+2: [       OK ] MittSystemTest.AutonomousManualAutonomousBetweenReadsStillLatches (135 ms)
+2: [ RUN      ] MittSystemTest.NonFiniteControllerCommandStopsInsteadOfPublishingNan
+2: [ERROR] [1796021684.602431103] [mitt_hardware_transport]: DBW stopped; reconfigure required: steering angle must be finite and within (-pi/2, pi/2)
+2: [       OK ] MittSystemTest.NonFiniteControllerCommandStopsInsteadOfPublishingNan (34 ms)
+2: [----------] 16 tests from MittSystemTest (1349 ms total)
+2: 
+2: [----------] 8 tests from ContractFailures/InvalidStatusTest
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/OldStamp
+2: [ERROR] [1796021684.642416860] [mitt_hardware_transport]: DBW stopped; reconfigure required: replayed/non-increasing status stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/OldStamp (42 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FutureStamp
+2: [ERROR] [1796021684.684932215] [mitt_hardware_transport]: DBW stopped; reconfigure required: stale/future DbwStatus stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FutureStamp (40 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/ReplayStamp
+2: [ERROR] [1796021684.725348528] [mitt_hardware_transport]: DBW stopped; reconfigure required: replayed/non-increasing status stamp
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/ReplayStamp (41 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/AngleNan
+2: [ERROR] [1796021684.765987724] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/AngleNan (41 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SpeedNan
+2: [ERROR] [1796021684.808126599] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SpeedNan (36 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SetpointNan
+2: [ERROR] [1796021684.841812278] [mitt_hardware_transport]: DBW stopped; reconfigure required: nonfinite status measurement
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/SetpointNan (40 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FirmwareFault
+2: [ERROR] [1796021684.882711397] [mitt_hardware_transport]: DBW stopped; reconfigure required: DbwStatus faults=1
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/FirmwareFault (41 ms)
+2: [ RUN      ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/UnknownMode
+2: [ERROR] [1796021684.924512109] [mitt_hardware_transport]: DBW stopped; reconfigure required: invalid DBW authority mode
+2: [       OK ] ContractFailures/InvalidStatusTest.RejectsInvalidFeedbackAndSendsNeutral/UnknownMode (42 ms)
+2: [----------] 8 tests from ContractFailures/InvalidStatusTest (323 ms total)
+2: 
+2: [----------] 3 tests from NewSnapshot/WriteFeedbackTest
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteAngle
+2: [ERROR] [1796021685.005750728] [mitt_hardware_transport]: DBW stopped; reconfigure required: measured steering exceeds calibrated plausibility limit
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteAngle (76 ms)
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteSpeed
+2: [ERROR] [1796021685.084175657] [mitt_hardware_transport]: DBW stopped; reconfigure required: measured wheel speed is nonfinite or implausible
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/FiniteSpeed (79 ms)
+2: [ RUN      ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/EncoderDiscontinuity
+2: [ERROR] [1796021685.162822740] [mitt_hardware_transport]: DBW stopped; reconfigure required: encoder discontinuity exceeds plausible speed; reset or wrong calibration
+2: [       OK ] NewSnapshot/WriteFeedbackTest.ValidatesNewFiniteMeasurementBeforeMovementWithoutRead/EncoderDiscontinuity (76 ms)
+2: [----------] 3 tests from NewSnapshot/WriteFeedbackTest (231 ms total)
+2: 
+2: [----------] Global test environment tear-down
+2: [==========] 27 tests from 3 test suites ran. (1905 ms total)
+2: [  PASSED  ] 27 tests.
+2: -- run_test.py: return code 0
+2: -- run_test.py: inject classname prefix into gtest result file '/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml'
+2: -- run_test.py: verify result file '/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_mitt_system.gtest.xml'
+2/3 Test #2: test_mitt_system .................   Passed    2.14 sec
+test 3
+    Start 3: test_controller_round_trip
+
+3: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mitt-hardware-20261130/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/tmp/mitt-hardware-20261130/src/mitt_hardware/test/test_controller_round_trip.py" "-o" "cache_dir=/tmp/mitt-hardware-20261130/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache" "--junit-xml=/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml" "--junit-prefix=mitt_hardware"
+3: Environment variables: 
+3:  ROS_DOMAIN_ID=173
+3:  ROS_LOCALHOST_ONLY=1
+3: Test timeout computed to be: 75
+3: -- run_test.py: invoking following command in '/tmp/mitt-hardware-20261130/build/mitt_hardware':
+3:  - /usr/bin/python3 -u -m pytest /tmp/mitt-hardware-20261130/src/mitt_hardware/test/test_controller_round_trip.py -o cache_dir=/tmp/mitt-hardware-20261130/build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache --junit-xml=/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml --junit-prefix=mitt_hardware
+3: ============================= test session starts ==============================
+3: platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+3: cachedir: build/mitt_hardware/ament_cmake_pytest/test_controller_round_trip/.cache
+3: rootdir: /tmp/mitt-hardware-20261130
+3: plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+3: collected 1 item
+3: 
+3: ../../src/mitt_hardware/test/test_controller_round_trip.py .             [100%]
+3: 
+3: - generated xml file: /tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml -
+3: ============================== 1 passed in 5.01s ===============================
+3: -- run_test.py: return code 0
+3: -- run_test.py: verify result file '/tmp/mitt-hardware-20261130/build/mitt_hardware/test_results/mitt_hardware/test_controller_round_trip.xunit.xml'
+3/3 Test #3: test_controller_round_trip .......   Passed    5.82 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Label Time Summary:
+gtest     =   2.29 sec*proc (2 tests)
+pytest    =   5.82 sec*proc (1 test)
+
+Total Test time (real) =   8.12 sec
+Finished <<< mitt_hardware [8.24s]
+
+Summary: 1 package finished [8.69s]

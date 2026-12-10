@@ -1,0 +1,53 @@
+Starting >>> mitt_hardware
+UpdateCTestConfiguration  from :/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+   Site: platinum
+   Build name: (empty)
+ Add coverage exclude regular expressions.
+Create new tag: 20261208-0841 - Experimental
+UpdateCTestConfiguration  from :/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Parse Config file:/tmp/mrider-sync-20261208/build/mitt_hardware/CTestConfiguration.ini
+Test project /tmp/mrider-sync-20261208/build/mitt_hardware
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 4
+    Start 4: test_teleop_contract
+
+4: Test command: /usr/bin/python3 "-u" "/opt/ros/humble/share/ament_cmake_test/cmake/run_test.py" "/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml" "--package-name" "mitt_hardware" "--output-file" "/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py" "-o" "cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache" "--junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml" "--junit-prefix=mitt_hardware"
+4: Environment variables: 
+4:  ROS_DOMAIN_ID=173
+4:  ROS_LOCALHOST_ONLY=1
+4: Test timeout computed to be: 60
+4: -- run_test.py: invoking following command in '/tmp/mrider-sync-20261208/build/mitt_hardware':
+4:  - /usr/bin/python3 -u -m pytest /tmp/mrider-sync-20261208/src/mitt_hardware/test/test_teleop_contract.py -o cache_dir=/tmp/mrider-sync-20261208/build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache --junit-xml=/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml --junit-prefix=mitt_hardware
+4: ============================= test session starts ==============================
+4: platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
+4: cachedir: build/mitt_hardware/ament_cmake_pytest/test_teleop_contract/.cache
+4: rootdir: /tmp/mrider-sync-20261208
+4: plugins: ament-copyright-0.12.15, ament-lint-0.12.15, ament-pep257-0.12.15, launch-testing-1.0.14, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-ros-0.19.14, colcon-core-0.21.1
+4: collected 2 items
+4: 
+4: ../../src/mitt_hardware/test/test_teleop_contract.py ..                  [100%]
+4: 
+4: - generated xml file: /tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml -
+4: ============================== 2 passed in 2.87s ===============================
+4: -- run_test.py: return code 0
+4: -- run_test.py: verify result file '/tmp/mrider-sync-20261208/build/mitt_hardware/test_results/mitt_hardware/test_teleop_contract.xunit.xml'
+1/1 Test #4: test_teleop_contract .............   Passed    3.48 sec
+
+The following tests passed:
+	test_teleop_contract
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+pytest    =   3.48 sec*proc (1 test)
+
+Total Test time (real) =   3.48 sec
+Finished <<< mitt_hardware [3.58s]
+
+Summary: 1 package finished [3.90s]

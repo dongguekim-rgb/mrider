@@ -1,0 +1,9 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-08-08-41-32-342184-platinum-106524
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [twist_mux-1]: process started with pid [106538]
+[twist_mux-1] [INFO] [1796719292.411578166] [twist_mux]: Topic handler 'topics.joystick' subscribed to topic 'cmd_vel_joy': timeout = 0.500000s , priority = 100.
+[twist_mux-1] [INFO] [1796719292.413084012] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel': timeout = 0.500000s , priority = 10.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [twist_mux-1]: sending signal 'SIGINT' to process[twist_mux-1]
+[twist_mux-1] [INFO] [1796719292.900531640] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ERROR] [twist_mux-1]: process has died [pid 106538, exit code -2, cmd '/opt/ros/humble/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux --params-file /tmp/mrider-sync-20261208/install/mitt_control/share/mitt_control/config/twist_mux.yaml --params-file /tmp/launch_params_hk59nonc -r /cmd_vel_out:=/ackermann_steering_controller/reference_unstamped'].

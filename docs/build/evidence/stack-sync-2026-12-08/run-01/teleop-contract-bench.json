@@ -1,0 +1,50 @@
+{
+  "result": "PASS",
+  "scope": "synthetic Joy and official teleop/mux, no real F710 or vehicle",
+  "ros_domain_id": 173,
+  "localhost_only": true,
+  "profile": "bench",
+  "checks": [
+    {
+      "name": "restricted_LB_left",
+      "result": "PASS",
+      "linear_mps": 0.2,
+      "yaw_rate_rad_s": 0.025
+    },
+    {
+      "name": "restricted_LB_right",
+      "result": "PASS",
+      "linear_mps": 0.2,
+      "yaw_rate_rad_s": -0.025
+    },
+    {
+      "name": "RB_only_does_not_enable",
+      "result": "PASS",
+      "linear_mps": 0.0,
+      "yaw_rate_rad_s": 0.0
+    }
+  ],
+  "launch_overrides": [
+    "enable_turbo_button:=-1",
+    "scale_linear:=0.5",
+    "scale_linear_turbo:=0.5",
+    "scale_angular:=0.1"
+  ],
+  "official_parameters": {
+    "require_enable_button": true,
+    "enable_button": 4,
+    "enable_turbo_button": -1,
+    "axis_linear.x": 1,
+    "axis_angular.yaw": 3,
+    "scale_linear.x": 0.5,
+    "scale_linear_turbo.x": 0.5,
+    "scale_angular.yaw": 0.1,
+    "scale_angular_turbo.yaw": 1.0,
+    "use_sim_time": false
+  },
+  "limitations": [
+    "Software launch profile check only, not actual F710 or real vehicle validation.",
+    "Reduced scales do not guarantee feasible Ackermann curvature for every stick pair.",
+    "Physical calibration, RC authority, E-stop and stopping behavior remain bench tests."
+  ]
+}

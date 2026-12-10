@@ -5,10 +5,17 @@
 [mitt_hardware](../ros2_ws/src/mitt_hardware/README.md)를 연결하는 절차다.
 기존 `mrider_navigation_sim`의 모의 command·arm/start 서비스는 이 실차 절차에 사용하지 않는다.
 
-12/08 격리 Humble 환경에서 9개 패키지 빌드, hardware·합성 F710 63개, bringup 44개, clone helper 7개가 통과했다. bringup에는 skip 3·기존 xfail 1이 따로 있다. 이는 새 노트북·실차 시험 결과가 아니며, 현재 인계받은 실제 Teensy·센서·모터·E-stop·실차 주행 증거는
-아직 **NOT RUN**이다. 실제 설정은 `calibration_verified: false`이며 조향 기준과 `meters_per_tick`이 미확정이다.
-이 표시는 현재 인계받아 확인한 실기 증거가 없다는 뜻이다. 현장에서 따로 수행한 회차는 bag·flash 버전·측정표를 받아 갱신한다.
-E팀 `electrical/firmware`에는 `firmware/mitt_dbw` 소스가 있으나 현재 W/S 브랜치에는 미통합이다.
+12/08 격리 Humble 환경에서 9개 패키지 빌드, hardware·합성 F710 63개, bringup 44개, clone helper 7개가 통과했다. bringup에는 skip 3·기존 xfail 1이 따로 있다. 이는 새 노트북·실차 시험 결과가 아니다.
+12/10에는 팀 main `fe5c6ee`의 firmware·`mitt_bench`·DDS 환경 변경을 통합했다.
+사용자는 `/mitt/dbw/status`에서 조향값을 확인했다고 보고했지만 **현재 flash된 빌드는 미확인**이다.
+실제 정지·권한·주행 검증의 bag·측정표는 아직 인계되지 않았다. 조향 기준과 `meters_per_tick`도 미확정이다.
+
+**현재 차량 1의 기본 firmware 빌드는 벤치 전용이다.** `platformio.ini`의 `vehicle1`에는 RC·E-stop 감지 우회,
+명령 방향으로 encoder 부호 추정, 부팅 자동 영점·임시 조향 scale·약한 자석 허용 설정이 있다.
+중립 command도 AUTO 전환을 유발할 수 있으므로 실제 flash 확인 전에는 **agent·센서·상태 조회·기록까지만** 진행한다.
+`real.launch.py`, teleop, Nav2, 직접 DBW publisher를 시작하지 않는다. 설정은
+`firmware_drive_verified: false`, `firmware_build_sha256: unconfirmed`, `calibration_verified: false`를 유지한다.
+`DbwStatus`에는 build ID가 없으므로 정상 mode/fault 출력만으로 주행용 firmware임을 확인할 수 없다.
 정확한 버전과 임시 DBW 우회 노드의 구분은 [Teensy 연결 계약](teensy-ros2-integration.md)에 있다.
 설치만 마쳤다고 구동 단계로 넘어가지 않는다. vehicle 1의 축거·윤거·바퀴 반경·최소 회전반경은
 [실측 기록](build/vehicle1-measurements-2026-11-23.md)에 반영되어 있다.
@@ -75,7 +82,7 @@ ground 시험인 Stage 5는 12단계에서 별도로 수행한다.
 
 | 담당 | 인계·확인할 내용 |
 |---|---|
-| E → W | 실제 flash된 firmware의 소스 commit·해시·보드, domain 11·115200 baud·공통 메시지 계약 |
+| E → W | 실제 flash된 firmware의 소스 commit·환경 이름·추가 build flag·바이너리 SHA-256·flash 기록, domain 11·115200 baud·공통 메시지 계약 |
 | E+C → W | 조향 중앙·좌우 기준과 단위·부호, 기계 한계, 거리/tick 원자료와 `meters_per_tick` |
 | E+C → 독립 정지 담당자 | 구동 차단·logic 전원 구성, E-stop·RC takeover·watchdog·USB 단절·reset/hang 시험 근거 |
 | W·S → 기록 담당자 | 설치·빌드·시험 결과, 실제 적용 설정, 공식 twin과 실차 구성 대조, 회차별 로그 |
@@ -84,7 +91,7 @@ ground 시험인 Stage 5는 12단계에서 별도로 수행한다.
 이는 Merge 3의 연결 검증이며, 선행 조건을 통과한 뒤의 수동 지상 주행·지도 작성·Nav2는 Merge 4 범위다.
 실행 명령과 합격 조건은 아래 단계별 절차를 따르고, 미완료 항목은 원인·현재 측정값·다음 담당·확인 시점을 기록한다.
 
-**현재 중단 조건:** 조향 기준·거리/tick 미확정이면 11단계 hardware 활성화 전까지, 본네트 LiDAR TF 미반영이면
+**현재 중단 조건:** flash 빌드 미확인·벤치 우회 설정 또는 조향 기준·거리/tick 미확정이면 11단계 hardware 실행 전까지, 본네트 LiDAR TF 미반영이면
 13단계 SLAM 전까지 진행한다. F710의 저속 고곡률·후진 처리와 운용 범위가 미합의라면 자유로운 스틱 주행을 하지 않는다.
 Nav2 0.6 m/s·후진과 plugin 0.5 m/s·전진 제한이 일치하지 않으면 14단계 goal을 보내지 않는다.
 실측·공통 설정 수정이 필요한 항목은 명령을 복사하는 것만으로 해결되지 않는다. 담당자와 근거를 확보한 뒤 이어간다.
@@ -140,7 +147,7 @@ OS 업데이트가 재부팅을 요구하면 먼저 재부팅한다. 특히 새 
 ## 3. 현재 소스를 새 노트북으로 전달
 
 새 노트북은 **팀 저장소의 `sw/software-autonomy` 브랜치를 clone**한다. 이 브랜치에는 `mitt_hardware`와 이 통합 설명서가 함께 있다.
-Git 접근이 안 되는 현장은 아래 12/08 전달본 경로를 대안으로 사용한다. **clone과 전달본 복원 중 하나만 선택**하며,
+Git 접근이 안 되는 현장이나 원격 branch가 아래 최소 버전보다 오래되었을 때는 아래 최신 Git bundle을 사용한다. **clone과 전달본 복원 중 하나만 선택**하며,
 같은 디렉터리에 두 경로를 연달아 실행하지 않는다. 다른 PC의 build/install cache는 가져오지 않는다.
 
 ### 새 노트북 — Git으로 받기
@@ -155,7 +162,7 @@ git -C ~/mrider-team remote add upstream https://github.com/jrkwon/mrider.git
 git -C ~/mrider-team branch --show-current
 git -C ~/mrider-team rev-parse HEAD
 git -C ~/mrider-team merge-base --is-ancestor \
-  3ea45e94e223cfeb778a6e13f834638134f760ef HEAD
+  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
 test -f ~/mrider-team/ros2_ws/src/mitt_hardware/src/mitt_system.cpp
 ```
 
@@ -163,35 +170,38 @@ test -f ~/mrider-team/ros2_ws/src/mitt_hardware/src/mitt_system.cpp
 `merge-base`와 `test`는 정상일 때 출력이 없다. 실패하면 다른 branch나 오래된 소스를 받은 것이므로 계속 진행하지 않는다.
 이후 아래 오프라인·기존 checkout 절은 건너뛰고 **이 단계 말미의 공통 Git identity·소스 기록 명령**을 실행한 뒤 4단계로 간다.
 
-### Git 접근이 없을 때 — 12/08 전달본으로 복원
+### Git 접근이 없거나 원격 버전이 오래되었을 때 — 최신 소스 bundle
 
-**팀 main의 12/07 센서 변경과 교수님 main의 F710 변경을 합친 12/08 전달본**을 사용한다.
-`mitt_hardware`를 포함한 전체 소스의 정확한 버전은 전달본 `manifest.json`의 `base_commit`과 파일별 SHA256을 기준으로 한다.
-원격 branch 이름만 같다는 이유로 전달본과 같은 소스라고 가정하지 않는다.
+**12/08 전달본에는 이번 firmware 확인 조건·실차 DDS 설정·bench 수정이 없다. 최신 설치용으로 사용하지 않는다.**
+준비 PC의 `/home3/mjk/mrider-delivery/2026-12-10/`에서 아래 두 파일을 새 노트북의 `~/Downloads`로 복사한다.
+이 전달본은 커밋된 소스와 이 설명서를 포함한다. 다른 PC의 build/install이나 노트북 밖에 저장된 현장 보정·장치 환경 파일은 포함하지 않는다. 차량 geometry는 저장소의 실측값을 유지한다.
 
-- `mrider-real-laptop-2026-12-08-sync.tar.gz`
-- `mrider-real-laptop-2026-12-08-sync.tar.gz.sha256`
+- `mrider-native-2026-12-10.bundle`
+- `mrider-native-2026-12-10.bundle.sha256`
 
-현재 준비 PC의 `/home3/mjk/mrider-delivery/2026-12-08/`에 있는 두 파일을 새 노트북의 `~/Downloads`에 복사한다.
-**이 통합 설명서도 함께 가져간다.** 12/08 전달본 내부 문서는 당시 버전이며 12/10의 이 문서가 자동 포함된 것은 아니다. 코드는 전달본 manifest로 검증하고 현장 진행은 이 문서를 따른다. 전달본은 Git bundle, tracked 변경 patch,
-새 파일, SHA256 manifest와 복원 스크립트로 구성된다. 다른 PC의 build/install cache는 가져오지 않는다.
+`~/mrider-team`이 없는 새 노트북에서만 clone한다. 이미 있는 경우 다음 절의 병합 절차를 사용한다.
 
 ```bash
 sudo apt install -y git python3
 cd ~/Downloads
-sha256sum --check mrider-real-laptop-2026-12-08-sync.tar.gz.sha256
-# OK일 때만 아래 압축 해제와 복원 진행
+sha256sum --check mrider-native-2026-12-10.bundle.sha256
+# OK일 때만 다음 블록 진행
+```
 
-tar -xzf mrider-real-laptop-2026-12-08-sync.tar.gz
-bash mrider-real-laptop-2026-12-08-sync/restore.sh "$HOME/mrider-team"
+```bash
+git clone --branch sw/software-autonomy \
+  "$HOME/Downloads/mrider-native-2026-12-10.bundle" "$HOME/mrider-team"
+git -C ~/mrider-team remote set-url origin https://github.com/dongguekim-rgb/mrider.git
+git -C ~/mrider-team remote add upstream https://github.com/jrkwon/mrider.git
+git -C ~/mrider-team bundle verify "$HOME/Downloads/mrider-native-2026-12-10.bundle"
+git -C ~/mrider-team merge-base --is-ancestor \
+  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
 git -C ~/mrider-team branch --show-current
-git -C ~/mrider-team rev-parse HEAD
-git -C ~/mrider-team remote -v
 git -C ~/mrider-team status --short
 ```
 
-**통과:** 복원기가 `SOURCE VERIFIED`를 출력하고 branch는 `sw/software-autonomy`다.
-Git HEAD·manifest·archive SHA256을 함께 기록한다. 복원기는 기존 `~/mrider-team`을 덮어쓰지 않는다.
+**통과:** SHA256·bundle 검증·기반 커밋 검사 모두 성공, branch=`sw/software-autonomy`, 작업 트리 깨끗함.
+실패하면 계속 설치하지 않는다. 이 절 말미의 Git identity·소스 기록을 진행한 뒤 4단계부터 새로 빌드한다.
 
 ### 기존 checkout이 있는 노트북
 
@@ -203,34 +213,41 @@ git -C ~/mrider-team fetch origin sw/software-autonomy
 git -C ~/mrider-team log --oneline HEAD..origin/sw/software-autonomy
 git -C ~/mrider-team merge --ff-only origin/sw/software-autonomy
 git -C ~/mrider-team rev-parse HEAD
+git -C ~/mrider-team merge-base --is-ancestor \
+  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
 ```
 
 `--ff-only`가 거부하면 분기된 변경을 검토하며 reset/force로 덮어쓰지 않는다.
-12/08 코드가 이미 설치됐고 차이가 문서뿐이면 이 갱신만을 이유로 재빌드하지 않는다.
+최소 커밋 검사가 실패하면 원격 branch가 오래된 것이므로 다음 단계로 가지 말고 아래 최신 bundle 경로로 갱신한다.
+이번 갱신은 코드·환경 설정·패키지 추가를 포함하므로 **6·7단계 재빌드·시험이 필요하다.**
 코드·의존성·보정이 바뀌었다면 4·6·7단계의 필요한 설치·빌드·시험을 다시 수행한다.
 
-**오프라인 전달본으로 기존 소스를 갱신하는 경우에만** 아래 비교 절차를 사용한다.
-12/06 → 12/08 변경에는 센서 driver와 launch 코드가 포함되므로 **문서만 교체하는 갱신이 아니다.**
-Ubuntu/Humble과 agent가 정상 설치돼 있으면 2·5단계를 반복할 필요는 없지만, 센서 소스 설치·실차 workspace 재빌드·시험은 필요하다.
+오프라인 bundle로 갱신할 때도 기존 차량 보정·환경·기록을 먼저 보존한다. 깨끗한 작업 트리의
+`sw/software-autonomy`에서 아래처럼 **검증한 bundle을 fetch하고 비교한 뒤** fast-forward한다.
+분기되었으면 멈추고 로컬 변경을 검토한다. reset/force나 기존 폴더 덮어쓰기를 하지 않는다.
 
-1. `git status --short`, 보정 YAML, `~/.config/mrider/`의 환경·장치 설정과 기존 시험 기록을 먼저 별도로 보관한다.
-2. 새 전달본을 **별도 폴더**에 복원해 manifest를 검증하고 기존 소스와 비교한다.
+```bash
+cd ~/Downloads
+sha256sum --check mrider-native-2026-12-10.bundle.sha256
+# 검증 성공을 확인한 뒤 실행
+```
 
-   ```bash
-   cd ~/Downloads
-   bash mrider-real-laptop-2026-12-08-sync/restore.sh "$HOME/mrider-team-20261208-review"
-   diff -u ~/mrider-team/ros2_ws/src/mitt_hardware/config/vehicles.yaml \
-     ~/mrider-team-20261208-review/ros2_ws/src/mitt_hardware/config/vehicles.yaml
-   diff -u ~/mrider-team/ros2_ws/src/mitt_description/config/vehicles/vehicle1.yaml \
-     ~/mrider-team-20261208-review/ros2_ws/src/mitt_description/config/vehicles/vehicle1.yaml
-   ```
+```bash
+git -C ~/mrider-team fetch "$HOME/Downloads/mrider-native-2026-12-10.bundle" \
+  refs/heads/sw/software-autonomy
+git -C ~/mrider-team log --oneline HEAD..FETCH_HEAD
+git -C ~/mrider-team diff HEAD FETCH_HEAD -- ros2_ws/src/mitt_hardware/config/vehicles.yaml
+# 차이와 보정값을 검토한 뒤 실행
+```
 
-3. `diff`의 차이를 검토하고 증거가 있는 현장 보정·설정은 유지한다. 새 전달본의 `false/0.0/unconfirmed`로 덮어쓰거나,
-   반대로 미검증 값을 새 소스에 자동 복사하지 않는다. 팀리드와 검토한 뒤 기존 checkout에 변경을 병합하거나 새 checkout을 배치한다.
-4. 이 문서의 나머지 명령은 `~/mrider-team`을 배치 경로로 사용한다. 새 경로를 계속 사용할 경우 모든 `cd/source`와 공통 환경 파일을 함께 바꾼다.
-   **빌드한 workspace를 나중에 이동하지 않는다.** 기존 build/install을 새 소스에 복사하지 않고 4·6·7단계를 실행한다.
-5. 환경 파일의 driver 경로와 실장 장치 경로를 확인한다. `rplidar_ros`의 옛 단독 실행 명령은 새 `sensors.launch.py` 명령으로 바꾼다.
+```bash
+git -C ~/mrider-team merge --ff-only FETCH_HEAD
+git -C ~/mrider-team merge-base --is-ancestor \
+  ceedeefdc64c627fdbd87047a793384e72c3ac9d HEAD
+```
 
+새 `false/0.0/unconfirmed`를 오류 회피 목적으로 변경하지 않는다. 기존 승인값도 flash 이미지 확인 없이 자동 이관하지 않는다.
+설정 변경 후 다시 build/source하며 이전 PC의 cache는 복사하지 않는다. 빌드한 workspace를 나중에 이동하지 않는다.
 
 ### 공통 — Git identity와 소스 기록
 
@@ -247,7 +264,7 @@ git -C ~/mrider-team rev-parse HEAD > ~/mrider-deployment-records/source-head.tx
 git -C ~/mrider-team status --short > ~/mrider-deployment-records/source-status.txt
 ```
 
-clone은 Git HEAD와 변경 patch를, 전달본은 이에 더해 archive SHA256·manifest를 보관한다.
+clone은 Git HEAD와 변경 patch를, bundle 전달본은 이에 더해 bundle SHA256을 보관한다.
 실차 보정 변경을 다른 PC의 미확정 기본값으로 덮어쓰지 않는다.
 
 <a id="dependencies"></a>
@@ -341,24 +358,25 @@ export PYTHONNOUSERSITE=1
 cd ~/mrider-team/ros2_ws
 rosdep install --from-paths \
   src/mitt_msgs src/mitt_description src/mitt_control src/mitt_localization \
-  src/mitt_navigation src/mitt_hardware src/mitt_sim src/mitt_bringup src/sllidar_ros2 \
+  src/mitt_navigation src/mitt_hardware src/mitt_sim src/mitt_bringup src/sllidar_ros2 src/mitt_bench \
   --ignore-src --rosdistro humble -r -y --skip-keys 'ros_gz_sim ros_gz_bridge'
 colcon --log-base log-real build \
   --build-base build-real --install-base install-real --symlink-install \
   --packages-select mitt_msgs mitt_description mitt_control mitt_localization \
-  mitt_navigation mitt_hardware mitt_sim mitt_bringup sllidar_ros2 \
+  mitt_navigation mitt_hardware mitt_sim mitt_bringup sllidar_ros2 mitt_bench \
   --parallel-workers 2 --cmake-args -DBUILD_TESTING=ON
 source install-real/setup.bash
 ros2 pkg prefix mitt_hardware
 ros2 pkg prefix mitt_bringup
 ros2 pkg prefix sllidar_ros2
+ros2 pkg prefix mitt_bench
 ros2 pkg prefix micro_ros_agent
 cd ~/mrider-team
 python3 scripts/check_vehicle_dims.py
 dpkg-query -W > ~/mrider-deployment-records/apt-packages-final.tsv
 ```
 
-**통과:** 선택한 9개 패키지의 build 성공, hardware/bringup/sllidar prefix가 `install-real` 아래다.
+**통과:** 선택한 10개 패키지의 build 성공, hardware/bringup/sllidar/bench prefix가 `install-real` 아래다.
 `vehicle 1: 4 measured`와 Nav2 radius **2.21 m**를 확인한다.
 2.21 m는 2.10 m × 1.05를 cm 단위로 올림한 계획 반경이며 새 실측 결과가 아니다.
 `catkin_make` / `catkin build`는 ROS 1 용이므로 이 workspace에서 사용하지 않는다.
@@ -388,13 +406,20 @@ colcon --log-base log-real test --build-base build-real --install-base install-r
   --ctest-args -R 'test_vehicle_geometry|test_launch_refusal' \
   --event-handlers console_direct+
 colcon test-result --test-result-base build-real/mitt_bringup --verbose
+colcon --log-base log-real test --build-base build-real --install-base install-real \
+  --packages-select mitt_bench --executor sequential \
+  --event-handlers console_direct+ --pytest-args test/test_analysis.py
+colcon test-result --test-result-base build-real/mitt_bench --verbose
 cd ~/mrider-team
-python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q \
-  --junitxml="$MRIDER_HARDWARE_REPORT_DIR/clone-sllidar.xml"
+python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py tools/ros2/test_setup_env.py -q \
+  --junitxml="$MRIDER_HARDWARE_REPORT_DIR/host-helpers.xml"
 ```
 
 **과거 기준:** 11/30 시험은 28 core + 27 ROS plugin + 1 공식 controller 연결 = **56 passed, 0 failures**였다.
 12/08 격리 Humble 시험은 hardware 63 PASS, bringup 44 PASS·미측정 차량2/3/88 skip3·기존 real launch 종료 코드 xfail1, helper 7 PASS였다.
+12/10 현재 호스트에서 환경 13개·clone 보호 7개·bench 분석 22개, 총 **42개 PASS**를 확인했다.
+새 firmware 확인 조건을 포함한 Humble ROS/C++ 시험과 새 노트북의 10개 패키지 빌드·시험은 **NOT RUN**이다.
+[이번 범위와 원본 XML](build/evidence/firmware-sync-2026-12-10/run-01/summary.json)을 참고하고,
 새 노트북에서는 실제 출력·XML·보고서로 시험 수와 실패·skip 이유를 다시 기록한다.
 다른 의존 패키지의 test wrapper 수를 hardware 시험 수에 더하지 않는다.
 센서 driver build가 성공해도 실제 USB 입력 검증은 8단계에서 별도로 수행한다.
@@ -425,10 +450,14 @@ ros2 pkg prefix mitt_hardware
 ros2 pkg prefix micro_ros_agent
 ```
 
-**통과:** humble / 11 / 1 / rmw_fastrtps_cpp, 각각 올바른 workspace의 prefix.
+**통과:** humble / 11 / 0 / rmw_fastrtps_cpp, 각각 올바른 workspace의 prefix.
 `setup_env.sh`는 기본 `install`을 자동 source할 수 있으므로 **`install-real`을 마지막 overlay로** 읽는다.
 차량 없는 domain 173 시험을 마친 터미널도 이 파일을 source한 뒤 domain 11을 확인한다.
-원격 시각화 PC를 붙이기 위한 DDS 네트워크 개방은 이 노트북 단독 절차의 범위가 아니다.
+최신 `setup_env.sh`는 실차에서 `ROS_LOCALHOST_ONLY=0`을 설정한다. 팀의 micro-ROS agent 연동에서
+localhost 제한 때문에 MCU publisher를 발견하지 못한 문제를 반영한 값이다.
+`devices.bash` 등 이전 환경 파일이 이를 다시 `1`로 덮어쓰지 않는지 확인한다. 실차와 연결된 모든 터미널의 값을 맞춘다.
+환경 변경 전의 ROS CLI daemon이 남아 있으면 `ros2 daemon stop` 후 같은 환경에서 조회를 재실행한다.
+차량 없는 자동 시험은 7단계처럼 source를 마친 뒤 domain 173·localhost 1을 명시한다.
 
 **이후 새 터미널마다** 먼저 다음을 실행한다. 재로그인 후에도 동일하다.
 
@@ -437,7 +466,7 @@ source ~/.config/mrider/vehicle1.bash
 printenv ROS_DISTRO ROS_DOMAIN_ID ROS_LOCALHOST_ONLY RMW_IMPLEMENTATION
 ```
 
-`humble / 11 / 1 / rmw_fastrtps_cpp`를 확인한다. 실차 노드는 `use_sim_time:=false`이며 `/clock`을 기다리지 않는다.
+`humble / 11 / 0 / rmw_fastrtps_cpp`를 확인한다. 실차 노드는 `use_sim_time:=false`이며 `/clock`을 기다리지 않는다.
 Teensy firmware 자체도 domain 11로 빌드되어 있어야 한다. agent 환경 변수만 바꿔서는 다른 domain의 MCU가 이동하지 않는다.
 
 | 터미널 | 역할 | 함께 실행하면 안 되는 것 |
@@ -534,8 +563,8 @@ LiDAR만 볼 때는 `camera:=false`, 카메라만 볼 때는 `lidar:=false`, 화
 처음에는 일부 Topic이 없어도 publisher가 나타나면 기록을 시작한다. 기록 자체는 구동 명령을 발행하지 않는다.
 새 회차는 새 폴더를 사용한다. 변경된 보정·parameter는 적용 시각과 함께 다시 보존한다.
 
-각 회차에는 `git rev-parse HEAD`와 `git status --short` 결과, 사용한 전달본의 SHA256·manifest,
-실제 flash firmware 버전, 보정·controller·vehicle 설정 사본과 해시를 함께 보관한다.
+각 회차에는 `git rev-parse HEAD`와 `git status --short` 결과, 사용한 전달본의 SHA256,
+실제 flash firmware의 commit·환경·flags·바이너리 해시·flash 기록, 보정·controller·vehicle 설정 사본과 해시를 함께 보관한다.
 설정 파일뿐 아니라 `ros2 param dump /ackermann_steering_controller`로 실제 적용값도 남긴다.
 아래 회차 폴더에 식별 정보와 bag을 함께 보관한다. 시작 배터리 전압·조작자·독립 정지 담당자·장소·하중도 기록한다.
 
@@ -552,16 +581,15 @@ printf '%s\n' "$MRIDER_SESSION_DIR" > ~/.config/mrider/current-session.path
 git -C ~/mrider-team rev-parse HEAD > "$MRIDER_SESSION_DIR/source-head.txt"
 git -C ~/mrider-team status --short > "$MRIDER_SESSION_DIR/source-status.txt"
 git -C ~/mrider-team diff HEAD --binary > "$MRIDER_SESSION_DIR/source-changes.patch"
-# 전달본으로 설치했다면 해당 manifest·SHA256도 복사한다. Git clone은 위 HEAD·patch로 식별한다.
-if [ -f ~/Downloads/mrider-real-laptop-2026-12-08-sync/manifest.json ]; then
-  cp ~/Downloads/mrider-real-laptop-2026-12-08-sync/manifest.json "$MRIDER_SESSION_DIR/source-manifest.json"
-  cp ~/Downloads/mrider-real-laptop-2026-12-08-sync.tar.gz.sha256 "$MRIDER_SESSION_DIR/"
+# bundle로 설치했다면 전달본의 SHA256도 보존한다.
+if [ -f ~/Downloads/mrider-native-2026-12-10.bundle.sha256 ]; then
+  cp ~/Downloads/mrider-native-2026-12-10.bundle.sha256 "$MRIDER_SESSION_DIR/"
 fi
 cp ~/mrider-team/ros2_ws/src/mitt_hardware/config/vehicles.yaml "$MRIDER_SESSION_DIR/"
 cp ~/mrider-team/ros2_ws/src/mitt_description/config/vehicles/vehicle1.yaml "$MRIDER_SESSION_DIR/"
 cp ~/mrider-team/ros2_ws/src/mitt_control/config/mitt_controllers.yaml "$MRIDER_SESSION_DIR/"
 sha256sum "$MRIDER_SESSION_DIR/"*.yaml > "$MRIDER_SESSION_DIR/config-sha256.txt"
-read -r -p '실제 flash firmware commit/hash (미확인이면 미확인): ' firmware_id
+read -r -p '실제 flash firmware commit / 환경·flags / 바이너리 SHA256 (미확인이면 미확인): ' firmware_id
 read -r -p '조작자 / 독립 정지 담당 / 장소 / 하중: ' run_context
 read -r -p '시작 배터리 전압(V)과 측정 위치: ' battery_reading
 printf 'vehicle=1\nfirmware=%s\ncontext=%s\nbattery=%s\n' \
@@ -569,15 +597,14 @@ printf 'vehicle=1\nfirmware=%s\ncontext=%s\nbattery=%s\n' \
 record_dir="$MRIDER_SESSION_DIR/bag"
 ros2 bag record -o "$record_dir" \
   /scan /camera/camera_info /imu/data \
-  /mitt/dbw/command /mitt/dbw/status /joint_states \
+  /mitt/dbw/command /mitt/dbw/status /mitt/dbw/event /joint_states \
   /ackermann_steering_controller/odometry /odometry/filtered \
   /tf /tf_static /map /amcl_pose /joy /cmd_vel /cmd_vel_joy \
   /ackermann_steering_controller/reference_unstamped
 ```
 
 해당 단계에서 없는 Topic은 기록되지 않는다. 필수 Topic 누락은 N/A로 숨기지 말고 단계별로 판정한다.
-위 선택적 manifest 경로는 3단계의 전달본 복원 위치를 기준으로 한다. 다른 위치에 보관했다면 실제 전달본 경로로 맞춘다.
-과거 전달본이 Downloads에 남아 있어도 이번에 Git으로 갱신했다면 그 manifest를 현재 checkout 전체의 해시로 해석하지 않는다.
+전달본 SHA256은 해당 파일의 식별값이다. 이후 Git으로 갱신했다면 현재 HEAD·diff 기록을 기준으로 하며 이전 전달본과 같은 소스라고 가정하지 않는다.
 소스에 새로 추가한 Git 미추적 파일이 있으면 patch에 들어 있지 않으므로 해당 파일도 회차에 별도로 보존한다.
 bag 종료 후 같은 터미널에서 `ros2 bag info "$record_dir"`로 타입·메시지 수·기간을 확인하고, `/tf_static`·CameraInfo·실측 status가 실제로 포함됐는지 본다.
 sensor BEST_EFFORT와 static TF TRANSIENT_LOCAL 등 발행 QoS를 `ros2 topic info --verbose`로 확인하고 수신 누락을 점검한다.
@@ -618,9 +645,34 @@ ros2 topic hz /imu/data
 각도 rad·속도 m/s·tick·mode·fault 의미가 firmware와 일치한다. 목표 주기는 status ≥50 Hz, IMU ≥100 Hz다.
 평균 Hz뿐 아니라 bag에서 최대 공백과 측정 시각의 나이를 확인한다. 플러그인 기본값은 status timeout 0.2 s,
 미래 stamp 허용 0.05 s다. 명령을 보내기 전 `FAULT_SETPOINT_STALE`이 나타날 수 있으며 이를 숨기거나
-자동 권한 전환용 publisher를 임의로 추가하지 않는다. plugin activation의 중립 handshake와 firmware 동작을 함께 확인한다.
+자동 권한 전환용 publisher를 임의로 추가하지 않는다. **flash 미확인 상태에서 stale을 없애려고 중립 명령을 보내지 않는다.**
+주행용 firmware가 확인된 뒤에만 11단계에서 plugin activation의 중립 handshake와 권한 전환을 검사한다.
 Humble의 `ros2 topic hz`는 여기서 QoS 선택 옵션을 받지 않는다. 표시값은 CLI의 수신률이므로
 `topic info --verbose`와 기록된 메시지를 함께 확인해 발행 주기·수신 손실을 구별한다.
+
+팀 main에 추가된 `mitt_bench` 중 **`dbw_link_monitor`는 상태를 구독만 한다.** agent 세션이 안정된 뒤
+별도 터미널에서 다음과 같이 30분 기록을 만들 수 있다. 실제 이 시험은 현장에서 수행해야 한다.
+
+```bash
+source ~/.config/mrider/vehicle1.bash
+MRIDER_SESSION_DIR=$(cat ~/.config/mrider/current-session.path)
+ros2 run mitt_bench dbw_link_monitor --ros-args \
+  -p duration_s:=1800.0 -p out_dir:="$MRIDER_SESSION_DIR"
+```
+
+출력 YAML의 완료 여부·status/IMU 수신률·단절·loop rate와 agent 로그·bag을 함께 검사한다.
+도구의 250 ms gap 판정과 plugin의 200 ms status timeout은 다르므로 도구 PASS만으로 plugin 지연 조건을 대신하지 않는다.
+
+| 도구 | 동작과 사용 범위 |
+|---|---|
+| `dbw_link_monitor` | status·IMU·event 관측, command 발행 없음. 현재 단계에 사용 가능 |
+| `dbw_joy_check` | 기존 command를 관측하지만 별도 teleop/변환기 실행이 필요하다. 이름만 보고 미확인 차량에 전체 시험을 시작하지 않는다 |
+| `dbw_sensor_check` | 영점·scale·EEPROM 저장 서비스를 호출한다. 단순 조회가 아니며 E/C의 구동 차단·보정 절차에서만 사용 |
+| `dbw_steer_test`, `dbw_stale_test` | `/mitt/dbw/command` 직접 발행. E팀의 격리된 벤치 시험용이며 `MittSystem`·`cmd_vel_to_dbw`와 동시 실행 금지 |
+
+직접 발행 도구에는 중복 command publisher 차단이 없다. 특히 steer 시험의 요청 범위는 차량 1 plugin의
+약 14.24° 중심 등가각 한계와 다르며, stale 시험 중 다른 publisher가 있으면 입력 중단을 검증할 수 없다.
+현재 flash 미확인 상태에서는 이 명령 발행·보정 도구를 실행하지 않는다.
 
 8단계의 **`sllidar_ros2`/`sensors.launch.py` 단독 검사**와 아래 카메라 검사를 통과한 뒤 통합한다.
 현재 팀 main에서 받은 sensors launch는 초기 A2의 legacy scan 경로를 지원하는 `sllidar_ros2`를 사용한다.
@@ -778,6 +830,12 @@ ros2 launch mitt_bringup sensors.launch.py \
 <a id="hardware-bringup"></a>
 ## 11. 차량 보정 확정과 ros2_control 연결
 
+**선행 조건:** E팀이 실제 flash한 이미지·build flag·flash 기록과 물리 정지 시험을 확인해야 한다.
+저장소의 기본 `pio run -e vehicle1`은 벤치 설정이므로 그대로 빌드해 주행용이라고 승인하지 않는다.
+차량 2/3 환경으로 대신 flash하는 방법도 사용하지 않는다. 차량 1의 검증된 구성을 E팀과 확정한다.
+`MITT_ENC_SINGLE_B`는 직전 구동 명령으로 count 부호를 추정하므로 손으로 밀기·관성·역구름의 실제 방향을 검증할 수 없다.
+이 상태에서 rollout 보정이나 SLAM odometry를 통과로 처리하지 않는다.
+
 다음 항목이 준비되기 전에는 아래 bringup의 hardware 활성화 성공을 기대하지 않는다.
 
 - `steering_reference`의 `center/left/right` 기준과 command/status의 단위·부호를 firmware 담당자와 일치시킨다.
@@ -792,10 +850,16 @@ hardware 활성화의 속도 0·조향 0 요청도 바퀴를 중앙으로 돌릴
 
 | 항목 | 측정·합의 방법 | 적용 위치 |
 |---|---|---|
+| `firmware_drive_verified` | 실제 flash 이미지가 주행용임을 확인한다. RC/E-stop 우회·단일 채널 방향 추정·미검증 영점/scale 등 벤치 설정이 없어야 하며 정지·권한 시험 근거가 있어야 한다 | `mitt_hardware/config/vehicles.yaml`의 차량 `1`; 확인 전 false |
+| `firmware_build_sha256` | 위 확인 대상 바이너리에 `sha256sum`을 실행하고 실제 flash 기록과 대조한다. Git commit과 별도로 보관한다 | 같은 차량 항목에 따옴표로 감싼 64자리 16진수; 확인 전 `unconfirmed` |
 | 조향 영점·부호·scale | E/C가 load-side 센서 전체 가동 범위의 wrap 부재를 확인하고 직진 영점, 좌·우 실제 바퀴각과 중간점을 측정한다. 명령 대비 실제 각도·중앙 복귀·전원 복구를 검증한다 | firmware 보정; 실제 `rad`·좌회전 양수 |
 | `steering_reference` | command와 status가 모두 가상 중심 등가각인지, 실제 왼쪽/오른쪽 앞바퀴각인지 확인한다. 센서 장착 위치만으로 `center`라 가정하지 않는다 | `mitt_hardware/config/vehicles.yaml`의 차량 `1` |
 | `meters_per_tick` | E/C가 구동 차단 상태에서 실측 직선 rollout 거리와 전후 tick 차이를 반복 측정하여 `거리 / tick 증가량`을 구한다. 전진 count 감소는 배선을 바로잡고 재측정한다 | host `meters_per_tick`과 firmware `drive_m_per_tick`에 같은 양의 scale |
 | `calibration_verified` | 위 실측·양쪽 보정 일치·독립 bench 정지 검증 기록이 갖춰졌을 때만 true | 동일 차량 `1` 항목 |
+
+firmware 승인과 SHA-256은 **운영자의 확인 기록**이며 플러그인이 MCU의 이미지를 자동 대조하는 기능이 아니다.
+이 두 값이 없거나 형식이 잘못되면 `on_init`에서 거부하여 command publisher를 만들지 않는다.
+추후 다른 firmware로 flash했다면 승인값을 false로 되돌리고 다시 확인한다. 시험 fixture의 합성 해시는 실차에 복사하지 않는다.
 
 52 PPR·4배 quadrature나 시험용 0.001 m/tick을 임의로 가정하지 않는다. command/status의 조향 기준이 다르면
 설정값 하나로 해결되지 않으므로 먼저 E팀과 계약을 맞춘다. firmware zeroing 명령·서비스는 실제 flash 버전에서
@@ -880,7 +944,8 @@ twin을 실행하지 못했다면 환경 미준비 이유와 NOT RUN을 남긴�
 
 아래 소프트웨어 명령은 **보정과 독립 정지 장치가 검증되고 구동륜을 안전하게 띄운 bench에서 담당자가 허용했을 때만** 사용한다.
 주행 공간이나 사람을 향해 시험하지 않는다. Nav2와 joystick publisher는 종료해 입력이 섞이지 않게 한다.
-firmware의 AUTONOMOUS 권한은 공식 수동 절차로 부여하며, 노트북 명령이 권한을 자동으로 바꾸지 않는다.
+검증된 주행용 firmware의 AUTONOMOUS 권한은 공식 수동 절차로 부여한다.
+벤치 우회 firmware는 명령 수신으로 AUTO 전환을 합성할 수 있으므로 이 절의 대상이 아니다.
 
 명령 경로는 `/cmd_vel_joy`의 `geometry_msgs/msg/Twist` → mux → 공식 Ackermann controller다.
 `angular.z`는 조향각이 아니라 **yaw rate(rad/s)**다. 아래 값은 0.1 m/s, 0 또는 ±0.02 rad/s이며
@@ -1181,8 +1246,9 @@ USB가 끊기면 호스트의 중립 요청이 MCU에 전달된다고 보장할 
 | 증상 | 먼저 확인할 것 | 다음 단계 |
 |---|---|---|
 | `mitt_hardware` 또는 agent package 없음 | package prefix·install-real/uros overlay | 설치 설명서의 빌드와 source 순서부터 확인 |
+| `firmware drive profile is unverified` / `firmware_build_sha256` 오류 | 실제 flash 이미지·build flag·바이너리 해시·물리 검증 기록 | 확인 전 agent·센서 관측만, 승인값 임의 변경 금지 |
 | `calibration ... unverified` | 실제 보정·firmware 기준·설정 install 반영 | 근거 없이 true로 바꾸지 않음 |
-| status 없음 | USB 장치 소유권·agent 1개·firmware domain11·메시지 버전 | 구동 차단 상태에서 연결 확인 |
+| status 없음 | USB 장치 소유권·agent 1개·firmware domain11·메시지 버전·localhost 0·이전 CLI daemon | 구동 차단 상태에서 연결 확인 |
 | 오래된/미래 stamp | micro-ROS session 동기·노트북 시계·실제 최대 지연 | timeout을 늘리기 전에 원인 측정 |
 | controller active인데 구동 불가 | hardware component state·14개 interface·status fault/mode | unconfigured이면 단순 메시지 재송신으로 복구되지 않음 |
 | 조향/속도/후진 명령 거부 | `v,ω`와 `δ=atan(Lω/v)`, 실제 한계 | 불가능한 명령을 반복하거나 clamp로 숨기지 않음 |

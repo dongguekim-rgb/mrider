@@ -1,11 +1,12 @@
 # 실차 통합·검증 시행착오 기록
 
-현재 정리 기준: **2026-12-08 KST**. 중요한 실패·수정·재검증을 누적하고, 실제 결과가 없으면 NOT RUN으로 남긴다.
+현재 정리 기준: **2026-12-10 KST**. 중요한 실패·수정·재검증을 누적하고, 실제 결과가 없으면 NOT RUN으로 남긴다.
 [실차 설명서](real-world-test-guide.md), [hardware 시험 근거](../ros2_ws/src/mitt_hardware/README.md)를 함께 본다.
 원본 로그·XML·측정값·영상은 `docs/build/evidence/`에 보존한다.
 
 ## 현재 판정
 
+- 2026-12-10 최신 main firmware 반영 후 호스트 시험 42개 PASS. 새 노트북 네이티브 Humble 빌드·ROS 통합 시험은 NOT RUN이다(E45). 실제 flash는 미확인이고 status 조향 관측은 사용자 보고로만 확인했다.
 - 2026-12-08 hardware/합성 F710 63개 통과, 공식 bringup 44개 통과·미측정 skip 3·기존 xfail 1. 자세한 결과는 E44. 11/30의 56개와 별도 실행이다. 실제 Teensy·구동·정지 시험은 NOT RUN.
 - 보정은 미확정 상태를 유지한다. 본네트 LiDAR의 실제 TF도 아직 적용되지 않았다.
 - 현장에서는 실측·firmware·최종 명령과 물리 반응을 확인한다. 이전 통과 수치를 오늘 또는 내일의 결과로 복사하지 않는다.
@@ -94,3 +95,17 @@ ID / 날짜(KST) / 제목:
 - **알려진 경계:** 없는 장치를 지정한 sensors launch는 driver를 시작하지 않고 이유를 출력했지만 exit code는 0이었다. real launch의 같은 종료 코드 문제도 기존 xfail로 남긴다. 센서 launch가 시작됐다는 판정에 `$?` 하나만 사용하지 않는다. 공유 launch 인터페이스를 임의 수정하지 않았다.
 - **근거·재현:** [이번 집계](build/evidence/stack-sync-2026-12-08/run-01/summary.json), [시험별 XML 집계](build/evidence/stack-sync-2026-12-08/run-01/test-results-summary.json), [controller 왕복](build/evidence/stack-sync-2026-12-08/run-01/controller-round-trip.json), [기본 Joy](build/evidence/stack-sync-2026-12-08/run-01/teleop-contract-default.json), [bench Joy](build/evidence/stack-sync-2026-12-08/run-01/teleop-contract-bench.json). [설치 설명서 §5·6](new-pc-setup.md)의 build/test 명령과 `python3 -m pytest tools/ros2/test_clone_sllidar_ros2.py -q`로 재현한다. `.github/workflows/workspace.yml`에도 pinned driver 준비와 hardware/Joy 시험을 추가했으며 변경된 원격 CI 실행은 아직 미검증이다.
 - **전달·남은 검증:** `mrider-real-laptop-2026-12-08-sync` 소스 전달본은 별도 빈 폴더 복원·SHA256 검사로 확인한다. 새 네이티브 설치, Docker image 전체 rebuild, 실물 F710/USB·LiDAR/카메라·Teensy·정지/권한·Gazebo 재주행은 NOT RUN이다. 본네트 TF, steering/tick 보정, 실제 flash 버전과 장기 주기/정지 증거를 E/C와 확인한 뒤 Merge 3 잔여 항목과 Merge 4로 진행한다.
+
+<a id="e45-firmware-native"></a>
+## E45 / 2026-12-10 / firmware main 통합과 새 노트북 인계
+
+- **소스:** 팀 main `fe5c6ee`와 firmware 변경 `e0c06b7`을 확인하고 `sw/software-autonomy`에 병합했다. 공유 메시지·단위·차량 geometry는 변경하지 않았다.
+- **발견:** vehicle1 기본 빌드는 RC/E-stop 감지 우회·자동 AUTO edge·단일 B채널 방향 추정 등 벤치 설정을 포함한다. 중립 command도 권한 전환을 유발할 수 있어 보정 승인만으로는 충분하지 않았다. `/mitt/dbw/status` 조향 관측 보고는 있지만 실제 flash 빌드는 사용자가 모른다고 답했다.
+- **W 수정:** 실제 flash 확인을 위한 `firmware_drive_verified`와 바이너리 `firmware_build_sha256`을 요구한다. 미승인·잘못된 해시는 transport 생성 전 `on_init`에서 거부한다. 이는 운영자 증빙이고 MCU 자동 인증은 아니다. 실제 설정은 false/unconfirmed를 유지한다.
+- **DDS:** main의 실차 `ROS_LOCALHOST_ONLY=0`을 반영했다. 이전 localhost 제한에서 micro-ROS publisher discovery가 실패했다는 E팀 기록에 따른 변경이다. 차량 domain 규칙은 그대로이며 합성 시험은 source 이후 173/1로 분리한다.
+- **S 수정:** `mitt_bench` 분석에서 1.0004°·1.5004° 오차가 반올림 후 1°·1.5°로 PASS가 될 수 있었다. 원래 측정값으로 판정하고 표시만 반올림하도록 수정했으며 좌우·경계값·관측 누락 등 22개 시험을 추가했다. 일부 hold의 관측 누락도 PASS가 되지 않도록 미확인(None)으로 판정한다. 조향/stale 도구는 직접 명령 발행, sensor 도구는 보정·저장 서비스 호출임을 설명서에 구분했다.
+- **호스트 시행착오:** 최초 pytest 수집은 `mitt_bench` import 경로 누락으로 실패했다. ROS 없는 직접 실행에 `PYTHONPATH=ros2_ws/src/mitt_bench`를 지정해 재실행한 결과 **환경 13 + clone 보호 7 + 분석 22 = 42 PASS**, 실패·오류·skip 0이다. 새 노트북의 colcon은 설치된 패키지를 사용한다.
+- **빌드 시도와 제한:** 네이티브 이전 지시 전 격리 환경의 기존 cache를 symlink-install로 바꾸다 `mitt_msgs` 생성 디렉터리 충돌이 발생했다. 별도 경로의 재시도는 전체 패키지에 적용한 `-Werror` 때문에 외부 sllidar SDK 경고가 오류가 되어 실패했다. 이를 빌드 성공으로 기록하지 않는다. 이후 사용자 지시에 따라 Docker 작업을 중단하고 새 Ubuntu 22.04 노트북의 네이티브 절차로 통일했다. 설명서에는 전역 `-Werror`를 추가하지 않았다.
+- **인계·재현:** [통합 설명서](real-world-test-guide.md)의 최신 bundle·SHA256 → 의존성 → 10개 패키지 `colcon build` → 격리 기능 시험 → 11/0 환경·agent·status 관측 순서를 따른다. 이전 12/08 전달본과 다른 PC의 build/install은 이번 설치에 재사용하지 않는다.
+- **남은 확인:** 새 노트북 빌드·ROS/C++ 시험(새 승인 사례 12개 포함), 실제 flash 근거, 30분 micro-ROS 관측, 실제 보정·E-stop·RC·주행은 미완료다. 미확인 flash 상태에서 hardware/teleop/Nav2 또는 직접 DBW command를 시작하지 않는다.
+- **증거:** [이번 집계·소스 해시](build/evidence/firmware-sync-2026-12-10/run-01/summary.json), [pytest XML](build/evidence/firmware-sync-2026-12-10/run-01/host-tests.xml). 교수님 문서는 main에서 받은 변경만 수용하고 이번 후속 수정에서는 보존했다.

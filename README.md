@@ -1,6 +1,6 @@
 # MRider — 팀 W·S 실차 통합
 
-**2026-12-08 기준.** 현재 작업은 교수님 제공 **SLAM·Nav2 → twist_mux → Ackermann controller → ros2_control**에
+**2026-12-10 기준. 새 노트북의 네이티브 Ubuntu 22.04 환경을 사용합니다.** 현재 작업은 교수님 제공 **SLAM·Nav2 → twist_mux → Ackermann controller → ros2_control**에
 팀 `mitt_hardware/MittSystem`을 연결하는 실차 통합입니다. 차량은 **vehicle 1 / domain 11**, 새 노트북은 **Ubuntu 22.04 LTS / ROS 2 Humble**입니다.
 
 ## 실차 설치·실행·검증
@@ -18,21 +18,21 @@
 
 ## 최신 반영과 남은 검증
 
-팀 `main`의 `aed917f`와 교수님 `main`의 `033fefa`를 통합했습니다. 초기형 A2용 `sllidar_ros2`와
-센서 단독 `sensors.launch.py`, F710 X모드 teleop 인자가 포함됩니다. 기존 노트북도 새 드라이버를 준비하고
-다시 build/source해야 하며 [통합 설명서의 소스 갱신 절차](docs/real-world-test-guide.md#source-transfer)를 따릅니다.
-12/08 코드가 이미 설치된 노트북은 이번 문서 통합만을 이유로 재빌드할 필요가 없습니다.
+팀 `main` **`fe5c6ee`**의 Teensy firmware·`mitt_bench`·실차 DDS 환경 변경을 통합했습니다.
+새 노트북에서는 [통합 설명서의 소스 전달·빌드 절차](docs/real-world-test-guide.md#source-transfer)에 따라
+최신 소스를 받고 **10개 패키지를 `colcon build/test`**합니다. 이전 PC의 build/install은 가져오지 않습니다.
 
-
-- **이번 검증:** 12/08 Humble 9개 패키지 빌드, hardware·합성 F710 **63개 통과**, bringup **44개 통과·skip 3·기존 xfail 1**, clone 보호 시험 **7개 통과**. [원본 증거](docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json).
-- **F710:** 제한된 bench profile은 RB turbo를 끕니다. 일반 yaw scale이 turbo yaw까지 제한하지 않음을 시험으로 확인했습니다. [설정·실차 검증](docs/real-world-test-guide.md).
-- **실차:** 실제 Teensy 송수신·조향·구동·정지 시험은 아직 NOT RUN입니다. E팀 `electrical/firmware`의 `f89ed8e`에 DBW 구현이 있으며 실제 flash·보정·현장 수행 결과는 E팀과 확인합니다.
-- **보정:** 조향 기준·`meters_per_tick`이 미확정이며 `calibration_verified: false`입니다. 검증 없이 활성화하지 않습니다.
-- **LiDAR:** 앞바퀴 조향축 부근 본네트 장착 예정입니다. URDF에는 기존 마스트 위치가 남아 있어 실측 TF 반영 전 SLAM/AMCL/Nav2 실차 시험을 진행하지 않습니다.
-- **후속 주행:** plugin 초기 0.5 m/s·전진 제한과 Nav2 기본 0.6 m/s·후진 허용의 일치가 필요합니다. 지도 작성·Nav2 목표 주행은 Merge 4 범위입니다.
+- **firmware:** 현재 flash 빌드는 미확인입니다. 저장소의 `vehicle1` 기본 빌드는 RC·E-stop 감지 우회 등이 있는 벤치용입니다. 확인 전에는 agent·센서·상태 기록까지만 진행합니다.
+- **하드웨어 연결:** 주행용 flash 확인과 바이너리 해시가 없으면 `MittSystem`이 명령 발행 전에 초기화를 거부합니다. 설정값은 운영자 증빙이며 MCU 자동 인증 기능은 아닙니다.
+- **통신:** 실차 `setup_env.sh`는 domain 11·`ROS_LOCALHOST_ONLY=0`, 합성 시험은 domain 173·localhost 1입니다.
+- **이번 호스트 검증:** 환경 13개·driver clone 보호 7개·bench 분석 22개, **총 42개 통과**. 새 노트북의 Humble 빌드·ROS 통합 시험은 미실행입니다. [이번 검증 범위](docs/build/evidence/firmware-sync-2026-12-10/run-01/summary.json).
+- **과거 검증:** 12/08의 Humble 9개 패키지 빌드·hardware 63개·bringup 44개 통과는 당시 소스 결과입니다. 이번 변경의 빌드 통과로 재사용하지 않습니다. [과거 원본 증거](docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json).
+- **실차:** `/mitt/dbw/status` 조향값 관측은 사용자 보고로 확인했습니다. 실제 flash·보정·정지·주행의 검증 기록은 추가로 필요합니다.
+- **보정·센서:** 조향 기준·`meters_per_tick`이 미확정이고 본네트 LiDAR 실측 TF가 아직 반영되지 않았습니다. SLAM/AMCL/Nav2 전에 확인합니다.
+- **후속 주행:** plugin의 0.5 m/s·전진 제한과 Nav2의 0.6 m/s·후진 허용을 맞춰야 합니다. 현장 순서는 통합 설명서 11–14단계를 따릅니다.
 
 [현재 입출력 구조](docs/architecture.md) · [폴더 구조](docs/folder-tree.md) · [팀 역할·공통 인터페이스 규칙](.github/README.md).
-기존 platinum 컨테이너는 [환경 구분 안내](docs/existing-humble-container.md), 공식 Gazebo twin은 교수님의 [실행 문서](docs/run-the-twin.md)를 따릅니다.
+공식 Gazebo twin이 필요할 때는 교수님의 [실행 문서](docs/run-the-twin.md)를 참고합니다. 새 노트북의 실차 설치에는 Docker가 필요하지 않습니다.
 
 ## 문서 정리 범위
 

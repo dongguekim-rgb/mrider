@@ -2,7 +2,9 @@
 
 `mitt_hardware/MittSystem`은 교수님이 제공한 ROS 2 Humble 제어 구성과 Teensy의 공식 DBW 메시지를 연결하는 `hardware_interface::SystemInterface`다. Nav2·SLAM·Ackermann 제어기는 기존 오픈소스를 사용하고, 이 패키지가 차량별 입출력 변환과 피드백 검사를 맡는다. **오픈소스를 연결하는 방향이어도 실제 차량 통신 어댑터는 구현해야 한다.** 수업의 W 산출물이 바로 이 부분이다. [팀 역할·일정](../../../.github/README.md), [공식 소프트웨어 설계](../../../docs/design/software.md)
 
-현재 기본 설정은 `calibration_verified: false`다. 실차 보정값을 확인하기 전에는 플러그인 초기화를 거부한다. 이 패키지를 빌드했다는 사실만으로 실제 Teensy 통신이나 모터 구동이 검증된 것은 아니다. 아래 시험은 하드웨어 없이 수행하는 소프트웨어 검증이며, 실차 검증 결과는 별도로 남긴다.
+현재 기본 설정은 `firmware_drive_verified: false`, `firmware_build_sha256: unconfirmed`, `calibration_verified: false`다. **실제 flash된 firmware의 주행 가능 여부와 차량 보정을 각각 확인하기 전에는 publisher를 만들지 않고 초기화를 거부한다.** firmware 확인값은 운영자의 근거 있는 확인 기록이며, 플러그인이 MCU의 실제 image를 자동 조회·대조하는 기능이 아니다. `DbwStatus`에는 build ID가 없다.
+
+사용자가 status에서 조향 변화를 관측했다는 보고는 있으나 실제 flash image·보정·독립 정지 시험의 확인 자료는 아직 확보되지 않았다. 이를 실차 조향·구동·안전 시험 합격으로 처리하지 않는다. 아래 소프트웨어 시험은 합성 DBW를 사용하며, 실제 Teensy·차량 검증과 구분한다.
 
 ## 1. 공식 스택에서의 위치
 
@@ -58,12 +60,14 @@ ackermann_steering_controller       ← 같은 controller 설정, 100 Hz
 
 명령 publisher는 RELIABLE·VOLATILE·depth 1, status subscriber는 BEST_EFFORT·VOLATILE·depth 1이다. status 발행 측이 RELIABLE인 경우에도 신뢰성 정책상 수신 가능하지만, 실제 micro-ROS 구성·주기·손실·시간 동기는 별도로 검증해야 한다. [공식 Command](../mitt_msgs/msg/DbwCommand.msg), [공식 Status](../mitt_msgs/msg/DbwStatus.msg)
 
-## 3. 보정값과 차량 한계
+## 3. Firmware 확인·보정값과 차량 한계
 
-`config/vehicles.yaml`의 차량 1·2·3은 모두 확인 전 상태로 제공한다. 테스트의 가상 보정값을 이 파일에 복사하지 않는다.
+`config/vehicles.yaml`의 차량 1·2·3은 모두 확인 전 상태로 제공한다. 테스트의 가상 보정값이나 합성 firmware 승인·해시를 이 파일에 복사하지 않는다.
 
 | 항목 | 현재 기본값 | 실차에서 확인할 내용 |
 |---|---|---|
+| `firmware_drive_verified` | `false` | 실제 flash된 image·build flags·물리 안전 회로와 주행 적합성을 E/C 근거로 확인. 차량 보정 승인과 별개 |
+| `firmware_build_sha256` | `unconfirmed` | 위 image의 실제 업로드 산출물 SHA-256, 따옴표로 감싼 64자리 16진 문자열. Git commit 해시가 아님 |
 | `calibration_verified` | `false` | 아래 보정·펌웨어 합의·bench 확인의 근거가 준비된 뒤 변경 |
 | `steering_reference` | `unconfirmed` | `center`, `left`, `right` 중 실제 명령·측정의 공통 기준 |
 | `meters_per_tick` | `0.0` | 실측 직선 이동 거리 / firmware가 보고한 tick 차이, 양수 |
@@ -93,11 +97,12 @@ Ackermann 차량은 회전할 때 안쪽과 바깥쪽 앞바퀴 각도가 다르
 
 ### 엔코더 보정
 
-[Calibration §2](../../../docs/design/calibration.md)의 rollout 절차로 `meters_per_tick`을 구한다. 실제 보고되는 count 방식과 기어비를 모른 채 52 PPR·16 PPR·4배 quadrature를 가정하지 않는다. 현재 플러그인은 **전진 tick 증가**를 요구한다. E팀 firmware는 전진 count가 감소하면 encoder A/B 배선을 바로잡도록 규정한다. host나 firmware에서 부호를 감추지 않고, E/C의 배선·rollout 검증 후 양의 `meters_per_tick`을 기록한다. firmware의 `drive_m_per_tick`에도 같은 측정 scale을 적용해야 tick 기반 position과 `wheel_speed`가 같은 거리를 뜻한다. 보정은 직선 거리 scale을 맞추며 회전 중 좌우 속도 차이·슬립·backlash를 없애지는 않는다.
+[Calibration §2](../../../docs/design/calibration.md)의 rollout 절차로 `meters_per_tick`을 구한다. 실제 보고되는 count 방식과 기어비를 모른 채 52 PPR·16 PPR·4배 quadrature를 가정하지 않는다. 현재 플러그인은 **전진 tick 증가**를 요구한다. E팀의 정상 quadrature 구성은 전진 count가 감소하면 encoder A/B 배선을 바로잡도록 규정한다. E/C의 배선·rollout 검증 후 양의 `meters_per_tick`을 기록하고, firmware의 `drive_m_per_tick`에도 같은 측정 scale을 적용한다. 아래 12/10 bench 구성의 단일 채널·구동 출력 기반 방향 추정은 실제 방향 측정과 다르므로 같은 보정 완료 상태로 취급하지 않는다. 보정은 직선 거리 scale을 맞추며 회전 중 좌우 속도 차이·슬립·backlash를 없애지는 않는다.
 
 ### E팀 firmware와 맞출 계약 — 2026-12-08 확인
 
 검토 대상은 E팀 `electrical/firmware`의 [`f89ed8e`](https://github.com/dongguekim-rgb/mrider/commit/f89ed8ecb90aa12a0b83f921df7fd62961e345a0)다.
+이 절은 해당 commit을 검토한 **12/08 이력**이다. 12/10에 통합된 차량 1 기본 bench profile과 실제 flash 상태를 이 표만으로 판단하지 않는다.
 이 브랜치에는 전체 `firmware/mitt_dbw` 소스가 있으며, 단순 bench sketch만 있다는 이전 상태 설명과 구분한다.
 해당 [README](https://github.com/dongguekim-rgb/mrider/blob/f89ed8ecb90aa12a0b83f921df7fd62961e345a0/firmware/mitt_dbw/README.md)와
 [TODO](https://github.com/dongguekim-rgb/mrider/blob/f89ed8ecb90aa12a0b83f921df7fd62961e345a0/firmware/mitt_dbw/TODO.md)에는 실기 미검증·보정 기본값이 임시라고 남아 있으므로, 실제 flash 버전과 이후 현장 시험 기록은 E팀에서 별도로 인계받는다.
@@ -117,9 +122,24 @@ E팀의 [`cmd_vel_to_dbw`](https://github.com/dongguekim-rgb/mrider/blob/f89ed8e
 이 plugin과 동시에 실행하면 `/mitt/dbw/command` 발행자가 중복되므로, 공식 controller → `MittSystem` 시험에서는 종료하고 publisher가 plugin 하나인지 확인한다.
 E팀 bench 도구가 직접 DBW 명령을 발행하는 시험도 동일하게 별도 회차로 분리한다. 이 문서는 E 소스나 공유 인터페이스를 변경하지 않는다.
 
+### 2026-12-10 main 통합본의 bench profile과 별도 승인
+
+팀 main `fe5c6ee`에 통합된 [platformio.ini](../../../firmware/mitt_dbw/platformio.ini)는 `vehicle1`에 `bench_v1`을 기본 포함한다. **현재 소스로 `pio run -e vehicle1`을 수행하는 것만으로 주행용 firmware가 만들어지는 것은 아니다.** 파일에는 바퀴를 띄운 bench 전용이며 주행 불가라고 명시되어 있다. 소스 설정을 확인한 사실만으로 현재 차량에 같은 image가 flash되어 있다고 단정하지 않는다.
+
+| 차량 1 bench flag | 실제 주행 전에 해소·확인할 내용 |
+|---|---|
+| `MITT_BENCH_NO_RC_ESTOP` | RC·E-stop sense를 검사하지 않고 command stream에서 AUTO 진입을 합성한다. **속도 0·조향 0의 중립 handshake도 AUTO edge를 만들 수 있다.** |
+| `MITT_ENC_SINGLE_B` | Hall B만 읽고 마지막 구동 출력 부호로 방향을 추정한다. 손으로 밀기·밀림·후진에서 실제 이동 방향을 측정한 값으로 해석하지 않는다. |
+| `MITT_BENCH_AUTOZERO`, `MITT_STEER_RAD_PER_COUNT` | 부팅 시 직진을 가정한 영점과 임시 scale이 EEPROM 보정을 대신할 수 있다. 실제 영점·기준각·scale을 다시 확인한다. |
+| `MITT_ACCEPT_WEAK_MAGNET`, `MITT_ANGLE_LPF_TAU_S` | 약한 자석 상태 허용과 50 ms 필터가 적용된다. 센서 설치·응답 지연을 실측하며 fresh stamp를 무지연 측정으로 해석하지 않는다. |
+
+따라서 미확인 또는 위 bench image에는 이 plugin의 승인을 설정하지 않는다. E/C가 실제 flash된 주행용 image, build flags, 보드·차량 번호, 보정과 물리 안전 회로의 근거를 확인한 뒤 해당 업로드 산출물의 SHA-256을 기록한다. `firmware_drive_verified: true`만 설정하거나 보정 승인만 설정해서는 초기화를 통과하지 못한다. 해시는 누락·`unconfirmed`·40자리 Git SHA·잘못된 문자·길이·공백을 거부하며 대소문자 16진수는 허용한다.
+
+**64자리 문자열을 수락했다는 사실은 실제 MCU image가 일치한다는 증명이 아니다.** 이 게이트는 운영자 확인 기록의 누락을 막는다. flash 변경이나 firmware/profile 불명확 시 승인을 다시 `false`로 되돌리고 근거를 재확인한다. E팀의 별도 bench 도구 시험·status 단독 관측은 plugin 기반 지상 주행 승인과 분리한다.
+
 ## 4. 시작·정지·복구 동작
 
-1. `on_init`: 보정 확인, 차량값, 6개 joint와 전체 interface 구성을 검사한다. 기본 보정 상태에서는 여기서 거부한다.
+1. `on_init`: firmware 주행 승인·SHA-256 형식을 먼저 확인한 뒤 보정 확인, 차량값, 6개 joint와 전체 interface 구성을 검사한다. 기본 설정에서는 transport node나 publisher를 만들기 전에 거부한다.
 2. `on_configure`: 전용 ROS node/executor로 status를 수신하고 명령 publisher를 준비한다. `use_sim_time`이나 controller-manager 노드 이름 remap을 그대로 물려받지 않는다.
 3. `on_activate`: **속도 0·조향 0의 중립 요청만** 보내며 정상 feedback을 기다린다. `FAULT_SETPOINT_STALE` 단독 오류는 시작 중 해소를 기다릴 수 있지만, fault가 남은 상태에서 활성화하지 않는다.
 4. `read`: 새 측정치를 state로 변환한다. 이전 packet을 여러 번 적분하지 않는다. callback에서도 각 packet의 물리·시간 계약과 fault·권한 상실을 검사하므로 두 제어 주기 사이에 나타났다 사라진 오류도 유지한다.
@@ -177,7 +197,7 @@ colcon --log-base log-hardware test \
 colcon test-result --test-result-base build-hardware/mitt_hardware --verbose
 ```
 
-새 PC에서 `rosdep` 자체가 초기화되지 않았다면 먼저 관리자 권한으로 `sudo rosdep init`을 한 번 수행한 뒤 `rosdep update`를 실행한다. 실제 새 노트북은 [Ubuntu 22.04 설치·전체 실차 빌드 설명서](../../../docs/new-pc-setup.md)를 따른다. 그 설명서는 agent와 센서도 설치하고 `build-real/install-real/log-real`을 사용한다. 위 `build-hardware`는 이 플러그인만 시험하는 별도 경로다. 의존성 설치나 build가 실패하면 이전 install을 source해 성공한 것으로 처리하지 않는다.
+새 PC에서 `rosdep` 자체가 초기화되지 않았다면 먼저 관리자 권한으로 `sudo rosdep init`을 한 번 수행한 뒤 `rosdep update`를 실행한다. 실제 새 노트북은 [실차 통합 설명서](../../../docs/real-world-test-guide.md)의 설치 단계부터 따른다. 그 설명서는 agent와 센서도 설치하고 `build-real/install-real/log-real`을 사용한다. 위 `build-hardware`는 이 플러그인만 시험하는 별도 경로다. 의존성 설치나 build가 실패하면 이전 install을 source해 성공한 것으로 처리하지 않는다.
 
 테스트는 **domain 173·localhost·시험 전용 Topic**에서 가상 `DbwStatus`를 사용한다. Gazebo, 물리 센서, micro-ROS agent, Teensy, 모터 전원이 필요 없다. 가상 packet은 플러그인의 변환·통신·오류 처리를 검증할 뿐 실제 encoder나 조향 응답을 검증하지 않는다. 같은 domain에서 같은 테스트를 여러 개 수동 병렬 실행하지 않는다. 실제 차량 domain 11/12/13으로 테스트를 옮기지 않는다.
 
@@ -186,7 +206,7 @@ colcon test-result --test-result-base build-hardware/mitt_hardware --verbose
 
 위 명령은 이 패키지와 메시지·공식 URDF/controller 설정 등 시험 의존성을 빌드한다. 전체 실차 launch에 필요한 `mitt_bringup`, 센서 driver, agent까지 모두 준비됐다는 뜻은 아니다. xacro가 읽는 이 패키지의 `config/vehicles.yaml`을 수정했다면 **수정된 설정이 해당 install overlay에 설치되도록 다시 build하고 source**한다.
 
-`test_controller_round_trip.py`는 실제 `ros2_control_node`, 공식 Ackermann controller와 joint-state broadcaster를 실행한다. 생성된 시험용 URDF에만 합성 보정값·시험 Topic을 넣고, 공유 `mitt_controllers.yaml`은 vehicle helper로 geometry를 적용해 사용한다. 직진·좌/우회전, 명령 수신 주기, 상위 reference timeout, status 중단 후 정지를 검사한다. `MRIDER_HARDWARE_REPORT_DIR`을 지정하면 JSON과 프로세스 로그를 남긴다.
+`test_controller_round_trip.py`는 실제 `ros2_control_node`, 공식 Ackermann controller와 joint-state broadcaster를 실행한다. 설치된 xacro가 미승인 firmware 기본값을 전달하는지 검사한 뒤 생성된 시험용 URDF에만 합성 firmware 승인·보정값·시험 Topic을 넣는다. 합성 해시는 시험 marker의 SHA-256이며 실제 image를 flash하거나 검증한 값이 아니다. 공유 `mitt_controllers.yaml`은 vehicle helper로 geometry를 적용해 사용한다. 직진·좌/우회전, 명령 수신 주기, 상위 reference timeout, status 중단 후 정지를 검사한다. `MRIDER_HARDWARE_REPORT_DIR`을 지정하면 JSON과 프로세스 로그를 남긴다. `test_mitt_system`에는 보정만 승인한 경우와 firmware 승인·해시의 누락/오류를 transport 생성 전에 거부하는 검사를 추가했다. 새 실행 수치·근거는 해당 회차 결과와 구분해 기록한다.
 
 `test_teleop_contract.py`는 별도 headless 시험 2개다. 실제 공식 `teleop.launch.py`와 `twist_mux.launch.py`를 wall time으로 실행하고, 존재하지 않는 joy 장치 번호와 합성 `/joy`만 사용한다. 첫 시험은 F710 X-mode 기본 축·버튼·scale parameter, LB 입력의 전진/좌우 부호, enable 해제의 zero Twist, joystick의 navigation 대비 우선순위와 기본 RB turbo를 `/cmd_vel_joy`와 controller reference에서 검사한다. 두 번째는 `enable_turbo_button:=-1 scale_linear:=0.5 scale_linear_turbo:=0.5 scale_angular:=0.1`을 적용해 LB 입력과 RB 단독 비활성화를 검사한다. 실제 controller/plugin은 이 시험에서 시작하지 않으며, 앞의 왕복 시험과 연결 경계를 나누어 검증한다. 결과는 `MRIDER_HARDWARE_REPORT_DIR`의 `teleop-contract-default.json`과 `teleop-contract-bench.json`에 각각 남긴다.
 
@@ -198,33 +218,36 @@ ROS callback은 별도 executor에서 처리하며 `read/write`에서 네트워�
 
 ## 7. 실차 적용 전 확인과 실행 경로
 
-현재 `calibration_verified: false`이므로 기존 `real.launch.py`를 사용해도 플러그인이 초기화를 거부한다. package가 설치되면 launch의 “mitt_hardware 없음” 검사 자체는 통과할 수 있지만, 이것이 주행 준비 완료라는 뜻은 아니다. agent나 센서 프로세스가 실행되는 것과 hardware/controller 활성화는 구분한다.
+현재 firmware 승인과 보정 승인이 모두 `false`이므로 기존 `real.launch.py`를 사용해도 플러그인이 초기화를 거부한다. package가 설치되면 launch의 “mitt_hardware 없음” 검사 자체는 통과할 수 있지만, 이것이 주행 준비 완료라는 뜻은 아니다. agent나 센서 프로세스가 실행되는 것과 hardware/controller 활성화는 구분한다.
 
 실차 사용 전에는 다음 근거가 필요하다.
 
 | 단계 | 기록할 근거 | 통과 확인 |
 |---|---|---|
+| 실제 flash image | E/C 인계 commit·build flags·보드·업로드 산출물 SHA-256·flash 기록 | bench 우회가 없는 주행 적합 image인지 확인. status만으로 자동 판별 불가 |
 | geometry·조향 기준 | 차량 번호, 측정값, `center/left/right`와 firmware command/status 합의 | 좌우 조향 부호·내외륜 관계·기계 한계 확인 |
 | encoder | rollout 원자료와 `meters_per_tick` | 직진 거리 scale·부호·재부팅 시 처리 확인 |
 | 통신 bench | command/status bag, 시계 동기와 주기·지연 | ≥50 Hz 목표, timestamp·mode·fault 의미, 누락 시 거부 |
 | 안전 bench | E-stop·RC override·firmware watchdog 시험 기록 | 노트북/제어 SW 중단과 독립된 실제 정지 |
 | 구동 응답 | 목표/실측 조향과 속도, 제동·회전 반경 | 단위·부호뿐 아니라 응답·지연·실제 제약 확인 |
 
-보정값을 확정하고 기록과 함께 `calibration_verified`를 변경한다. 단순히 launch 오류를 없애려고 `true`로 바꾸지 않는다. 자세한 순서와 안전 조건은 [실환경 설명서](../../../docs/real-world-test-guide.md)와 [공식 bench 절차](../../../docs/build/06-bench-test.md)를 따른다.
+실제 flash 확인 근거와 함께 `firmware_drive_verified`·`firmware_build_sha256`을 기록하고, 보정값 근거와 함께 별도로 `calibration_verified`를 변경한다. 단순히 launch 오류를 없애려고 승인값을 바꾸지 않는다. 자세한 순서와 안전 조건은 [실차 통합 설명서](../../../docs/real-world-test-guide.md)와 [공식 bench 절차](../../../docs/build/06-bench-test.md)를 따른다.
 
-다음은 **위 보정·bench 근거가 준비된 후** 공식 차량 1을 bringup하는 경로다. 아래 블록에는 주행 명령 발행이나 자동 arming이 없다. 실제 실행은 실차 담당자가 차량 주변과 물리 안전장치를 확인한 상태에서 수행한다.
+다음은 **위 firmware 확인·보정·bench 근거가 준비된 후** 공식 차량 1을 bringup하는 경로다. launch는 controller/plugin 활성화를 시도하며, 승인된 설정에서는 **중립 DBW 명령을 발행할 수 있고 조향 모터가 중앙으로 움직일 수 있다.** 관찰만 하는 명령으로 취급하지 않는다. 실차 담당자가 차량 주변과 물리 안전장치를 확인하고 바퀴를 띄운 단계부터 수행한다.
 
 ```bash
-# 새 노트북 설명서에서 설치·빌드·장치 경로를 준비한 후
+# 실차 통합 설명서에서 설치·빌드·장치·flash 확인·보정을 준비한 후
 source ~/.config/mrider/vehicle1.bash
-printenv ROS_DOMAIN_ID
-# 기대값: 11
+printenv ROS_DOMAIN_ID ROS_LOCALHOST_ONLY
+# 순서대로 기대값: 11, 0. 다르면 launch 전에 환경을 수정한다.
 ros2 launch mitt_bringup real.launch.py vehicle:=1 \
   dbw_port:="$DBW_PORT" lidar_port:="$LIDAR_PORT" \
   camera_device:="$CAMERA_DEVICE" camera_info_url:="$CAMERA_INFO_URL"
 ```
 
 위 예제는 아직 독립 agent/센서 driver가 실행되지 않은 경우다. 이미 agent가 있으면 `agent:=false`, 독립 센서 driver를 유지하면 해당 `lidar:=false`/`camera:=false`로 중복을 막는다. 설치 경로가 `install-docker` 등이라면 실제 빌드한 전체 스택의 경로를 source하며, `setup_env.sh` 이후 최종 overlay를 읽는다. 현재 공식 LiDAR 설정의 적용 가능성도 사용하는 **RPLiDAR A2M4-R2**에 맞춰 별도로 확인해야 한다. 플러그인 구현은 LiDAR driver나 카메라 보정을 검증하지 않는다.
+
+실차 vehicle 1은 **domain 11·`ROS_LOCALHOST_ONLY=0`**이다. micro-ROS agent를 포함한 실제 구성의 discovery를 확인하고, 다른 차량의 domain과 섞지 않는다. 6절의 합성 시험은 **domain 173·`ROS_LOCALHOST_ONLY=1`**을 유지한다. 두 환경을 같은 터미널에 섞어 사용하지 않는다.
 
 다른 터미널도 같은 ROS·overlay·차량 환경을 source한 뒤 조회한다.
 
@@ -240,7 +263,7 @@ ros2 topic hz /mitt/dbw/status
 
 ## 8. 검증 기록
 
-작성 기준: 2026-11-30. 아래 표는 이번 구현의 실제 실행 결과를 기록한 것이다. 기존 자율주행 패키지의 “282개 회귀 통과”를 이 새 플러그인의 시험 결과로 재사용하지 않는다.
+아래 표는 **2026-11-30 실행 당시의 기록**이다. 이후 firmware gate와 회귀 추가분의 결과를 이 표에 합산하지 않는다. 기존 자율주행 패키지의 “282개 회귀 통과”를 이 플러그인의 시험 결과로 재사용하지 않는다.
 
 | 검증 | 환경·근거 | 결과 |
 |---|---|---|
@@ -254,7 +277,7 @@ ros2 topic hz /mitt/dbw/status
 
 실행 기록에는 checkout commit/변경 상태, ROS 환경, 명령, 테스트 수·실패·오류·skip, 결과 파일을 함께 남긴다. 소프트웨어 시험 통과와 실차 적용 승인·측정 결과를 구분한다.
 
-이번 테스트 합계는 **56개, 실패 0·오류 0·skip 0**이다. CTest wrapper 3개를 여기에 더하지 않는다. 통합 시험은 0.15 m/s, yaw rate 0/±0.03 rad/s 요청에서 DBW 속도 0.15 m/s와 조향 0/±0.106199 rad를 확인했다. reference timeout과 status 중단 시 중립, 하드웨어 unconfigured·interface 사용 불가, 정상 feedback 복귀만으로 이동하지 않는 것도 통과했다. 주기 수치는 이 소프트웨어 실행의 짧은 관측 구간 결과이며 실차 timing 보증이 아니다.
+11/30 테스트 합계는 **56개, 실패 0·오류 0·skip 0**이다. CTest wrapper 3개를 여기에 더하지 않는다. 통합 시험은 0.15 m/s, yaw rate 0/±0.03 rad/s 요청에서 DBW 속도 0.15 m/s와 조향 0/±0.106199 rad를 확인했다. reference timeout과 status 중단 시 중립, 하드웨어 unconfigured·interface 사용 불가, 정상 feedback 복귀만으로 이동하지 않는 것도 통과했다. 주기 수치는 이 소프트웨어 실행의 짧은 관측 구간 결과이며 실차 timing 보증이 아니다.
 
 근거: [집계·소스 해시](../../../docs/build/evidence/mitt-hardware-2026-11-30/run-01/summary.json), [controller 왕복 결과](../../../docs/build/evidence/mitt-hardware-2026-11-30/run-01/controller-round-trip.json), [URDF 계약](../../../docs/build/evidence/mitt-hardware-2026-11-30/run-01/urdf-contract.json), [시행착오 기록](../../../docs/experiment-log.md#e40-mitt-hardware).
 
@@ -265,7 +288,7 @@ mitt_hardware/
 ├── CMakeLists.txt                # C++17 library·plugin export·자동 시험
 ├── package.xml                   # ament/ROS 의존성
 ├── mitt_hardware.xml             # pluginlib 이름과 C++ 타입 연결
-├── config/vehicles.yaml          # 미확인 실차 보정값·운영 한계
+├── config/vehicles.yaml          # firmware 확인·실차 보정값·운영 한계
 ├── include/mitt_hardware/
 │   ├── dbw_core.hpp              # ROS와 분리한 변환·피드백 API
 │   └── mitt_system.hpp           # SystemInterface lifecycle·통신 선언
@@ -286,7 +309,7 @@ mitt_hardware/
 - 이 패키지는 공식 인터페이스를 구현한 팀 코드이며, Nav2·ros2_control·micro-ROS·Teensy firmware 전체를 새로 개발했다는 뜻이 아니다.
 - 구현·테스트·문서 작성에 Codex를 보조 도구로 사용했다. 제출자는 소스와 실제 시험 근거를 검토하고 동작·한계를 설명해야 한다.
 
-## 9. 2026-12-08 통합 재검증
+## 10. 2026-12-08 통합 재검증
 
 팀 main `aed917f`와 upstream `033fefa`를 반영한 Humble 격리 작업공간에서 **63개 통과**했다.
 core 28 + plugin 32 + 공식 controller 왕복 1 + 합성 Joy default/bench 2이며 실패·skip은 없다.
@@ -294,3 +317,12 @@ Humble discovery API를 잘못 사용한 최초 teleop 시험 실패와 수정 �
 [이번 집계·소스 해시](../../../docs/build/evidence/stack-sync-2026-12-08/run-01/summary.json),
 [시행착오 E44](../../../docs/experiment-log.md#e44-upstream-sensor-f710).
 이는 실제 F710 USB·RC takeover·Teensy·차량 시험이 아니다. 기존 11/30의 56개 결과와 구분한다.
+
+## 11. 2026-12-10 firmware 변경 대응
+
+팀 main `fe5c6ee`를 통합하고 실제 flash 확인 조건·해시 형식 검증을 추가했다.
+기존 ROS 시험 fixture에 합성 승인값을 명시하고 거부 11개·허용 1개를 추가했으나,
+**이번 소스의 Humble C++/ROS 시험과 새 노트북 빌드는 아직 미실행**이다. 앞선 63 PASS를 이번 변경 결과로 해석하지 않는다.
+호스트에서는 환경·clone 보호·bench 분석 42개가 통과했다.
+[이번 검증 범위](../../../docs/build/evidence/firmware-sync-2026-12-10/run-01/summary.json),
+[새 노트북 재현 절차](../../../docs/real-world-test-guide.md#software-test)를 따른다.

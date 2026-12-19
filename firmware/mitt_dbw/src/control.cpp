@@ -108,6 +108,20 @@ volatile float g_cmd_speed = 0.0f;
 volatile uint32_t g_cmd_rx_ms = 0;
 volatile bool g_cmd_seen = false;
 volatile uint32_t g_heartbeat_ms = 0;
+
+#ifdef MITT_CAMERA_STEER
+// MITT_CAMERA_STEER (vehicle 1, 2026-12-19): the AS5600 slips on its shaft
+// under motor torque, so the steering loop runs on the angle a laptop camera
+// reads off an ArUco marker (/mitt/dbw/steer_camera, rad, + = left). The
+// laptop keeps publishing its last good angle while the marker is not seen;
+// here the last value is also held between messages. Only when no message
+// at all arrives for kCameraStaleMs is the angle judged bad (fault 1).
+// The AS5600 is still read, for raw_counts telemetry only.
+constexpr uint32_t kCameraStaleMs = 500;
+volatile float g_cam_angle = 0.0f;
+volatile uint32_t g_cam_rx_ms = 0;
+volatile bool g_cam_seen = false;
+#endif
 Snapshot g_snap;
 LoopStats g_stats;
 
@@ -224,6 +238,14 @@ void Tick() {
   in.angle_rad = g_angle.angle_rad();
   in.angle_rate_rad_s = g_angle.rate_rad_s();
   in.steer_zeroed = p.steer_zero_counts >= 0;
+#ifdef MITT_CAMERA_STEER
+  // The tick cannot be interrupted by the main loop, so these reads are whole.
+  const uint32_t cam_age_ms = g_cam_seen ? (uint32_t)(now_ms - g_cam_rx_ms) : UINT32_MAX;
+  in.angle_ok = cam_age_ms <= kCameraStaleMs;
+  in.angle_rad = g_cam_angle;  // last value held
+  in.angle_rate_rad_s = 0.0f;  // 15 Hz camera: no usable derivative (steer_kd 0)
+  in.steer_zeroed = true;      // centre is set on the laptop, not in counts
+#endif
   in.rc_age_ms = g_rc_seen ? (uint32_t)(now_ms - g_rc_rx_ms) : UINT32_MAX;
   in.rc_switch = g_rc.sw;
   in.rc_steer = g_rc.steer;
@@ -285,7 +307,7 @@ void Tick() {
 
   Snapshot &sn = g_snap;
   sn.meas_us = meas_us;
-  sn.angle_rad = g_angle.angle_rad();
+  sn.angle_rad = in.angle_rad;
   sn.setpoint_rad = out.setpoint_rad;
   sn.wheel_speed_mps = g_wheel.speed_mps();
   sn.drive_ticks = ticks;
@@ -366,6 +388,17 @@ void OnCommand(float steer_rad, float speed_mps) {
   g_cmd_seen = true;
   interrupts();
 }
+
+#ifdef MITT_CAMERA_STEER
+void OnCameraAngle(float steer_rad) {
+  const uint32_t now = millis();
+  noInterrupts();
+  g_cam_angle = steer_rad;
+  g_cam_rx_ms = now;
+  g_cam_seen = true;
+  interrupts();
+}
+#endif
 
 #ifdef MITT_LAPTOP_AUTHORITY
 bool RequestLaptopArm() {

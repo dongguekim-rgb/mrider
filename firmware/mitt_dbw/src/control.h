@@ -71,6 +71,9 @@ void Begin(const dbw::Params &p);
 void SetParams(const dbw::Params &p);
 dbw::Params GetParams();
 void OnCommand(float steer_rad, float speed_mps);  // a DbwCommand arrived
+#ifdef MITT_CAMERA_STEER
+void OnCameraAngle(float steer_rad);  // a camera steering angle arrived
+#endif
 #ifdef MITT_LAPTOP_AUTHORITY
 bool RequestLaptopArm();  // true only if the control tick accepted the request
 #endif

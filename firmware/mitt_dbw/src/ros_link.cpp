@@ -25,6 +25,7 @@
 #include <rclc_parameter/rclc_parameter.h>
 #include <rmw_microros/rmw_microros.h>
 #include <sensor_msgs/msg/imu.h>
+#include <std_msgs/msg/float32.h>
 #include <std_msgs/msg/string.h>
 #include <std_srvs/srv/trigger.h>
 
@@ -103,6 +104,10 @@ rcl_publisher_t g_status_pub;
 rcl_publisher_t g_imu_pub;
 rcl_publisher_t g_event_pub;
 rcl_subscription_t g_cmd_sub;
+#ifdef MITT_CAMERA_STEER
+rcl_subscription_t g_cam_sub;
+std_msgs__msg__Float32 g_cam_msg;
+#endif
 rcl_service_t g_zero_srv;
 rcl_service_t g_save_srv;
 #ifdef MITT_LAPTOP_AUTHORITY
@@ -189,6 +194,14 @@ void OnCommand(const void *msgin) {
   if (!isfinite(m->steering_angle) || !isfinite(m->speed)) return;
   control::OnCommand(m->steering_angle, m->speed);
 }
+
+#ifdef MITT_CAMERA_STEER
+void OnCamera(const void *msgin) {
+  const auto *m = static_cast<const std_msgs__msg__Float32 *>(msgin);
+  if (!isfinite(m->data)) return;  // dropped, so staleness does its job
+  control::OnCameraAngle(m->data);
+}
+#endif
 
 bool OnParam(const Parameter *old_p, const Parameter *new_p, void *) {
   if (old_p == NULL || new_p == NULL) return false;  // no create, no delete
@@ -315,6 +328,9 @@ bool Create() {
   g_imu_pub = rcl_get_zero_initialized_publisher();
   g_event_pub = rcl_get_zero_initialized_publisher();
   g_cmd_sub = rcl_get_zero_initialized_subscription();
+#ifdef MITT_CAMERA_STEER
+  g_cam_sub = rcl_get_zero_initialized_subscription();
+#endif
   g_zero_srv = rcl_get_zero_initialized_service();
   g_save_srv = rcl_get_zero_initialized_service();
 #ifdef MITT_LAPTOP_AUTHORITY
@@ -343,6 +359,11 @@ bool Create() {
   RCCHECK(rclc_subscription_init_best_effort(
       &g_cmd_sub, &g_node, ROSIDL_GET_MSG_TYPE_SUPPORT(mitt_msgs, msg, DbwCommand),
       "/mitt/dbw/command"));
+#ifdef MITT_CAMERA_STEER
+  RCCHECK(rclc_subscription_init_best_effort(
+      &g_cam_sub, &g_node, ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Float32),
+      "/mitt/dbw/steer_camera"));
+#endif
   RCCHECK(rclc_service_init_default(&g_zero_srv, &g_node,
                                     ROSIDL_GET_SRV_TYPE_SUPPORT(std_srvs, srv, Trigger),
                                     "/mitt_dbw/zero_steering"));
@@ -362,6 +383,9 @@ bool Create() {
   if (!FillParams()) return false;
 
   size_t handles = 1 + 2 + RCLC_EXECUTOR_PARAMETER_SERVER_HANDLES;
+#ifdef MITT_CAMERA_STEER
+  handles += 1;
+#endif
 #ifdef MITT_LAPTOP_AUTHORITY
   handles += 1;
 #endif
@@ -371,6 +395,10 @@ bool Create() {
   RCCHECK(rclc_executor_init(&g_exec, &g_support.context, handles, &g_alloc));
   RCCHECK(rclc_executor_add_subscription(&g_exec, &g_cmd_sub, &g_cmd_msg, OnCommand,
                                          ON_NEW_DATA));
+#ifdef MITT_CAMERA_STEER
+  RCCHECK(rclc_executor_add_subscription(&g_exec, &g_cam_sub, &g_cam_msg, OnCamera,
+                                         ON_NEW_DATA));
+#endif
   RCCHECK(rclc_executor_add_service(&g_exec, &g_zero_srv, &g_zero_req, &g_zero_res, OnZero));
   RCCHECK(rclc_executor_add_service(&g_exec, &g_save_srv, &g_save_req, &g_save_res, OnSave));
 #ifdef MITT_LAPTOP_AUTHORITY
@@ -420,6 +448,9 @@ void Destroy() {
   BestEffort(rcl_service_fini(&g_hang_srv, &g_node));
 #endif
   BestEffort(rcl_subscription_fini(&g_cmd_sub, &g_node));
+#ifdef MITT_CAMERA_STEER
+  BestEffort(rcl_subscription_fini(&g_cam_sub, &g_node));
+#endif
   BestEffort(rcl_publisher_fini(&g_event_pub, &g_node));
   BestEffort(rcl_publisher_fini(&g_imu_pub, &g_node));
   BestEffort(rcl_publisher_fini(&g_status_pub, &g_node));
@@ -488,6 +519,9 @@ void PublishDiag() {
 void InitMessages() {
   memset(&g_status_msg, 0, sizeof(g_status_msg));
   memset(&g_cmd_msg, 0, sizeof(g_cmd_msg));
+#ifdef MITT_CAMERA_STEER
+  memset(&g_cam_msg, 0, sizeof(g_cam_msg));
+#endif
   memset(&g_event_msg, 0, sizeof(g_event_msg));
   memset(&g_zero_res, 0, sizeof(g_zero_res));
   memset(&g_save_res, 0, sizeof(g_save_res));

@@ -47,6 +47,7 @@ struct VehicleCommand
 {
   double steering_angle;  // rad, configured firmware measurement basis
   double speed;           // signed m/s, rear axle centre
+  bool steering_clamped = false;  // the request exceeded max_steering_angle
 };
 
 // Convert the controller's Ackermann pair to one DBW steering/speed request.

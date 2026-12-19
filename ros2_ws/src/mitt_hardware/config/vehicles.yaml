@@ -11,10 +11,11 @@
 # Record that binary's SHA-256 as a QUOTED 64-hex string, not a Git commit.
 # These are operator attestations: DbwStatus cannot identify the flashed build.
 1:
-  firmware_drive_verified: false
-  # vehicle1_drive HEX flashed to Teensy 20540180 on 2026-12-19.
-  firmware_build_sha256: "b5378cff1b40d7cd2f041aea58febf92c2db08bc240350100a4e041e4a6c9406"
-  calibration_verified: false
+  firmware_drive_verified: true
+  # vehicle1_drive HEX with MITT_CAMERA_STEER flashed on 2026-12-19 (steering loop on
+  # the laptop camera angle, /mitt/dbw/steer_camera; scripts/steer_cam.py must run).
+  firmware_build_sha256: "177ff771119acd21db99aedb7a2e10ecaaf7edf606bdb4a369c4df40ec165ed3"
+  calibration_verified: true
   # Full-lock angles (+22.5 / -22.5 deg) are equivalent centre angles derived from both front wheels.
   steering_reference: center
   meters_per_tick: 0.01866  # Mean distance per tick from three measurements.

@@ -130,11 +130,17 @@ VehicleCommand to_dbw(const JointCommand & command, const Config & config)
     config.steering_pair_tolerance + kNumericalTolerance,
     "front steering commands disagree on equivalent centre angle");
   // Check each proposed centre angle before combining; averaging a violating
-  // wheel with a smaller request must not conceal the violation.
-  require(std::max(std::abs(left_centre), std::abs(right_centre)) <=
-    config.max_steering_angle + kNumericalTolerance,
-    "steering command exceeds calibrated centre-angle limit");
-  const double curvature = (left_curvature + right_curvature) / 2.0;
+  // wheel with a smaller request must not conceal the violation. Over the
+  // limit the request is clamped to the limit, not refused (vehicle 1,
+  // 2026-12-19): at a Nav2 start the smoothed speed is near zero while the
+  // yaw rate is not, so the controller asks for a near-90 degree angle and a
+  // refusal latched the DBW stopped on the first goal.
+  const bool clamped = std::max(std::abs(left_centre), std::abs(right_centre)) >
+    config.max_steering_angle + kNumericalTolerance;
+  const double curvature = clamped ?
+    std::copysign(std::tan(config.max_steering_angle) / config.wheelbase,
+    left_centre + right_centre) :
+    (left_curvature + right_curvature) / 2.0;
   const double output_angle = wheel_angle(curvature, reference_offset(config), config.wheelbase);
   require(std::abs(output_angle) <= kFirmwareAngleLimit + kNumericalTolerance,
     "steering command exceeds firmware angle limit");
@@ -153,13 +159,15 @@ VehicleCommand to_dbw(const JointCommand & command, const Config & config)
     "vehicle speed exceeds configured limit");
   require(config.allow_reverse || (left_speed >= 0.0 && right_speed >= 0.0),
     "reverse command is disabled");
+  // The rear pair was computed for the unclamped curvature, so it is only
+  // checked against the steering when nothing was clamped.
   const double expected_left = speed * (1.0 - curvature * half_track);
   const double expected_right = speed * (1.0 + curvature * half_track);
-  require(std::max(std::abs(left_speed - expected_left),
+  require(clamped || std::max(std::abs(left_speed - expected_left),
     std::abs(right_speed - expected_right)) <=
     config.rear_speed_tolerance + kNumericalTolerance,
     "rear wheel commands disagree with steering curvature");
-  return {output_angle, speed};
+  return {output_angle, speed, clamped};
 }
 
 FeedbackTracker::FeedbackTracker(const Config & config)

@@ -422,6 +422,11 @@ hardware_interface::return_type MittSystem::write(const rclcpp::Time &, const rc
     message.steering_angle = static_cast<float>(command.steering_angle);
     message.speed = static_cast<float>(command.speed);
     publisher_->publish(message);
+    if (command.steering_clamped) {
+      RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 2000,
+        "steering command over the calibrated limit, clamped to %.3f rad",
+        command.steering_angle);
+    }
   } catch (const std::exception & error) {return fail(error.what());}
   return Return::OK;
 }

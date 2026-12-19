@@ -132,7 +132,9 @@ controller_server:
 
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
-      desired_linear_vel: 0.6       # well under the 1.4 m/s cap; <= walking speed
+      # 0.3 for the first real-vehicle goals (vehicle 1, 2026-12-19): 0.6 was over
+      # MittSystem's 0.5 m/s max_speed, which stops the DBW on the first command.
+      desired_linear_vel: 0.3
       lookahead_dist: 0.8
       min_lookahead_dist: 0.4
       max_lookahead_dist: 1.2
@@ -386,8 +388,8 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.6, 0.0, 1.0]
-    min_velocity: [-0.6, 0.0, -1.0]
+    max_velocity: [0.3, 0.0, 1.0]   # matches desired_linear_vel, under max_speed 0.5
+    min_velocity: [-0.3, 0.0, -1.0]
     max_accel: [1.0, 0.0, 2.0]
     max_decel: [-1.5, 0.0, -2.0]
     odom_topic: /ackermann_steering_controller/odometry

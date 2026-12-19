@@ -139,12 +139,20 @@ TEST(DbwConversion, RejectsNaNInfinityAndNinetyDegreeSteering)
     std::invalid_argument);
 }
 
-TEST(DbwConversion, RejectsOverLimitInsteadOfClamping)
+TEST(DbwConversion, ClampsOverLimitSteeringButStillRefusesOverSpeed)
 {
-  const double curvature = std::tan(0.26);
-  const JointCommand input{std::atan(curvature / (1.0 - 0.5 * curvature)),
-    std::atan(curvature / (1.0 + 0.5 * curvature)), 0.0, 0.0};
-  EXPECT_THROW(to_dbw(input, configuration()), std::invalid_argument);
+  for (double sign : {1.0, -1.0}) {
+    // 1.0 rad centre angle with rear speeds that do not match the clamped
+    // curvature: the Nav2 start case (speed near zero, yaw rate not).
+    const double curvature = sign * std::tan(1.0);
+    const JointCommand input{std::atan(curvature / (1.0 - 0.5 * curvature)),
+      std::atan(curvature / (1.0 + 0.5 * curvature)), 0.1, 0.1};
+    const auto output = to_dbw(input, configuration());
+    EXPECT_TRUE(output.steering_clamped);
+    EXPECT_NEAR(output.steering_angle, sign * 0.25, 1e-12);
+    EXPECT_NEAR(output.speed, 0.01, 1e-12);
+  }
+  EXPECT_FALSE(to_dbw(left_turn(), configuration()).steering_clamped);
   EXPECT_THROW(to_dbw({0.0, 0.0, 5.01, 5.01}, configuration()), std::invalid_argument);
 }
 

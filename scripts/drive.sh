@@ -9,8 +9,9 @@
 # ros2_control + LiDAR, AMCL + EKF, Nav2 and RViz
 # (ros2_ws/src/mitt_bringup/launch/drive.launch.py). Then, by hand:
 #
-#   1. RViz: 2D Pose Estimate where the vehicle stands on the map.
-#   2. Someone at the E-stop. Arm:
+#   1. Someone at the E-stop.
+#   2. RViz: 2D Pose Estimate where the vehicle stands on the map. This ARMS
+#      the DBW (scripts/arm_on_pose.py). With auto_arm:=false, arm by hand:
 #        ros2 service call /mitt_dbw/arm std_srvs/srv/Trigger
 #   3. RViz: 2D Goal Pose.
 #

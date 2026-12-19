@@ -169,6 +169,8 @@ controller_server:
       # a path - so this was inert until the planner changed. Together they are
       # what lets the vehicle back out of a dead end instead of waiting for a
       # human. See the note on reverse under planner_server.
+      # false 2026-12-19, true again 2026-12-20 with REEDS_SHEPP and MittSystem
+      # allow_reverse true (vehicle 1 operator request: 3-point turns).
       allow_reversing: true
 
       use_cost_regulated_linear_velocity_scaling: false
@@ -294,6 +296,12 @@ planner_server:
 
       # REEDS_SHEPP permits reverse segments; DUBIN is forward-only. This is
       # the switch that actually grants the vehicle a reverse manoeuvre.
+      #
+      # DUBIN 2026-12-19 (vehicle 1, first floor goals): with allow_reverse false
+      # in MittSystem, a REEDS_SHEPP plan that backed up 0.6 m for a goal 3 m
+      # straight ahead stopped the DBW at once. Back to REEDS_SHEPP 2026-12-20,
+      # together with allow_reverse true in mitt_hardware/config/vehicles.yaml
+      # and allow_reversing true in FollowPath. Real-car reverse is unproven.
       motion_model_for_search: "REEDS_SHEPP"
 
       # Must stay >= the vehicle's turning radius, with margin. That radius is

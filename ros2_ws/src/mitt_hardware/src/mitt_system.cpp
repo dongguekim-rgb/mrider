@@ -134,6 +134,16 @@ CallbackReturn MittSystem::on_init(const hardware_interface::HardwareInfo & info
     config_.rear_speed_tolerance = number(info, "rear_speed_tolerance", "0.05");
     // Plausibility bound for measured manual motion is independent of the autonomous speed cap.
     config_.max_tick_speed = number(info, "max_tick_speed", "3.0");
+    config_.feedback_steering_tolerance = number(info, "feedback_steering_tolerance", "0.02");
+    config_.measured_steering_stop =
+      boolean(parameter(info, "measured_steering_stop", "true"));
+    config_.steering_stall_stop =
+      boolean(parameter(info, "steering_stall_stop", "true"));
+    config_.rear_split_check = boolean(parameter(info, "rear_split_check", "true"));
+    config_.max_write_gap = number(info, "max_write_gap", "0.1");
+    if (!(config_.max_write_gap >= 0.05 && config_.max_write_gap <= 0.5)) {
+      throw std::invalid_argument("max_write_gap must be within [0.05, 0.5] s");
+    }
     const auto reference = parameter(info, "steering_reference");
     if (reference == "center") {config_.steering_reference = SteeringReference::Center;}
     else if (reference == "left") {config_.steering_reference = SteeringReference::Left;}
@@ -274,7 +284,9 @@ void MittSystem::receive_status(Status::ConstSharedPtr message)
       if (buffer_.generation &&
         std::chrono::duration<double>(received - buffer_.received).count() > config_.status_timeout)
       {buffer_.error = "DbwStatus reception gap";}
-      if (message->faults) {buffer_.error = "DbwStatus faults=" + std::to_string(message->faults);}
+      if (stopping_faults(message->faults)) {
+        buffer_.error = "DbwStatus faults=" + std::to_string(message->faults);
+      }
       if (runtime_autonomous_seen_ && message->mode != Status::MODE_AUTONOMOUS) {
         buffer_.error = "autonomous authority lost";
       }
@@ -286,6 +298,19 @@ void MittSystem::receive_status(Status::ConstSharedPtr message)
     ++buffer_.generation;
     // Do not clear an error on receipt of a later good message: reconfigure is required.
   } catch (const std::exception & error) {buffer_.error = error.what();}
+}
+
+std::uint16_t MittSystem::stopping_faults(std::uint16_t faults) const
+{
+  // FAULT_AT_LIMIT is the firmware's measured steering past its stop; it already
+  // refuses effort further out. With measured_steering_stop off it does not stop
+  // the DBW here either (camera-steer spikes, vehicle 1, 2026-12-20).
+  if (!config_.measured_steering_stop) {faults &= ~Status::FAULT_AT_LIMIT;}
+  // FAULT_STALL: the firmware already backs the steering off to low effort for
+  // 1 s and recovers by itself. With steering_stall_stop off that does not end
+  // the run (vehicle 1, 2026-12-20: full lock at standstill stalled).
+  if (!config_.steering_stall_stop) {faults &= ~Status::FAULT_STALL;}
+  return faults;
 }
 
 MittSystem::Snapshot MittSystem::snapshot()
@@ -304,7 +329,7 @@ std::string MittSystem::validate_snapshot(const Snapshot & sample, bool allow_st
     return "DbwStatus timeout (receive age or measurement stamp)";
   }
   if (stamp_age < -config_.future_tolerance) {return "DbwStatus stamp is in the future";}
-  const auto faults = sample.message.faults;
+  const auto faults = stopping_faults(sample.message.faults);
   if (faults && !(allow_stale_fault && faults == Status::FAULT_SETPOINT_STALE)) {
     return "DbwStatus faults=" + std::to_string(faults);
   }
@@ -406,8 +431,14 @@ hardware_interface::return_type MittSystem::write(const rclcpp::Time &, const rc
     // A new sample can arrive between read() and write(); validate its physical
     // feedback too, before using it as permission for a moving command.
     apply_feedback(sample);
-    if (command_claimed_ && std::chrono::duration<double>(now - last_write_).count() > 0.1) {
-      return fail("controller write gap exceeded 100 ms");
+    const double write_gap = std::chrono::duration<double>(now - last_write_).count();
+    // Only while the firmware is AUTONOMOUS: before arming it ignores our
+    // commands, and Nav2's start-up burst stalled this loop >300 ms (2026-12-20).
+    if (command_claimed_ && sample.message.mode == Status::MODE_AUTONOMOUS &&
+      write_gap > config_.max_write_gap)
+    {
+      return fail("controller write gap " + std::to_string(static_cast<int>(write_gap * 1000.0)) +
+        " ms exceeded " + std::to_string(static_cast<int>(config_.max_write_gap * 1000.0)) + " ms");
     }
     last_write_ = now;
     if (!command_claimed_ || sample.message.mode != Status::MODE_AUTONOMOUS) {
@@ -489,7 +520,14 @@ CallbackReturn MittSystem::on_deactivate(const rclcpp_lifecycle::State &)
 {
   active_ = command_claimed_ = false;
   commands_.fill(0.0);
-  states_.fill(std::numeric_limits<double>::quiet_NaN());
+  // Hold the last measured positions and report zero velocity: the DBW has just
+  // been sent neutral. All-NaN made the steering controller skip its odometry
+  // update and keep publishing the last twist, which the EKF integrated forever
+  // (vehicle 1, 2026-12-20: RViz pose ran away while the car stood still).
+  // Joints never measured stay NaN.
+  for (size_t i = 3; i < states_.size(); i += 2) {
+    states_[i] = std::isfinite(states_[i - 1]) ? 0.0 : std::numeric_limits<double>::quiet_NaN();
+  }
   {
     std::lock_guard<std::mutex> lock(buffer_mutex_);
     runtime_monitoring_ = runtime_autonomous_seen_ = false;

@@ -21,9 +21,10 @@ Start order (each step waits for the one before, because the hardware plugin
 refuses to activate on a DBW that reports a fault):
 
     0 s   micro-ROS agent (Teensy), camera steering node (scripts/steer_cam.py)
-          then steer_kp / steer_ki set on the Teensy (RAM only, not EEPROM)
-    6 s   real bringup: ros2_control + mitt_hardware, LiDAR, twist_mux
-   16 s   AMCL + EKF on the map, Nav2, RViz
+          then steer_kp / steer_ki set on the Teensy (RAM only, not EEPROM);
+          retried for 30 s, and this is what waits for the Teensy to join
+   +2 s   real bringup: ros2_control + mitt_hardware, LiDAR, twist_mux
+  +12 s   AMCL + EKF on the map;  +20 s Nav2;  +28 s RViz
 
 With no map:= the newest *.yaml in <repo>/config/maps is loaded (by file
 modification time), and the launch prints which one. Save a new map there
@@ -45,7 +46,9 @@ import sys
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
-from launch.actions import ExecuteProcess, OpaqueFunction, Shutdown, TimerAction
+from launch.actions import ExecuteProcess, OpaqueFunction, RegisterEventHandler, Shutdown
+from launch.actions import TimerAction
+from launch.event_handlers import OnProcessExit
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -57,8 +60,9 @@ sys.path.insert(0, os.path.join(
     get_package_share_directory('mitt_description'), 'config'))
 import vehicle_config  # noqa: E402
 
-REAL_DELAY_S = 6.0       # after the agent and the camera angle are up
+REAL_DELAY_S = 2.0       # after the gains are set (Teensy connected), for the camera angle
 CONSUMER_DELAY_S = 10.0  # after the real bringup
+CONSUMER_STAGGER_S = 8.0  # AMCL+EKF, then Nav2, then RViz
 
 
 def _repo():
@@ -88,6 +92,23 @@ def _newest_map():
     if not maps:
         raise RuntimeError(f'[drive] no map given and no *.yaml in {_maps_dir()}')
     return maps[-1]
+
+
+def _staggered(vehicle, consumers, start_s):
+    """Start each consumer CONSUMER_STAGGER_S after the previous one.
+
+    All at once, the start-up burst of AMCL + Nav2 + RViz has delayed DbwStatus
+    past status_timeout and stopped the DBW (vehicle 1, 2026-12-19). Each is
+    wrapped on its own in the masked-scan remap, inside its timer, so the
+    remap is in scope when the timer fires; the mask node starts once.
+    """
+    masked = with_mapping_scan(vehicle, [])
+    actions = masked[:-1] if len(masked) > 1 else []
+    for k, consumer in enumerate(consumers):
+        wrapped = with_mapping_scan(vehicle, [consumer])
+        actions.append(TimerAction(period=start_s + k * CONSUMER_STAGGER_S,
+                                   actions=[wrapped[-1]]))
+    return actions
 
 
 def _drive(context, *_args, **_kwargs):
@@ -120,14 +141,24 @@ def _drive(context, *_args, **_kwargs):
             name='steer_cam', output='screen',
             # No camera angle means no steering: stop everything, loudly.
             on_exit=Shutdown(reason='steer_cam exited (camera unplugged?)')))
+    if arg('auto_arm').lower() == 'true':
+        # A 2D Pose Estimate arms the DBW (scripts/arm_on_pose.py says when not).
+        early.append(ExecuteProcess(
+            cmd=[sys.executable, str(_repo() / 'scripts' / 'arm_on_pose.py')],
+            name='arm_on_pose', output='screen'))
+    # RViz text at the goal: PATH OK, or NO PATH - pick another goal.
+    early.append(ExecuteProcess(
+        cmd=[sys.executable, str(_repo() / 'scripts' / 'goal_feedback.py')],
+        name='goal_feedback', output='screen'))
     # The Teensy keeps its gains in RAM until save_params; a reboot restores
     # EEPROM. Retry until its parameter server is up (agent session).
     gains = ' && '.join(
         f'ros2 param set /mitt_dbw {name} {arg(name)}' for name in ('steer_kp', 'steer_ki'))
-    early.append(ExecuteProcess(
+    gains_proc = ExecuteProcess(
         cmd=['bash', '-c', f'for i in $(seq 30); do {gains} && exit 0; sleep 1; done; '
                            'echo "[drive] could not set steering gains" >&2; exit 1'],
-        name='dbw_gains', output='screen'))
+        name='dbw_gains', output='screen')
+    early.append(gains_proc)
 
     captured_rviz = arg('rviz')
     real_arguments = {
@@ -145,7 +176,7 @@ def _drive(context, *_args, **_kwargs):
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution([
                 FindPackageShare('mitt_navigation'), 'launch', 'localization.launch.py'])),
-            launch_arguments={'use_sim_time': 'false', 'ekf': 'true',
+            launch_arguments={'use_sim_time': 'false', 'ekf': 'true', 'imu': 'false',
                               'map': str(map_file)}.items(),
         ),
         IncludeLaunchDescription(
@@ -156,7 +187,7 @@ def _drive(context, *_args, **_kwargs):
         Node(
             package='rviz2', executable='rviz2', name='drive_rviz',
             arguments=['-d', PathJoinSubstitution([
-                FindPackageShare('mitt_bringup'), 'rviz', 'mapping.rviz'])],
+                FindPackageShare('mitt_bringup'), 'rviz', 'drive.rviz'])],
             parameters=[{'use_sim_time': False}],
             condition=IfCondition(captured_rviz),
             output='screen',
@@ -166,9 +197,16 @@ def _drive(context, *_args, **_kwargs):
     # DBW status past status_timeout during activation and the hardware
     # stopped (vehicle 1, 2026-12-19). Start them once the hardware is up.
     return [LogInfo(msg=f'[drive] map: {map_file}  Teensy: {dbw_port}'), *early,
-            TimerAction(period=REAL_DELAY_S, actions=[real]),
-            TimerAction(period=REAL_DELAY_S + CONSUMER_DELAY_S,
-                        actions=with_mapping_scan(vehicle, consumers))]
+            # The gains can only be set once the Teensy has joined through
+            # the agent, so their success is the go signal for everything
+            # that needs DbwStatus. No Teensy in 30 s: stop, saying so.
+            RegisterEventHandler(OnProcessExit(
+                target_action=gains_proc,
+                on_exit=lambda event, _ctx: [
+                    TimerAction(period=REAL_DELAY_S, actions=[real]),
+                    *_staggered(vehicle, consumers, REAL_DELAY_S + CONSUMER_DELAY_S),
+                ] if event.returncode == 0 else [Shutdown(
+                    reason='Teensy did not join the agent in 30 s: replug it and retry')]))]
 
 
 def generate_launch_description():
@@ -187,6 +225,10 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'camera_steer', default_value='true',
             description='Run scripts/steer_cam.py (firmware built with MITT_CAMERA_STEER).'),
+        DeclareLaunchArgument(
+            'auto_arm', default_value='true',
+            description='Arm the DBW on every RViz 2D Pose Estimate (scripts/arm_on_pose.py). '
+                        'false: arm by hand with the /mitt_dbw/arm service.'),
         DeclareLaunchArgument('steer_kp', default_value='1.0'),
         DeclareLaunchArgument('steer_ki', default_value='3.0'),
         DeclareLaunchArgument('dbw_baud', default_value='115200'),

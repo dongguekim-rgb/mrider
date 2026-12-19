@@ -41,28 +41,48 @@ miserable to diagnose, and the second publisher is usually something somebody
 started "just to see".
 """
 
+import os
+import tempfile
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
+import yaml
+
+
+def _ekf(context):
+    params = os.path.join(
+        get_package_share_directory("mitt_localization"), "config", "ekf_indoor.yaml")
+    if LaunchConfiguration("imu").perform(context).lower() != "true":
+        # imu:=false - wheel odometry only. robot_localization has no "off"
+        # switch per sensor, so the imu0* keys are dropped from a copy.
+        # Vehicle 1, 2026-12-20: its BNO085 is not found on I2C.
+        with open(params) as f:
+            config = yaml.safe_load(f)
+        node = config["ekf_filter_node"]["ros__parameters"]
+        for key in [k for k in node if k.startswith("imu0")]:
+            del node[key]
+        out = tempfile.NamedTemporaryFile(
+            "w", prefix="mitt_ekf_no_imu_", suffix=".yaml", delete=False)
+        with out:
+            yaml.safe_dump(config, out)
+        params = out.name
+    return [Node(
+        package="robot_localization",
+        executable="ekf_node",
+        name="ekf_filter_node",
+        output="screen",
+        parameters=[params, {"use_sim_time": LaunchConfiguration("use_sim_time")}],
+    )]
 
 
 def generate_launch_description():
-    loc_pkg = FindPackageShare("mitt_localization")
-    use_sim_time = LaunchConfiguration("use_sim_time")
-
     return LaunchDescription([
         DeclareLaunchArgument("use_sim_time", default_value="true"),
-
-        Node(
-            package="robot_localization",
-            executable="ekf_node",
-            name="ekf_filter_node",
-            output="screen",
-            parameters=[
-                PathJoinSubstitution([loc_pkg, "config", "ekf_indoor.yaml"]),
-                {"use_sim_time": use_sim_time},
-            ],
-        ),
+        DeclareLaunchArgument(
+            "imu", default_value="true",
+            description="Fuse /imu/data. false: wheel odometry only (real vehicle 1)."),
+        OpaqueFunction(function=_ekf),
     ])

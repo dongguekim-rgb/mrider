@@ -76,7 +76,8 @@ def _mapping(context, *_args, **_kwargs):
                 FindPackageShare('mitt_navigation'), 'launch', 'slam.launch.py',
             ])),
             # The existing SLAM launch owns the single included EKF instance.
-            launch_arguments={'use_sim_time': 'false', 'ekf': 'true'}.items(),
+            # imu false: vehicle 1's BNO085 is not found (2026-12-20); wheel odometry only.
+            launch_arguments={'use_sim_time': 'false', 'ekf': 'true', 'imu': 'false'}.items(),
         ),
         Node(
             package='rviz2', executable='rviz2', name='mapping_rviz',

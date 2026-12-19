@@ -139,6 +139,22 @@ TEST(DbwConversion, RejectsNaNInfinityAndNinetyDegreeSteering)
     std::invalid_argument);
 }
 
+TEST(DbwConversion, ClampsNinetyDegreeRequestsAtStandstillToFullLock)
+{
+  const auto config = configuration();
+  for (const double sign : {1.0, -1.0}) {
+    const double a = sign * 1.5707963267948966;
+    const auto out = to_dbw({a, a, 0.0, 0.0}, config);
+    EXPECT_TRUE(out.steering_clamped);
+    EXPECT_GT(out.steering_angle * sign, 0.0);
+    EXPECT_DOUBLE_EQ(out.speed, 0.0);
+    // Past 90 deg on the inner wheel too.
+    const auto past = to_dbw({sign * 1.55, sign * 1.6, 0.0, 0.0}, config);
+    EXPECT_TRUE(past.steering_clamped);
+    EXPECT_DOUBLE_EQ(past.steering_angle, out.steering_angle);
+  }
+}
+
 TEST(DbwConversion, ClampsOverLimitSteeringButStillRefusesOverSpeed)
 {
   for (double sign : {1.0, -1.0}) {
@@ -168,6 +184,20 @@ TEST(DbwConversion, RejectsWrongRearSpeedDifferentialForTurn)
   input.left_rear_velocity = 4.4;
   input.right_rear_velocity = 3.6;
   EXPECT_THROW(to_dbw(input, configuration()), std::invalid_argument);
+}
+
+TEST(DbwConversion, RearSplitCheckOffSendsTheMeanSpeed)
+{
+  auto config = configuration();
+  config.rear_split_check = false;
+  auto input = left_turn();
+  input.left_rear_velocity = 4.4;
+  input.right_rear_velocity = 3.6;
+  const auto output = to_dbw(input, config);
+  EXPECT_NEAR(output.speed, to_dbw(left_turn(), configuration()).speed, 1e-12);
+  // The other rear checks stay on.
+  EXPECT_THROW(to_dbw({0.0, 0.0, -1.0, 1.0}, config), std::invalid_argument);
+  EXPECT_THROW(to_dbw({0.0, 0.0, 5.01, 5.01}, config), std::invalid_argument);
 }
 
 TEST(DbwConversion, ReverseRequiresExplicitOptIn)
@@ -295,7 +325,35 @@ TEST(DbwFeedback, RejectsNonfiniteOrPhysicallyImplausibleMeasurements)
   EXPECT_THROW(tracker.update({nan, 0.0, 0}, 0.0), std::invalid_argument);
   EXPECT_THROW(tracker.update({0.0, nan, 0}, 0.0), std::invalid_argument);
   EXPECT_THROW(tracker.update({0.0, 3.1, 0}, 0.0), std::invalid_argument);
-  EXPECT_THROW(tracker.update({0.28, 0.0, 0}, 0.0), std::invalid_argument);
+}
+
+TEST(DbwFeedback, IgnoresOverLimitSteeringSpikesShorterThanGlitchTimeout)
+{
+  FeedbackTracker tracker(configuration());
+  const auto held = tracker.update({0.1, 0.0, 0}, 0.0);
+  // 0.4 s past the limit (and one reading past 90 deg): ignored, last angle held.
+  for (int i = 0; i < 40; ++i) {
+    const double spike = i == 7 ? 2.0 : 0.28;
+    const auto state = tracker.update({spike, 0.0, 0}, 0.01);
+    EXPECT_DOUBLE_EQ(state.left_steer, held.left_steer);
+    EXPECT_DOUBLE_EQ(state.right_steer, held.right_steer);
+  }
+  // Back within the limit resets the timer.
+  EXPECT_NO_THROW(tracker.update({0.1, 0.0, 0}, 0.01));
+  for (int i = 0; i < 49; ++i) {EXPECT_NO_THROW(tracker.update({-0.28, 0.0, 0}, 0.01));}
+  EXPECT_THROW(tracker.update({-0.28, 0.0, 0}, 0.01), std::invalid_argument);
+}
+
+TEST(DbwFeedback, MeasuredSteeringStopOffOnlyHoldsTheLastAngle)
+{
+  auto config = configuration();
+  config.measured_steering_stop = false;
+  FeedbackTracker tracker(config);
+  const auto held = tracker.update({0.1, 0.0, 0}, 0.0);
+  for (int i = 0; i < 200; ++i) {
+    const auto state = tracker.update({0.28, 0.0, 0}, 0.01);
+    EXPECT_DOUBLE_EQ(state.left_steer, held.left_steer);
+  }
 }
 
 TEST(DbwFeedback, ResetEstablishesNewMeasuredPositionOrigin)

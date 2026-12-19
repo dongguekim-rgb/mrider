@@ -16,7 +16,7 @@
 
 import math
 
-from mitt_localization.scan_mask import ScanSectorMask
+from mitt_localization.scan_mask import FootprintMask, parse_footprint, ScanSectorMask
 import numpy as np
 import pytest
 from sensor_msgs.msg import LaserScan
@@ -86,3 +86,36 @@ def test_reject_malformed_scans():
     raw.intensities = [2.]
     with pytest.raises(ValueError, match='intensity count'):
         mask.apply(raw)
+
+
+VEHICLE1 = '[[0.76, 0.28], [0.76, -0.28], [-0.23, -0.28], [-0.23, 0.28]]'
+
+
+def test_footprint_drops_returns_on_the_body_from_any_angle():
+    """Laser at x=0.56 facing rearward (yaw 180 deg), as on vehicle 1."""
+    mask = FootprintMask(parse_footprint(VEHICLE1), 0.02)
+    # Beams at 0, 90, 180, 270 deg in laser_link; laser 0 deg points to base_link -x.
+    raw = make_scan(0, 90, [0.37, 0.25, 0.15, 0.31])
+    filtered = mask.apply(raw, 0.56, 0.0, math.pi)
+    # 0 deg:   x=0.19  on the body          -> dropped
+    # 90 deg:  y=-0.25 on the body          -> dropped
+    # 180 deg: x=0.71  on the body          -> dropped
+    # 270 deg: y=+0.31 0.03 m off the side  -> kept (margin 0.02)
+    np.testing.assert_allclose(filtered.ranges, [np.nan, np.nan, np.nan, 0.31])
+    assert list(filtered.intensities) == [0., 0., 0., 4.]
+    assert list(raw.intensities) == [1., 2., 3., 4.]
+
+
+def test_footprint_keeps_obstacles_off_the_body_and_invalid_rays_untouched():
+    mask = FootprintMask(parse_footprint(VEHICLE1), 0.02)
+    raw = make_scan(0, 90, [1.0, math.inf, 0.5, 0.29])
+    filtered = mask.apply(raw, 0.56, 0.0, math.pi)
+    # 0 deg x=-0.44 behind; 180 deg x=1.06 ahead; 270 deg y=0.29 within the margin.
+    np.testing.assert_allclose(filtered.ranges, [1.0, np.inf, 0.5, np.nan])
+
+
+@pytest.mark.parametrize('text', ['', '[[0, 0], [1, 0]]', '[[0, 0], [1, "a"], [1, 1]]',
+                                  '[[0, 0], [1, NaN], [1, 1]]', 'nonsense'])
+def test_bad_footprint_is_refused(text):
+    with pytest.raises(ValueError):
+        parse_footprint(text)

@@ -13,16 +13,29 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Publish a mapping scan with the configured mounting obstruction excluded."""
+"""Publish a mapping scan with the vehicle's own body excluded.
 
-from mitt_localization.scan_mask import ScanSectorMask
+Two masks, both on: the configured beam sector (the rack, by angle and
+range), and the footprint - every return whose end point falls on the body,
+whatever its angle. With a footprint set, no scan is published until the
+laser's mounting pose is known from TF: an unmasked scan puts the body into
+the map and the costmaps, and the planner then starts in collision.
+"""
+
+import math
+
+from mitt_localization.scan_mask import FootprintMask, parse_footprint, ScanSectorMask
 from rcl_interfaces.msg import ParameterDescriptor
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
+from tf2_ros import Buffer, TransformException, TransformListener
+
+SECTOR_PARAMS = ('angle_min_deg', 'angle_max_deg', 'min_self_range', 'max_self_range')
 
 
 class MaskLaserScan(Node):
@@ -30,15 +43,45 @@ class MaskLaserScan(Node):
 
     def __init__(self):
         super().__init__('mask_laser_scan')
-        params = self.declare_parameters('', [
-            ('angle_min_deg', Parameter.Type.DOUBLE, ParameterDescriptor(read_only=True)),
-            ('angle_max_deg', Parameter.Type.DOUBLE, ParameterDescriptor(read_only=True)),
-            ('min_self_range', 0.0, ParameterDescriptor(read_only=True)),
-            ('max_self_range', 0.0, ParameterDescriptor(read_only=True)),
-        ])
-        self.mask = ScanSectorMask(**{param.name: param.value for param in params})
+        # One descriptor per parameter: rclpy writes each one's type into it.
+        params = {p.name: p.value for p in self.declare_parameters('', [
+            (name, default, ParameterDescriptor(read_only=True)) for name, default in (
+                ('angle_min_deg', Parameter.Type.DOUBLE),
+                ('angle_max_deg', Parameter.Type.DOUBLE),
+                ('min_self_range', 0.0),
+                ('max_self_range', 0.0),
+                ('footprint', ''),
+                ('footprint_margin', 0.02),
+                ('base_frame', 'base_link'),
+            )])}
+        self.mask = ScanSectorMask(**{k: params[k] for k in SECTOR_PARAMS})
+        self.footprint = None
+        if params['footprint']:
+            self.footprint = FootprintMask(parse_footprint(params['footprint']),
+                                           params['footprint_margin'])
+            self.get_logger().info(f'Footprint mask: {params["footprint"]} '
+                                   f'+ {params["footprint_margin"]} m')
+        self.base_frame = params['base_frame']
+        self.laser_poses = {}
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
         self.publisher = self.create_publisher(LaserScan, 'mapping/scan', qos_profile_sensor_data)
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
+
+    def laser_pose(self, frame):
+        """(x, y, yaw) of the laser frame in base_link; the mount is static, so cached."""
+        if frame not in self.laser_poses:
+            try:
+                t = self.tf_buffer.lookup_transform(self.base_frame, frame, Time())
+            except TransformException as exc:
+                self.get_logger().warning(
+                    f'No {self.base_frame} -> {frame} yet, holding scans back: {exc}',
+                    throttle_duration_sec=5.0)
+                return None
+            q = t.transform.rotation
+            yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+            self.laser_poses[frame] = (t.transform.translation.x, t.transform.translation.y, yaw)
+        return self.laser_poses[frame]
 
     def on_scan(self, scan):
         try:
@@ -47,6 +90,11 @@ class MaskLaserScan(Node):
             self.get_logger().warning(f'Skipping malformed laser scan: {exc}',
                                       throttle_duration_sec=5.0)
             return
+        if self.footprint is not None:
+            pose = self.laser_pose(scan.header.frame_id)
+            if pose is None:
+                return
+            filtered = self.footprint.apply(filtered, *pose)
         self.publisher.publish(filtered)
 
 

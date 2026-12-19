@@ -51,6 +51,7 @@ private:
   };
   void receive_status(mitt_msgs::msg::DbwStatus::ConstSharedPtr);
   Snapshot snapshot();
+  std::uint16_t stopping_faults(std::uint16_t faults) const;
   std::string validate_snapshot(const Snapshot &, bool allow_stale_fault = false);
   void apply_feedback(const Snapshot &);
   void publish_neutral();

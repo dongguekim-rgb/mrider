@@ -27,6 +27,11 @@ struct Config
   double max_tick_speed{3.0};             // m/s, feedback plausibility bound
   double rear_speed_tolerance{0.05};      // m/s, individual rear command residual
   double feedback_steering_tolerance{0.02};  // rad beyond calibrated centre limit
+  double steering_glitch_timeout{0.5};  // s past that limit before it is a fault
+  bool measured_steering_stop{true};    // false: never fault on it, only hold
+  double max_write_gap{0.1};            // s between controller writes before the DBW stops
+  bool steering_stall_stop{true};
+  bool rear_split_check{true};         // false: left/right rear speeds need not match the steering       // false: FAULT_STALL is left to firmware
   SteeringReference steering_reference{SteeringReference::Center};
   bool allow_reverse{false};
 };
@@ -88,6 +93,8 @@ private:
   double rear_position_{0.0};
   double front_position_{0.0};
   double previous_speed_{0.0};
+  double last_curvature_{0.0};  // last measured steering within the limit
+  double over_limit_s_{0.0};    // how long measured steering has been past it
 };
 
 }  // namespace mitt_hardware

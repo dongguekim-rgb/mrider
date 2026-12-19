@@ -62,12 +62,16 @@ def generate_launch_description():
                 "launch", "ekf.launch.py",
             ])
         ]),
-        launch_arguments={"use_sim_time": use_sim_time}.items(),
+        launch_arguments={"use_sim_time": use_sim_time,
+                          "imu": LaunchConfiguration("imu")}.items(),
         condition=IfCondition(LaunchConfiguration("ekf")),
     )
 
     return LaunchDescription([
         DeclareLaunchArgument("use_sim_time", default_value="true"),
+        DeclareLaunchArgument(
+            "imu", default_value="true",
+            description="EKF fuses /imu/data (false: wheel odometry only)."),
         DeclareLaunchArgument(
             "ekf", default_value="true",
             description="Start the EKF. Set false only if one is already "

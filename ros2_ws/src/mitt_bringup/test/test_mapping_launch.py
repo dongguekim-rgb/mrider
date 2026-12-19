@@ -235,7 +235,7 @@ def test_composition_keeps_real_arguments_and_one_wall_time_slam_ekf(
     expected_real = {key: value for key, value in configured.items() if key != 'rviz'}
     expected_real['vehicle'] = canonical
     assert targets['real.launch.py'] == expected_real
-    assert targets['slam.launch.py'] == {'use_sim_time': 'false', 'ekf': 'true'}
+    assert targets['slam.launch.py'] == {'use_sim_time': 'false', 'ekf': 'true', 'imu': 'false'}
     assert not children['rviz2'].condition.evaluate(context)
     context.launch_configurations['rviz'] = 'true'
     assert not children['rviz2'].condition.evaluate(context)

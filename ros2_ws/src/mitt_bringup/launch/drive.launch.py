@@ -230,7 +230,8 @@ def generate_launch_description():
             description='Arm the DBW on every RViz 2D Pose Estimate (scripts/arm_on_pose.py). '
                         'false: arm by hand with the /mitt_dbw/arm service.'),
         DeclareLaunchArgument('steer_kp', default_value='1.0'),
-        DeclareLaunchArgument('steer_ki', default_value='3.0'),
+        # 3.0 overshot ~0.08 rad with the ~100 ms camera angle (vehicle 1, 2026-12-20).
+        DeclareLaunchArgument('steer_ki', default_value='1.5'),
         DeclareLaunchArgument('dbw_baud', default_value='115200'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('lidar_port', default_value='/dev/mitt_lidar'),

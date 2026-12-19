@@ -54,7 +54,9 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(
                 PathJoinSubstitution([launch_dir, "teleop.launch.py"])),
             launch_arguments={**real_time,
-                              "joy_dev": LaunchConfiguration("joy_dev")}.items(),
+                              "joy_dev": LaunchConfiguration("joy_dev"),
+                              # cmd_vel_to_dbw reads angular.z as a wheel angle
+                              "stick_steers_wheels": "false"}.items(),
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(

@@ -88,6 +88,11 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "scale_angular", default_value="0.8",
             description="rad/s at full stick."),
+        DeclareLaunchArgument(
+            "stick_steers_wheels", default_value="true",
+            description="Negate yaw rate while reversing so the stick is the "
+                        "wheel direction (joy_steer_relay). false for "
+                        "cmd_vel_to_dbw, which reads angular.z as a wheel angle."),
 
         Node(
             package="joy",
@@ -121,7 +126,23 @@ def generate_launch_description():
                 "axis_angular.yaw": as_int("axis_angular"),
                 "scale_angular.yaw": as_float("scale_angular"),
             }],
-            remappings=[("/cmd_vel", "/cmd_vel_joy")],
+            # Through joy_steer_relay: -0.0 speed flipped the Ackermann
+            # controller's standstill steering (vehicle 1, 2026-12-20).
+            remappings=[("/cmd_vel", "/cmd_vel_joy_raw")],
+            output="screen",
+        ),
+
+        Node(
+            package="mitt_control",
+            executable="joy_steer_relay",
+            name="joy_steer_relay",
+            parameters=[{
+                "use_sim_time": use_sim_time,
+                "stick_steers_wheels": ParameterValue(
+                    LaunchConfiguration("stick_steers_wheels"), value_type=bool),
+            }],
+            remappings=[("cmd_vel_joy_raw", "/cmd_vel_joy_raw"),
+                        ("cmd_vel_joy", "/cmd_vel_joy")],
             output="screen",
         ),
     ])

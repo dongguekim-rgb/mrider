@@ -23,6 +23,8 @@ searched in a crop around its last position (whole frame only when lost) and
 the RViz view is 640x480 at 3 Hz. (A 1-frame V4L2 buffer halved the camera's
 frame rate to 5 Hz: not used.)
 Vehicle 1, 2026-12-19: roll centre -0.98, left end -16.07, right end +19.31 deg.
+Vehicle 1, 2026-12-20: re-zeroed, roll centre -4.72 deg (wheels set straight by eye;
+the old -0.98 read both ends ~9 deg to the left: hand-turned ends +0.42 / -0.20 rad).
 """
 import argparse
 import math
@@ -42,7 +44,7 @@ CAMERA = '/dev/v4l/by-id/usb-Web_Camera_Web_Camera_202508067-video-index0'
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--device', default=CAMERA)
-    ap.add_argument('--centre-deg', type=float, default=-0.98,
+    ap.add_argument('--centre-deg', type=float, default=-4.72,
                     help='marker roll with the wheels straight')
     ap.add_argument('--marker-id', type=int, default=1)
     ap.add_argument('--left-scale', type=float, default=1.0,

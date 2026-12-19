@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>MRider Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0d0f13;--panel:#161a21;--panel2:#1c212a;--line:#262c37;--fg:#e7e9ee;--dim:#8b93a1;
+ --blue:#4ea1ff;--amber:#f5b942;--pink:#ff5d8f;--green:#3fd49a;--violet:#b08cff;--red:#ff5d5d;--cyan:#38d3e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 16px;
+ background:rgba(13,15,19,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;letter-spacing:.5px}
+.chip{padding:3px 9px;border-radius:999px;background:var(--panel2);color:var(--dim);font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--red)}
+.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+header .sp{flex:1}
+select,input{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+.wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.sec-title{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:1.2px;margin:4px 0 -6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.legend{font-weight:400;color:var(--dim);font-size:12px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.grid-veh{display:grid;grid-template-columns:200px 260px 1fr 1fr;gap:14px}
+.big{font:700 30px ui-monospace,monospace;letter-spacing:.5px}
+.k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.mode{font:800 26px system-ui;letter-spacing:1px;padding:14px 0;text-align:center;border-radius:8px;margin:6px 0}
+.mode.m0{background:rgba(255,93,93,.15);color:var(--red)}
+.mode.m1{background:rgba(245,185,66,.15);color:var(--amber)}
+.mode.m2{background:rgba(63,212,154,.15);color:var(--green)}
+.mode.mx{background:var(--panel2);color:var(--dim)}
+.faults{display:flex;flex-wrap:wrap;gap:5px}
+.fault{font-size:10.5px;padding:2px 7px;border-radius:5px;background:var(--panel2);color:#5a6170}
+.fault.on{background:rgba(255,93,93,.2);color:var(--red);font-weight:700}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px}
+.kv .v{font-family:ui-monospace,monospace;text-align:right}
+.bad{color:var(--red)!important}.ok{color:var(--green)}
+.pair{display:flex;align-items:baseline;gap:10px}
+.pair .sub{color:var(--pink);font:600 15px ui-monospace,monospace}
+.bar{height:8px;background:var(--panel2);border-radius:4px;position:relative;margin-top:8px;overflow:hidden}
+.bar .fill{position:absolute;top:0;bottom:0;background:var(--green);border-radius:4px}
+.bar .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--pink)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+canvas.chart{width:100%;height:190px;display:block;cursor:crosshair}
+.grid-sens{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#scan{width:100%;height:340px;display:block}
+#cam{width:100%;max-height:340px;object-fit:contain;background:#000;border-radius:6px;display:block}
+.empty{color:var(--dim);text-align:center;padding:40px 0}
+.browser{display:grid;grid-template-columns:minmax(380px,1fr) 1.2fr;gap:14px}
+table{width:100%;border-collapse:collapse}
+th{color:var(--dim);font-weight:500;text-align:left;font-size:11px;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid #1d222b;font-size:12.5px;white-space:nowrap}
+td.num{text-align:right;font-family:ui-monospace,monospace}
+tr.row{cursor:pointer}tr.row:hover{background:var(--panel2)}tr.row.sel{background:#1f2a3a}
+.ty{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.agedot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}
+.tlist{max-height:440px;overflow:auto}
+.tree{font:12px/1.6 ui-monospace,monospace;max-height:440px;overflow:auto}
+.tree .n{padding-left:14px;border-left:1px dashed #2a303b;margin-left:3px}
+.tree .key{color:#9fb3c8}.tree .str{color:#e6c07b}.tree .numv{color:#98e2b0}.tree .sum{color:var(--dim)}
+.tree .pin{cursor:pointer;border-radius:4px;padding:0 3px}
+.tree .pin:hover{background:#2b3646}
+.tree .pin.pinned{background:rgba(78,161,255,.25);outline:1px solid var(--blue)}
+.pins{display:flex;gap:6px;flex-wrap:wrap}
+.pinchip{font:11.5px ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--panel2);display:flex;align-items:center;gap:6px}
+.pinchip b{cursor:pointer;color:var(--dim)}.pinchip b:hover{color:var(--red)}
+#log{max-height:220px;overflow:auto;font:12px/1.5 ui-monospace,monospace}
+#log div{border-bottom:1px solid #1d222b;padding:2px 0}
+#log .t{color:var(--dim);margin-right:8px}
+#log .WARN{color:var(--amber)}#log .ERROR,#log .FATAL{color:var(--red)}#log .dbw{color:var(--cyan)}
+.hint{color:var(--dim);font-size:11.5px;font-weight:400}
+@media (max-width:1200px){.grid-veh{grid-template-columns:1fr 1fr}.grid-2,.grid-sens,.browser{grid-template-columns:1fr}}
+</style></head><body>
+<header>
+ <h1>🏎 MRider</h1>
+ <span class="chip"><span class="dot" id="conn"></span><span id="connTxt">connecting</span></span>
+ <span class="chip" id="dom">domain -</span>
+ <span class="chip" id="ntopics">0 topics</span>
+ <span class="sp"></span>
+ <label class="hint">window
+  <select id="win"><option>10</option><option selected>30</option><option>60</option></select> s</label>
+ <button id="pause" class="chip" style="border:0;cursor:pointer">⏸ pause</button>
+</header>
+
+<div class="wrap">
+ <div class="sec-title">Vehicle · DBW</div>
+ <div class="grid-veh">
+  <div class="card">
+   <div class="k">mode</div>
+   <div class="mode mx" id="mode">—</div>
+   <div class="k" style="margin:8px 0 5px">faults</div>
+   <div class="faults" id="faults"></div>
+  </div>
+  <div class="card">
+   <div class="k">steering · 실측 / 명령</div>
+   <canvas id="gauge" style="width:100%;height:150px;display:block"></canvas>
+   <div class="legend" style="text-align:center"><i style="background:var(--blue)"></i>실측 <i style="background:var(--amber);margin-left:8px"></i>setpoint <i style="background:var(--pink);margin-left:8px"></i>명령</div>
+  </div>
+  <div class="card">
+   <div class="k">wheel speed · 실측 / <span style="color:var(--pink)">명령</span> [m/s]</div>
+   <div class="pair" style="margin-top:8px"><span class="big" id="spd">—</span><span class="sub" id="spdCmd">—</span></div>
+   <div class="bar"><div class="fill" id="spdBar"></div><div class="tick" id="spdTick"></div></div>
+   <div class="kv" style="margin-top:14px">
+    <span>drive_ticks</span><span class="v" id="ticks">—</span>
+    <span>steer 실측 / setpoint / 명령</span><span class="v" id="steerTxt">—</span>
+   </div>
+  </div>
+  <div class="card">
+   <div class="k">link</div>
+   <div class="kv" style="margin-top:8px">
+    <span>/mitt/dbw/status</span><span class="v" id="hzStatus">—</span>
+    <span>/mitt/dbw/command</span><span class="v" id="hzCmd">—</span>
+    <span>command age</span><span class="v" id="cmdAge">—</span>
+    <span>/imu/data</span><span class="v" id="hzImu">—</span>
+    <span>/scan</span><span class="v" id="hzScan">—</span>
+    <span>camera</span><span class="v" id="hzCam">—</span>
+   </div>
+  </div>
+ </div>
+
+ <div class="grid-2">
+  <div class="card"><h3>조향각 [deg]<span class="legend"><i style="background:var(--blue)"></i>실측 <i style="background:var(--amber)"></i>setpoint <i style="background:var(--pink)"></i>명령</span></h3><canvas class="chart" id="cSteer"></canvas></div>
+  <div class="card"><h3>속도 [m/s]<span class="legend"><i style="background:var(--green)"></i>실측 wheel_speed <i style="background:var(--pink)"></i>명령</span></h3><canvas class="chart" id="cSpeed"></canvas></div>
+  <div class="card"><h3>IMU 각속도 [rad/s]<span class="legend"><i style="background:var(--red)"></i>x <i style="background:var(--green)"></i>y <i style="background:var(--blue)"></i>z</span></h3><canvas class="chart" id="cGyro"></canvas></div>
+  <div class="card"><h3>IMU 가속도 [m/s²]<span class="legend"><i style="background:var(--red)"></i>x <i style="background:var(--green)"></i>y <i style="background:var(--blue)"></i>z</span></h3><canvas class="chart" id="cAcc"></canvas></div>
+ </div>
+
+ <div class="sec-title">Sensors</div>
+ <div class="grid-sens">
+  <div class="card"><h3>LiDAR <select id="scanSel"></select><span class="hint" id="scanInfo"></span></h3><canvas id="scan"></canvas></div>
+  <div class="card"><h3>Camera <select id="camSel"></select><span class="hint" id="camInfo"></span></h3><div id="camBox"><div class="empty">이미지 토픽 없음</div></div></div>
+ </div>
+
+ <div class="sec-title">My plot</div>
+ <div class="card">
+  <h3>고정한 필드 <span class="hint">아래 토픽 브라우저에서 숫자 값을 클릭하면 여기에 추가됩니다</span></h3>
+  <div class="pins" id="pins"></div>
+  <canvas class="chart" id="cCustom" style="height:230px;margin-top:8px"></canvas>
+ </div>
+
+ <div class="sec-title">All topics</div>
+ <div class="browser">
+  <div class="card">
+   <h3>토픽 <input id="filter" placeholder="filter…" style="flex:1"></h3>
+   <div class="tlist"><table><thead><tr><th>topic</th><th>type</th><th style="text-align:right">Hz</th><th style="text-align:right">count</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+  <div class="card">
+   <h3 id="treeTitle">토픽을 선택하세요</h3>
+   <div class="tree" id="tree"></div>
+  </div>
+ </div>
+
+ <div class="card"><h3>Events <span class="hint">/mitt/dbw/event · /rosout (WARN 이상)</span></h3><div id="log"></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const C=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DEG=180/Math.PI;
+const ST='/mitt/dbw/status', CMD='/mitt/dbw/command', IMU='/imu/data';
+const MODES={0:'ESTOP',1:'MANUAL RC',2:'AUTONOMOUS'};
+const FAULTS=[[1,'ENCODER'],[2,'SETPOINT_STALE'],[4,'AT_LIMIT'],[8,'STALL'],[16,'RC_LOSS'],[32,'OVER_CURRENT']];
+const PALETTE=['--blue','--amber','--pink','--green','--violet','--cyan','--red'];
+
+let topics=[], tmap={}, serverT=0, lastSince=-1, paused=false, selected=null, logSeq=0;
+let pins=JSON.parse(localStorage.getItem('mitt_pins')||'[]');
+const S={};  // key -> [[t,v],...]
+const winS=()=>+$('win').value;
+
+const CHARTS={
+ cSteer:[{k:ST+'::steering_setpoint',c:'--amber',s:DEG,dash:[5,4]},{k:CMD+'::steering_angle',c:'--pink',s:DEG,step:1},{k:ST+'::steering_angle',c:'--blue',s:DEG,w:2.2}],
+ cSpeed:[{k:CMD+'::speed',c:'--pink',step:1},{k:ST+'::wheel_speed',c:'--green',w:2.2}],
+ cGyro:['x','y','z'].map((a,i)=>({k:IMU+'::angular_velocity.'+a,c:['--red','--green','--blue'][i]})),
+ cAcc:['x','y','z'].map((a,i)=>({k:IMU+'::linear_acceleration.'+a,c:['--red','--green','--blue'][i]})),
+};
+const FIXED_KEYS=[ST+'::mode',ST+'::faults',ST+'::drive_ticks'];
+const neededKeys=()=>[...new Set([...Object.values(CHARTS).flat().map(l=>l.k),...FIXED_KEYS,...pins])];
+const latest=k=>{const a=S[k];return a&&a.length?a[a.length-1][1]:undefined};
+const topic=n=>tmap[n];
+const fresh=n=>{const t=topic(n);return t&&t.age!==null&&t.age<1.0};
+
+// ---------------------------------------------------------------- fetching
+async function j(u){const r=await fetch(u);return r.json()}
+async function pollTopics(){
+ try{const d=await j('/api/topics');topics=d.topics;tmap={};topics.forEach(t=>tmap[t.name]=t);
+  $('conn').className='dot on';$('connTxt').textContent='live';
+  $('dom').textContent='domain '+d.domain+(d.vehicle?' · vehicle '+d.vehicle:'');
+  $('ntopics').textContent=topics.length+' topics';renderTable();renderSensorsSel();renderLink();
+ }catch(e){$('conn').className='dot';$('connTxt').textContent='dashboard 서버 끊김'}
+}
+async function pollSeries(){
+ if(paused)return;
+ const keys=neededKeys(),since=keys.some(k=>!S[k])?-1:lastSince;
+ try{const d=await j('/api/series?since='+since+'&keys='+encodeURIComponent(keys.join(',')));
+  serverT=d.t;lastSince=d.t-0.3;  // overlap: a point stamped just before the read may land just after it
+  for(const [k,arr] of Object.entries(d.data)){const a=S[k]=S[k]||[];const tl=a.length?a[a.length-1][0]:-1e9;
+   for(const p of arr)if(p[0]>tl)a.push(p)}
+  const lo=serverT-62;for(const k in S){const a=S[k];let i=0;while(i<a.length&&a[i][0]<lo)i++;if(i)a.splice(0,i)}
+ }catch(e){}
+}
+async function pollTree(){
+ if(!selected||paused)return;
+ try{const d=await j('/api/tree?topic='+encodeURIComponent(selected));renderTree(d.tree)}catch(e){}
+}
+async function pollScan(){
+ const n=$('scanSel').value;if(!n||paused)return;
+ try{const d=await j('/api/scan?topic='+encodeURIComponent(n));drawScan(d.scan)}catch(e){}
+}
+let camBusy=false;
+function pollCam(){
+ const n=$('camSel').value;if(!n||paused||camBusy)return;
+ let img=$('cam');
+ if(!img){$('camBox').innerHTML='<img id="cam">';img=$('cam');}
+ camBusy=true;const im=new Image();
+ im.onload=()=>{img.src=im.src;camBusy=false};im.onerror=()=>{camBusy=false};
+ im.src='/api/image?topic='+encodeURIComponent(n)+'&_='+Date.now();
+ const t=topic(n);$('camInfo').textContent=t?`${t.hz} Hz`:'';
+}
+async function pollLog(){
+ try{const d=await j('/api/log?since='+logSeq);
+  for(const e of d.log){logSeq=e.seq;const div=document.createElement('div');
+   div.innerHTML=`<span class="t">${e.t.toFixed(1)}s</span><span class="${e.src}">[${e.src}]</span> `;
+   div.appendChild(document.createTextNode(e.msg));$('log').prepend(div)}
+  while($('log').children.length>300)$('log').lastChild.remove();
+ }catch(e){}
+}
+
+// ---------------------------------------------------------------- charts
+const hover={};
+document.querySelectorAll('canvas.chart').forEach(cv=>{
+ cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();hover[cv.id]=e.clientX-r.left});
+ cv.addEventListener('mouseleave',()=>delete hover[cv.id]);
+});
+function fit(cv){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);return [g,W,H]}
+function nice(v){const a=Math.abs(v);return a>=1000?v.toFixed(0):a>=10?v.toFixed(1):a>=1?v.toFixed(2):v.toFixed(3)}
+
+function drawChart(id,lines){
+ const cv=$(id);const [g,W,H]=fit(cv);const WIN=winS(),tN=serverT,t0=tN-WIN;
+ const L=54,R=10,T=8,B=20,pw=W-L-R,ph=H-T-B;
+ let lo=Infinity,hi=-Infinity,any=false;
+ for(const l of lines){const a=S[l.k]||[],s=l.s||1;for(const p of a)if(p[0]>=t0){const v=p[1]*s;lo=Math.min(lo,v);hi=Math.max(hi,v);any=true}}
+ if(!any){g.fillStyle=C('--dim');g.font='12px system-ui';g.textAlign='center';g.fillText('데이터 없음 — '+[...new Set(lines.map(l=>l.k.split('::')[0]))].join(', '),W/2,H/2);g.textAlign='left';return}
+ const pad=Math.max((hi-lo)*0.12,1e-3+Math.abs(hi)*0.02,id==='cSteer'?1:0);lo-=pad;hi+=pad;
+ const X=t=>L+(t-t0)/WIN*pw,Y=v=>T+(hi-v)/(hi-lo)*ph;
+ g.font='10.5px ui-monospace,monospace';g.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g.strokeStyle=C('--line');g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.fillStyle=C('--dim');g.fillText(nice(v),4,y+4)}
+ const st=WIN<=10?2:WIN<=30?5:10;
+ for(let s=0;s<=WIN;s+=st){const x=X(t0+s);g.strokeStyle=C('--line');g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillStyle=C('--dim');g.fillText((s-WIN)+'s',x-12,H-5)}
+ if(lo<0&&hi>0){g.strokeStyle='#3a4250';g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-R,Y(0));g.stroke()}
+ g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+ for(const l of lines){const a=S[l.k]||[],s=l.s||1;g.strokeStyle=C(l.c);g.lineWidth=l.w||1.5;g.setLineDash(l.dash||[]);g.beginPath();
+  let first=true,prev=0;for(const p of a){if(p[0]<t0-1)continue;const x=X(p[0]),v=p[1]*s;
+   if(first){g.moveTo(x,Y(v));first=false}else{if(l.step)g.lineTo(x,Y(prev));g.lineTo(x,Y(v))}prev=v}
+  if(!first&&l.step)g.lineTo(X(tN),Y(prev));g.stroke();g.setLineDash([])}
+ g.restore();
+ const hx=hover[id];
+ if(hx!==undefined&&hx>L&&hx<W-R){const th=t0+(hx-L)/pw*WIN;g.strokeStyle='#6b7486';g.beginPath();g.moveTo(hx,T);g.lineTo(hx,T+ph);g.stroke();
+  const rows=lines.map(l=>{const a=S[l.k]||[];let best=null;for(const p of a){if(p[0]<=th)best=p;else break}
+   return best?[l.c,(l.label||l.k.split('::')[1])+' '+nice(best[1]*(l.s||1))]:null}).filter(Boolean);
+  const bw=Math.max(...rows.map(r=>g.measureText(r[1]).width),60)+22,bx=hx+bw+10>W?hx-bw-8:hx+8;
+  g.fillStyle='rgba(13,15,19,.9)';g.fillRect(bx,T+4,bw,rows.length*15+8);
+  rows.forEach((r,i)=>{g.fillStyle=C(r[0]);g.fillRect(bx+6,T+12+i*15,8,3);g.fillStyle=C('--fg');g.fillText(r[1],bx+18,T+16+i*15)});
+  g.fillStyle=C('--dim');g.fillText((th-tN).toFixed(2)+'s',hx+4,T+ph-4)}
+}
+
+function drawGauge(){
+ const cv=$('gauge');const [g,W,H]=fit(cv);const cx=W/2,cy=H-18,r=Math.min(W/2-14,H-30);const MAX=35;
+ const ang=d=>Math.PI*1.5+(Math.max(-MAX,Math.min(MAX,-d))/MAX)*(Math.PI*0.42);
+ g.lineWidth=10;g.lineCap='round';g.strokeStyle=C('--panel2');g.beginPath();g.arc(cx,cy,r,ang(MAX),ang(-MAX));g.stroke();
+ g.lineWidth=1;g.fillStyle=C('--dim');g.font='10px ui-monospace,monospace';g.textAlign='center';
+ for(const d of [-30,-15,0,15,30]){const a=ang(d);g.strokeStyle='#3a4250';g.beginPath();g.moveTo(cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));g.lineTo(cx+Math.cos(a)*(r+6),cy+Math.sin(a)*(r+6));g.stroke();
+  g.fillText((d>0?'L':d<0?'R':'')+Math.abs(d),cx+Math.cos(a)*(r+16),cy+Math.sin(a)*(r+16)+3)}
+ const needle=(d,c,len,w)=>{if(d===undefined)return;const a=ang(d);g.strokeStyle=C(c);g.lineWidth=w;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke()};
+ const act=latest(ST+'::steering_angle'),sp=latest(ST+'::steering_setpoint'),cmd=latest(CMD+'::steering_angle');
+ needle(cmd!==undefined&&fresh(CMD)?cmd*DEG:undefined,'--pink',r-4,2);
+ needle(sp!==undefined?sp*DEG:undefined,'--amber',r-14,2);
+ needle(act!==undefined?act*DEG:undefined,'--blue',r-2,4);
+ g.fillStyle=C('--fg');g.beginPath();g.arc(cx,cy,5,0,7);g.fill();
+ g.font='700 18px ui-monospace,monospace';g.fillText(act!==undefined?(act*DEG).toFixed(1)+'°':'—',cx,cy-r*0.38);g.textAlign='left';
+}
+
+function drawScan(sc){
+ const cv=$('scan');const [g,W,H]=fit(cv);
+ if(!sc){g.fillStyle=C('--dim');g.textAlign='center';g.font='12px system-ui';g.fillText('LaserScan 토픽 없음',W/2,H/2);g.textAlign='left';$('scanInfo').textContent='';return}
+ const valid=sc.ranges.filter(x=>x!==null&&x>=sc.range_min&&x<=sc.range_max);
+ const R=Math.min(sc.range_max,Math.max(2,...valid.slice().sort((a,b)=>a-b).slice(Math.floor(valid.length*0.97)))||6);
+ const cx=W/2,cy=H/2,sc_=Math.min(W,H)/2/R*0.95;
+ g.strokeStyle=C('--line');g.fillStyle=C('--dim');g.font='10px ui-monospace,monospace';
+ const step=R>8?2:1;for(let m=step;m<=R;m+=step){g.beginPath();g.arc(cx,cy,m*sc_,0,7);g.stroke();g.fillText(m+'m',cx+m*sc_+2,cy-2)}
+ g.beginPath();g.moveTo(cx,0);g.lineTo(cx,H);g.moveTo(0,cy);g.lineTo(W,cy);g.stroke();
+ let near=Infinity;
+ sc.ranges.forEach((r,i)=>{if(r===null||r<sc.range_min||r>sc.range_max)return;near=Math.min(near,r);
+  const a=sc.angle_min+i*sc.angle_inc;const x=cx-Math.sin(a)*r*sc_,y=cy-Math.cos(a)*r*sc_;
+  const k=Math.min(1,r/R);g.fillStyle=`hsl(${200-160*(1-k)},90%,60%)`;g.fillRect(x-1.2,y-1.2,2.4,2.4)});
+ g.fillStyle=C('--fg');g.beginPath();g.moveTo(cx,cy-9);g.lineTo(cx-6,cy+6);g.lineTo(cx+6,cy+6);g.closePath();g.fill();
+ const t=topic($('scanSel').value);$('scanInfo').textContent=`${t?t.hz:0} Hz · ${valid.length}/${sc.ranges.length} pts · 최근접 ${isFinite(near)?near.toFixed(2)+' m':'—'} · ↑ = +x (전방)`;
+}
+
+// ---------------------------------------------------------------- panels
+function hz(n){const t=topic(n);if(!t)return '<span class="bad">없음</span>';
+ return t.age===null||t.age>1?`<span class="bad">${t.age===null?'no data':'stale '+t.age.toFixed(1)+'s'}</span>`:`${t.hz.toFixed(0)} Hz`}
+function renderLink(){
+ $('hzStatus').innerHTML=hz(ST);$('hzCmd').innerHTML=hz(CMD);$('hzImu').innerHTML=hz(IMU);
+ $('hzScan').innerHTML=$('scanSel').value?hz($('scanSel').value):'—';
+ $('hzCam').innerHTML=$('camSel').value?hz($('camSel').value):'—';
+ const c=topic(CMD);$('cmdAge').innerHTML=!c||c.age===null?'<span class="bad">명령 없음</span>':
+  `<span class="${c.age>0.5?'bad':'ok'}">${(c.age*1000).toFixed(0)} ms</span>`;
+}
+function renderVehicle(){
+ const live=fresh(ST),m=latest(ST+'::mode'),f=latest(ST+'::faults')|0;
+ const el=$('mode');el.textContent=m===undefined?'no status':(live?'':'⚠ ')+(MODES[m]??m);el.className='mode '+(m===undefined||!live?'mx':'m'+m);
+ $('faults').innerHTML=FAULTS.map(([b,n])=>`<span class="fault ${f&b?'on':''}">${n}</span>`).join('');
+ const v=latest(ST+'::wheel_speed'),vc=fresh(CMD)?latest(CMD+'::speed'):undefined;
+ $('spd').textContent=v===undefined?'—':(v>=0?'+':'')+v.toFixed(2);
+ $('spdCmd').textContent=vc===undefined?'명령 —':'→ '+vc.toFixed(2);
+ const VM=3,pos=x=>50+Math.max(-1,Math.min(1,x/VM))*50;
+ if(v!==undefined){const a=pos(0),b=pos(v);$('spdBar').style.left=Math.min(a,b)+'%';$('spdBar').style.width=Math.abs(b-a)+'%'}
+ $('spdTick').style.display=vc===undefined?'none':'block';if(vc!==undefined)$('spdTick').style.left=pos(vc)+'%';
+ $('ticks').textContent=latest(ST+'::drive_ticks')??'—';
+ const f1=x=>x===undefined?'—':(x*DEG).toFixed(1);
+ $('steerTxt').textContent=`${f1(latest(ST+'::steering_angle'))} / ${f1(latest(ST+'::steering_setpoint'))} / ${fresh(CMD)?f1(latest(CMD+'::steering_angle')):'—'}°`;
+}
+function renderSensorsSel(){
+ for(const [id,pred] of [['scanSel',t=>t.type==='sensor_msgs/msg/LaserScan'],['camSel',t=>t.type.endsWith('/Image')||t.type.endsWith('/CompressedImage')]]){
+  const sel=$(id),names=topics.filter(pred).map(t=>t.name),cur=sel.value;
+  if(sel.dataset.k!==names.join()){sel.dataset.k=names.join();sel.innerHTML=names.map(n=>`<option>${n}</option>`).join('')||'<option value="">—</option>';
+   if(names.includes(cur))sel.value=cur;else if(id==='scanSel'&&names.includes('/scan'))sel.value='/scan';}
+ }
+ if(!$('camSel').value)$('camBox').innerHTML='<div class="empty">이미지 토픽 없음</div>';
+}
+function renderTable(){
+ const f=$('filter').value.toLowerCase();
+ $('tbody').innerHTML=topics.filter(t=>!f||t.name.toLowerCase().includes(f)||t.type.toLowerCase().includes(f)).map(t=>{
+  const col=t.error?'var(--red)':t.age===null?'#3a4250':t.age<1?'var(--green)':t.age<5?'var(--amber)':'var(--red)';
+  return `<tr class="row ${t.name===selected?'sel':''}" data-n="${t.name}"><td><span class="agedot" style="background:${col}"></span>${t.name}</td>
+   <td class="ty" title="${t.type}${t.error?' — '+t.error:''}">${t.type.replace('/msg/','/')}</td><td class="num">${t.hz?t.hz.toFixed(1):'—'}</td><td class="num">${t.count}</td></tr>`}).join('');
+}
+$('tbody').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;selected=tr.dataset.n;
+ $('treeTitle').innerHTML=`${selected} <span class="hint">${topic(selected)?.type||''} · 숫자 클릭 → My plot</span>`;renderTable();pollTree()});
+$('filter').addEventListener('input',renderTable);
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function treeHtml(o,path){
+ if(o===null||o===undefined)return '<span class="sum">null</span>';
+ if(Array.isArray(o)){
+  if(o.length&&typeof o[0]==='object')return o.map((x,i)=>`<div><span class="key">[${i}]</span><div class="n">${treeHtml(x,`${path}[${i}]`)}</div></div>`).join('');
+  return '['+o.map((x,i)=>leaf(x,`${path}[${i}]`)).join(', ')+']';
+ }
+ if(typeof o==='object')return Object.entries(o).map(([k,v])=>{const p=path?path+'.'+k:k;
+  return (v&&typeof v==='object'&&!Array.isArray(v))||(Array.isArray(v)&&v.length&&typeof v[0]==='object')
+   ?`<div><span class="key">${esc(k)}</span><div class="n">${treeHtml(v,p)}</div></div>`
+   :`<div><span class="key">${esc(k)}</span>: ${Array.isArray(v)?treeHtml(v,p):leaf(v,p)}</div>`}).join('');
+ return leaf(o,path);
+}
+function leaf(v,path){
+ if(typeof v==='number'||typeof v==='boolean'){const key=selected+'::'+path;
+  const plottable=topic(selected)?.fields.includes(path);
+  return plottable?`<span class="numv pin ${pins.includes(key)?'pinned':''}" data-k="${esc(key)}" title="클릭해서 plot">${v===true?'true':v===false?'false':v}</span>`:`<span class="numv">${v}</span>`}
+ if(typeof v==='string')return v.startsWith('<')&&v.endsWith('>')?`<span class="sum">${esc(v)}</span>`:`<span class="str">"${esc(v)}"</span>`;
+ return esc(v);
+}
+let lastTree='';
+function renderTree(t){const h=t?treeHtml(t,''):'<span class="sum">아직 메시지 없음</span>';if(h!==lastTree){$('tree').innerHTML=h;lastTree=h}}
+$('tree').addEventListener('click',e=>{const el=e.target.closest('.pin');if(!el)return;const k=el.dataset.k;
+ pins=pins.includes(k)?pins.filter(x=>x!==k):[...pins,k];savePins();lastTree='';pollTree()});
+function savePins(){localStorage.setItem('mitt_pins',JSON.stringify(pins));renderPins()}
+function renderPins(){
+ $('pins').innerHTML=pins.length?pins.map((k,i)=>`<span class="pinchip"><i style="display:inline-block;width:10px;height:3px;background:var(${PALETTE[i%PALETTE.length]})"></i>${esc(k.replace('::',' · '))}<b data-k="${esc(k)}">✕</b></span>`).join('')
+  :'<span class="hint">아직 없음 — 예: /imu/data 선택 → orientation.z 클릭</span>';
+ CHARTS.cCustom=pins.map((k,i)=>({k,c:PALETTE[i%PALETTE.length],label:k.split('::')[1]}));
+}
+$('pins').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;pins=pins.filter(x=>x!==k);savePins();lastTree=''});
+
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ resume':'⏸ pause'};
+
+// ---------------------------------------------------------------- loop
+function frame(){
+ if(!paused){for(const [id,lines] of Object.entries(CHARTS))drawChart(id,lines);drawGauge();renderVehicle()}
+ requestAnimationFrame(frame);
+}
+renderPins();pollTopics();
+setInterval(pollTopics,1000);setInterval(pollSeries,100);setInterval(pollTree,300);
+setInterval(pollScan,150);setInterval(pollCam,150);setInterval(pollLog,500);
+requestAnimationFrame(frame);
+</script>
+</body></html>

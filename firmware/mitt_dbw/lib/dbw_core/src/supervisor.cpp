@@ -47,7 +47,7 @@ void Supervisor::Arm(const Inputs &in, Mode target, Outputs *out) {
   out->event = (target == Mode::kAutonomous) ? "armed: AUTONOMOUS" : "armed: MANUAL_RC";
 }
 
-Outputs Supervisor::Step(const Inputs &in, const Params &p) {
+Outputs Supervisor::Step(const Inputs &in, const Params &p, bool laptop_arm_request) {
   Outputs out;
 
   if (!started_) {
@@ -57,10 +57,11 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
   }
 
   // ---- facts this tick ----------------------------------------------------
+  const bool laptop = source_ == AuthoritySource::kLaptop;
   const bool cmd_ok = in.cmd_age_ms <= limits::kCmdStaleMs;
-  const bool rc_ok = in.rc_age_ms <= limits::kRcTimeoutMs;
+  const bool rc_lost = !laptop && in.rc_age_ms > limits::kRcTimeoutMs;
   if (!cmd_ok) out.faults |= fault::kSetpointStale;
-  if (!rc_ok) out.faults |= fault::kRcLoss;
+  if (rc_lost) out.faults |= fault::kRcLoss;
   if (!in.angle_ok) out.faults |= fault::kEncoder;
 
   if (!in.estop_high) estop_clear_since_ms_ = in.now_ms;
@@ -68,7 +69,7 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
   const bool estop_blocked = !in.estop_high || in_holdoff;
   if (estop_blocked) out.faults |= fault::kEstop;
 
-  const RcSwitch sw = rc_ok ? in.rc_switch : RcSwitch::kUnknown;
+  const RcSwitch sw = !laptop && !rc_lost ? in.rc_switch : RcSwitch::kUnknown;
   const bool left_kill = prev_sw_ == RcSwitch::kKill &&
                          (sw == RcSwitch::kManual || sw == RcSwitch::kAuto);
   const bool to_auto = prev_sw_ == RcSwitch::kManual && sw == RcSwitch::kAuto;
@@ -81,8 +82,8 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
 
   // ---- transitions ----------------------------------------------------------
   if (mode_ == Mode::kEstop) {
-    if (left_kill) {
-      const Mode target = (sw == RcSwitch::kAuto) ? Mode::kAutonomous : Mode::kManualRc;
+    if (laptop ? laptop_arm_request : left_kill) {
+      const Mode target = (laptop || sw == RcSwitch::kAuto) ? Mode::kAutonomous : Mode::kManualRc;
       const char *refuse = nullptr;
       if (!in.estop_high) {
         refuse = "arm refused: E-stop sense is low";
@@ -92,10 +93,16 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
         refuse = "arm refused: steering never zeroed (/mitt_dbw/zero_steering)";
       } else if (!in.angle_ok) {
         refuse = "arm refused: steering angle not trusted";
-      } else if (!sticks_centred) {
+      } else if (!laptop && !sticks_centred) {
         refuse = "arm refused: sticks not centred";
       } else if (target == Mode::kAutonomous && !cmd_ok) {
         refuse = "arm refused: AUTO needs a live /mitt/dbw/command";
+      } else if (laptop && centring_) {
+        refuse = "arm refused: ESTOP steering centring in progress";
+      } else if (laptop && in.wheel_speed_mps != 0.0f) {
+        refuse = "arm refused: drive wheels must be stationary";
+      } else if (laptop && (in.cmd_speed_mps != 0.0f || in.cmd_steer_rad != 0.0f)) {
+        refuse = "arm refused: speed and steering commands must be zero";
       }
       if (refuse) {
         out.event = refuse;
@@ -107,7 +114,7 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
     const char *why = nullptr;
     if (!in.estop_high) {
       why = "ESTOP: E-stop sense low";
-    } else if (!rc_ok) {
+    } else if (rc_lost) {
       why = "ESTOP: RC link lost";
     } else if (sw == RcSwitch::kKill) {
       why = "ESTOP: RC kill switch";
@@ -127,7 +134,7 @@ Outputs Supervisor::Step(const Inputs &in, const Params &p) {
     } else if (mode_ == Mode::kAutonomous && sw == RcSwitch::kManual) {
       mode_ = Mode::kManualRc;
       out.event = "mode: MANUAL_RC (switch)";
-    } else if (mode_ == Mode::kAutonomous && sticks_taken) {
+    } else if (!laptop && mode_ == Mode::kAutonomous && sticks_taken) {
       mode_ = Mode::kManualRc;
       out.event = "mode: MANUAL_RC (sticks taken)";
     }

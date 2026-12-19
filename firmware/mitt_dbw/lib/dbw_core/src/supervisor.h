@@ -26,11 +26,10 @@
 //         CH6 -> AUTO (edge)     CH6 -> MANUAL, or the sticks taken
 //
 // WHAT "ARM" MEANS, AND WHY IT IS AN EDGE. Releasing the E-stop, the RC link
-// coming back, the laptop starting to publish: none of these is a "go". The
-// only way out of ESTOP is the operator moving CH6 out of KILL while every
-// condition holds at that moment. A request that fails is dropped, not
-// queued - try again from KILL. (04-firmware.md 4.3: "An arm request during
-// the hold-off is ignored, not queued.")
+// coming back, the laptop starting to publish: none of these is a "go".
+// RC operators arm by moving CH6 out of KILL. A direct laptop installation
+// needs an explicit arm request while stationary with a live neutral command.
+// Either request applies only to its control tick. (04-firmware.md 4.3.)
 //
 // THE RELAY MUX. Pin 21 energises the relay MUX coils, which hand the motors
 // from the stock controller to the MDDS30. It is high while armed, and while
@@ -47,9 +46,13 @@
 
 namespace dbw {
 
+enum class AuthoritySource { kRc, kLaptop };
+
 class Supervisor {
  public:
-  Outputs Step(const Inputs &in, const Params &p);
+  explicit Supervisor(AuthoritySource source = AuthoritySource::kRc) : source_(source) {}
+  // The caller consumes each operator request once, on the next control tick.
+  Outputs Step(const Inputs &in, const Params &p, bool laptop_arm_request = false);
 
   Mode mode() const { return mode_; }
 
@@ -57,6 +60,7 @@ class Supervisor {
   void EnterEstop(const Inputs &in, const char *why, Outputs *out);
   void Arm(const Inputs &in, Mode target, Outputs *out);
 
+  AuthoritySource source_;
   bool started_ = false;
   Mode mode_ = Mode::kEstop;
   RcSwitch prev_sw_ = RcSwitch::kUnknown;

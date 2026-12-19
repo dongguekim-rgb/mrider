@@ -26,6 +26,10 @@
 # Measured on team 1's vehicle.
 wheelbase: 0.533          # m  front axle centre to rear axle centre, tape, 2026-10-28
 track_width: 0.435        # m  front wheel centre to centre, tape, 2026-10-28
+# LiDAR scan origin measured from the rear axle midpoint projected onto the floor, 2026-12-19.
+real_lidar_x_m: 0.56      # forward to the rotation axis
+real_lidar_y_m: 0.0       # on the vehicle centreline
+real_lidar_z_m: 0.40      # floor to the scan plane
 real_lidar_yaw_deg: 180.0 # raw scan zero faces the rear, front/back checked on the vehicle
 
 # Rear axle centre to floor, tape, vehicle on the floor, 2026-11-23. Same value

@@ -49,6 +49,7 @@ struct Snapshot {
   uint16_t faults = 0;
   uint16_t raw_counts = 0;
   bool raw_ok = false;
+  bool estop_high = false;  // sampled level of pin 20, before supervisor hold-off
   bool relay_dbw = false;
   bool mux_to_receiver = false;
 };
@@ -70,6 +71,9 @@ void Begin(const dbw::Params &p);
 void SetParams(const dbw::Params &p);
 dbw::Params GetParams();
 void OnCommand(float steer_rad, float speed_mps);  // a DbwCommand arrived
+#ifdef MITT_LAPTOP_AUTHORITY
+bool RequestLaptopArm();  // true only if the control tick accepted the request
+#endif
 void Heartbeat();                                  // the main loop came round
 void PostEvent(const char *literal);               // from main, for the event topic
 

@@ -105,6 +105,9 @@ rcl_publisher_t g_event_pub;
 rcl_subscription_t g_cmd_sub;
 rcl_service_t g_zero_srv;
 rcl_service_t g_save_srv;
+#ifdef MITT_LAPTOP_AUTHORITY
+rcl_service_t g_arm_srv;
+#endif
 #ifdef MITT_HANG_TEST
 rcl_service_t g_hang_srv;
 #endif
@@ -117,11 +120,16 @@ mitt_msgs__msg__DbwCommand g_cmd_msg;
 mitt_msgs__msg__DbwStatus g_status_msg;
 sensor_msgs__msg__Imu g_imu_msg;
 std_msgs__msg__String g_event_msg;
-char g_event_buf[192];
+char g_event_buf[256];
 
 std_srvs__srv__Trigger_Request g_zero_req, g_save_req;
 std_srvs__srv__Trigger_Response g_zero_res, g_save_res;
 char g_zero_text[96], g_save_text[96];
+#ifdef MITT_LAPTOP_AUTHORITY
+std_srvs__srv__Trigger_Request g_arm_req;
+std_srvs__srv__Trigger_Response g_arm_res;
+char g_arm_text[128];
+#endif
 #ifdef MITT_HANG_TEST
 std_srvs__srv__Trigger_Request g_hang_req;
 std_srvs__srv__Trigger_Response g_hang_res;
@@ -167,7 +175,7 @@ void StampAgo(builtin_interfaces__msg__Time *t, uint32_t age_us) {
 bool SafeToCalibrate(char *why, size_t n) {
   const control::Snapshot s = control::Take();
   if (s.mode != (uint8_t)dbw::Mode::kEstop || s.relay_dbw) {
-    snprintf(why, n, "refused: only in ESTOP with the relay MUX released (mode %u)", s.mode);
+    snprintf(why, n, "refused: requires ESTOP with the DBW relay gate off (mode %u)", s.mode);
     return false;
   }
   return true;
@@ -248,6 +256,17 @@ void OnSave(const void *, void *res_v) {
   SetText(&res->message, g_save_text, sizeof(g_save_text), text);
 }
 
+#ifdef MITT_LAPTOP_AUTHORITY
+void OnArm(const void *, void *res_v) {
+  auto *res = static_cast<std_srvs__srv__Trigger_Response *>(res_v);
+  res->success = control::RequestLaptopArm();
+  SetText(&res->message, g_arm_text, sizeof(g_arm_text),
+          res->success ? "armed: AUTONOMOUS"
+                       : "arm refused: check ESTOP sense and hold-off, steering calibration, "
+                         "and fresh neutral command; see /mitt/dbw/event");
+}
+#endif
+
 #ifdef MITT_HANG_TEST
 void OnHang(const void *, void *res_v) {
   auto *res = static_cast<std_srvs__srv__Trigger_Response *>(res_v);
@@ -298,6 +317,9 @@ bool Create() {
   g_cmd_sub = rcl_get_zero_initialized_subscription();
   g_zero_srv = rcl_get_zero_initialized_service();
   g_save_srv = rcl_get_zero_initialized_service();
+#ifdef MITT_LAPTOP_AUTHORITY
+  g_arm_srv = rcl_get_zero_initialized_service();
+#endif
 #ifdef MITT_HANG_TEST
   g_hang_srv = rcl_get_zero_initialized_service();
 #endif
@@ -327,6 +349,11 @@ bool Create() {
   RCCHECK(rclc_service_init_default(&g_save_srv, &g_node,
                                     ROSIDL_GET_SRV_TYPE_SUPPORT(std_srvs, srv, Trigger),
                                     "/mitt_dbw/save_params"));
+#ifdef MITT_LAPTOP_AUTHORITY
+  RCCHECK(rclc_service_init_default(&g_arm_srv, &g_node,
+                                    ROSIDL_GET_SRV_TYPE_SUPPORT(std_srvs, srv, Trigger),
+                                    "/mitt_dbw/arm"));
+#endif
 #ifdef MITT_HANG_TEST
   RCCHECK(rclc_service_init_default(&g_hang_srv, &g_node,
                                     ROSIDL_GET_SRV_TYPE_SUPPORT(std_srvs, srv, Trigger),
@@ -335,6 +362,9 @@ bool Create() {
   if (!FillParams()) return false;
 
   size_t handles = 1 + 2 + RCLC_EXECUTOR_PARAMETER_SERVER_HANDLES;
+#ifdef MITT_LAPTOP_AUTHORITY
+  handles += 1;
+#endif
 #ifdef MITT_HANG_TEST
   handles += 1;
 #endif
@@ -343,6 +373,9 @@ bool Create() {
                                          ON_NEW_DATA));
   RCCHECK(rclc_executor_add_service(&g_exec, &g_zero_srv, &g_zero_req, &g_zero_res, OnZero));
   RCCHECK(rclc_executor_add_service(&g_exec, &g_save_srv, &g_save_req, &g_save_res, OnSave));
+#ifdef MITT_LAPTOP_AUTHORITY
+  RCCHECK(rclc_executor_add_service(&g_exec, &g_arm_srv, &g_arm_req, &g_arm_res, OnArm));
+#endif
 #ifdef MITT_HANG_TEST
   RCCHECK(rclc_executor_add_service(&g_exec, &g_hang_srv, &g_hang_req, &g_hang_res, OnHang));
 #endif
@@ -380,6 +413,9 @@ void Destroy() {
   g_params_ok = false;
   BestEffort(rcl_service_fini(&g_zero_srv, &g_node));
   BestEffort(rcl_service_fini(&g_save_srv, &g_node));
+#ifdef MITT_LAPTOP_AUTHORITY
+  BestEffort(rcl_service_fini(&g_arm_srv, &g_node));
+#endif
 #ifdef MITT_HANG_TEST
   BestEffort(rcl_service_fini(&g_hang_srv, &g_node));
 #endif
@@ -432,14 +468,19 @@ void PublishDiag() {
   const control::Snapshot s = control::Take();
 
   static const char *const kModes[] = {"ESTOP", "MANUAL_RC", "AUTONOMOUS"};
-  char text[192];
+#ifdef MITT_LAPTOP_AUTHORITY
+  const char *source = "authority laptop";
+#else
+  const char *source = s.mux_to_receiver ? "mux RECEIVER" : "mux teensy";
+#endif
+  char text[sizeof(g_event_buf)];
   snprintf(text, sizeof(text),
            "loop %.1f Hz (period %lu..%lu us, exec max %lu us, overruns %lu) | %s faults 0x%04X | "
-           "raw %u%s | mux %s | ibus bad %lu | %s",
+           "estop_pin20 %s | raw %u%s | %s | ibus bad %lu | %s",
            (double)st.hz, (unsigned long)st.min_period_us, (unsigned long)st.max_period_us,
            (unsigned long)st.max_exec_us, (unsigned long)st.overruns,
-           s.mode < 3 ? kModes[s.mode] : "?", s.faults, s.raw_counts, s.raw_ok ? "" : " (bad)",
-           s.mux_to_receiver ? "RECEIVER" : "teensy", (unsigned long)st.ibus_bad_frames,
+           s.mode < 3 ? kModes[s.mode] : "?", s.faults, s.estop_high ? "HIGH" : "LOW",
+           s.raw_counts, s.raw_ok ? "" : " (bad)", source, (unsigned long)st.ibus_bad_frames,
            imu::Describe());
   Publish(text);
 }
@@ -450,6 +491,9 @@ void InitMessages() {
   memset(&g_event_msg, 0, sizeof(g_event_msg));
   memset(&g_zero_res, 0, sizeof(g_zero_res));
   memset(&g_save_res, 0, sizeof(g_save_res));
+#ifdef MITT_LAPTOP_AUTHORITY
+  memset(&g_arm_res, 0, sizeof(g_arm_res));
+#endif
 
   memset(&g_imu_msg, 0, sizeof(g_imu_msg));
   static char frame[] = "imu_link";

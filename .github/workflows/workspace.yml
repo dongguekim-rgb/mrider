@@ -76,11 +76,17 @@ jobs:
       - name: build every bench environment
         working-directory: firmware/bench
         run: pio run
+      - name: test the physical E-stop and laptop arm state transitions
+        working-directory: firmware/mitt_dbw
+        run: |
+          core=lib/dbw_core/src
+          c++ -std=c++17 -Wall -Wextra -Werror -I"$core" test/laptop_estop.cpp "$core/supervisor.cpp" "$core/actuators.cpp" -o "$RUNNER_TEMP/laptop-estop-test"
+          "$RUNNER_TEMP/laptop-estop-test"
       - name: vehicle firmware - every vehicle, and the hang-test variant
         working-directory: firmware/mitt_dbw
         env:
           MITT_VEHICLE: '1'
-        run: pio run -e vehicle1 -e vehicle2 -e vehicle3 -e hang_test
+        run: pio run -e vehicle1 -e vehicle1_drive -e vehicle2 -e vehicle3 -e hang_test
 
   # Seconds, no ROS, runs on every touch of the workspace. Catches the
   # empty-directory class on its own.

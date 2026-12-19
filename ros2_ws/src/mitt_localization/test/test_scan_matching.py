@@ -70,3 +70,55 @@ def test_failed_match_preserves_pose_and_reference_for_next_scan():
     next_pose = np.array([0.12, 0.035, -0.07])
     actual = matcher.update(world_to_local(world_points, next_pose), 1.3)
     np.testing.assert_allclose(actual, next_pose, rtol=0.0, atol=2e-3)
+
+
+@pytest.mark.parametrize('gap', [0.6, 67.0])
+def test_recover_local_pose_after_gap_with_two_matching_scans(gap):
+    world = room_returns()
+    matcher = KeyframeOdometry()
+    for stamp, yaw in [(1.0, 0.0), (1.1, 0.10), (1.2, 0.13)]:
+        matcher.update(world_to_local(world, (0.0, 0.0, yaw)), stamp)
+
+    # Neither an unrelated room nor a single visible wall locates the vehicle.
+    for stamp, scan in [(1.3, world + 15.0), (1.1 + gap, world[:100])]:
+        with pytest.raises(ValueError):
+            matcher.update(scan, stamp)
+
+    # 0.31 rad is too far from the original keyframe; the two later scans
+    # still see the same room and can both locate the vehicle independently.
+    for elapsed, pose in [(0.0, (0.0, 0.0, 0.31)), (0.1, (0.03, 0.0, 0.34))]:
+        actual = matcher.update(world_to_local(world, pose), 1.2 + gap + elapsed)
+        np.testing.assert_allclose(actual, pose, rtol=0.0, atol=2e-3)
+
+
+def test_lost_single_scan_cannot_anchor_a_new_odom_pose():
+    world = room_returns()
+    matcher = KeyframeOdometry()
+    matcher.update(world, 1.0)
+    for stamp in (1.8, 2.0):
+        with pytest.raises(ValueError):
+            matcher.update(world_to_local(world, (0.0, 0.0, 0.40)), stamp)
+
+
+def test_large_jump_after_gap_is_rejected_even_with_keyframe_overlap():
+    world = room_returns()
+    matcher = KeyframeOdometry()
+    for stamp, x in [(1.0, 0.0), (1.1, 0.04), (1.2, 0.08)]:
+        matcher.update(world_to_local(world, (x, 0.0, 0.0)), stamp)
+
+    # The keyframe can still match this room, but a 0.38 m jump from the
+    # last trusted position exceeds the local recovery window.
+    with pytest.raises(ValueError):
+        matcher.update(world_to_local(world, (0.46, 0.0, 0.0)), 2.0)
+    nearby = (0.12, 0.01, 0.03)
+    actual = matcher.update(world_to_local(world, nearby), 2.1)
+    np.testing.assert_allclose(actual, nearby, rtol=0.0, atol=2e-3)
+
+
+def test_initial_scan_can_bootstrap_tracking_after_a_delay():
+    world = room_returns()
+    matcher = KeyframeOdometry()
+    matcher.update(world, 1.0)
+    for stamp, pose in [(2.0, (0.1, 0.0, 0.0)), (2.1, (0.12, 0.01, 0.02))]:
+        actual = matcher.update(world_to_local(world, pose), stamp)
+        np.testing.assert_allclose(actual, pose, rtol=0.0, atol=2e-3)

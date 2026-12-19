@@ -108,11 +108,14 @@ class KeyframeOdometry:
         self._recent = deque(maxlen=2)
         self._pose = np.zeros(3)
 
-    def _recover(self, points, stamp):
-        # Two fresh, independent fits must agree before replacing a lost keyframe.
-        if len(self._recent) < 2 or stamp - self._recent[0].stamp > 0.5:
-            raise ValueError('Insufficient recent scans to recover a lost match')
-        older, newer = (ref.register(points, self._pose, 0.25) for ref in self._recent)
+    def _recover(self, points):
+        # The input scan is live; accepted references can predate a dropout.
+        # Keep each match local even if the gap lasted several seconds.
+        newer = self._recent[-1].register(points, self._pose, 0.25)
+        if len(self._recent) == 1:
+            # The second scan bootstraps tracking against the initial observation.
+            return newer
+        older = self._recent[-2].register(points, self._pose, 0.25)
         yaw_gap = math.remainder(older[2] - newer[2], 2 * math.pi)
         if np.linalg.norm(older[:2] - newer[:2]) > 0.02 or abs(yaw_gap) > 0.01:
             raise ValueError('Recent scan fits disagree')
@@ -131,13 +134,18 @@ class KeyframeOdometry:
         try:
             new_keyframe = self._keyframe is None
             pose = self._pose
-            if self._keyframe is not None:
+            if self._recent and stamp - self._recent[-1].stamp > 0.5:
+                pose = self._recover(points)
+                new_keyframe = True
+            elif self._keyframe is not None:
                 try:
                     pose = self._keyframe.register(points, self._pose, 0.8)
                     offset = pose - self._keyframe.pose
                     new_keyframe = np.linalg.norm(offset[:2]) >= 0.5 or abs(offset[2]) >= 0.15
                 except ValueError:
-                    pose = self._recover(points, stamp)
+                    if len(self._recent) < 2:
+                        raise
+                    pose = self._recover(points)
                     new_keyframe = True
             accepted = _Reference(points, pose, stamp)
         except np.linalg.LinAlgError as error:

@@ -4,7 +4,7 @@
 
 | launch | 위치 추정 입력 | `odom → base_link` 발행자 | 오도메트리 출력 |
 | --- | --- | --- | --- |
-| `sensor_mapping.launch.py` | `sllidar_ros2`의 `/scan`, URDF의 LiDAR 장착 위치·방향 | `laser_odometry` | 스캔 정합에 성공하면 해당 스캔 시각의 TF를 발행한다. |
+| `sensor_mapping.launch.py` | 차량 1의 거치대 반사를 제외한 `/mapping/scan`, URDF의 LiDAR 장착 위치·방향 | `laser_odometry` | 스캔 정합에 성공하면 해당 스캔 시각의 TF를 발행한다. |
 | `mapping.launch.py` | `/ackermann_steering_controller/odometry`, `/imu/data` | `robot_localization`의 EKF | 컨트롤러가 휠 오도메트리를, EKF가 `/odometry/filtered`를 각각 `nav_msgs/msg/Odometry`로 발행한다. |
 
 ## LiDAR로 지도 만들기
@@ -18,7 +18,7 @@ MITT_VEHICLE=1 source ros2_ws/setup_env.sh
 LiDAR 드라이버를 처음 띄울 때는 첫 번째 터미널에서 아래 명령을 실행한다. 이미 `/scan`이 들어오면 이 단계는 건너뛴다.
 
 ```bash
-ros2 launch mitt_bringup sensors.launch.py camera:=false rviz:=false
+ros2 launch mitt_bringup sensors.launch.py rviz:=false
 ```
 
 두 번째 터미널에서 매핑을 시작한다. 이 구성은 LiDAR와 차체 좌표만으로 동작하며 구동 컨트롤러를 시작하지 않는다.
@@ -28,6 +28,8 @@ ros2 launch mitt_bringup sensor_mapping.launch.py vehicle:=1 rviz:=true
 ```
 
 차량을 이동할 때 RViz에서 스캔이 지도와 계속 겹치는지 확인한다. 별도 터미널에서 `ros2 run tf2_ros tf2_echo odom base_link`로 위치와 방향이 갱신되는지 볼 수 있다.
+
+차량 1의 두 매핑 launch는 원본 `/scan`에서 후방 노트북 거치대 반사를 걸러 `/mapping/scan`을 만든다. 거치대를 옮기면 LiDAR의 0°가 정후방인 `laser_link` 기준으로 각도와 반사 거리를 다시 측정한다. [거치대 필터 설정](../mitt_localization/config/vehicle1_scan_mask.yaml)
 
 ## 실차 플러그인과 EKF
 

@@ -12,10 +12,12 @@
 # These are operator attestations: DbwStatus cannot identify the flashed build.
 1:
   firmware_drive_verified: false
-  firmware_build_sha256: unconfirmed
+  # vehicle1_drive HEX flashed to Teensy 20540180 on 2026-12-19.
+  firmware_build_sha256: "b5378cff1b40d7cd2f041aea58febf92c2db08bc240350100a4e041e4a6c9406"
   calibration_verified: false
-  steering_reference: unconfirmed
-  meters_per_tick: 0.0
+  # Full-lock angles (+22.5 / -22.5 deg) are equivalent centre angles derived from both front wheels.
+  steering_reference: center
+  meters_per_tick: 0.01866  # Mean distance per tick from three measurements.
 2:
   firmware_drive_verified: false
   firmware_build_sha256: unconfirmed

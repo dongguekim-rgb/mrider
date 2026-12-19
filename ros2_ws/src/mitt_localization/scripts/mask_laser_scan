@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+# Copyright 2026 MRider team contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Publish a mapping scan with the configured mounting obstruction excluded."""
+
+from mitt_localization.scan_mask import ScanSectorMask
+from rcl_interfaces.msg import ParameterDescriptor
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import LaserScan
+
+
+class MaskLaserScan(Node):
+    """Filter raw scan measurements without changing the sensor driver."""
+
+    def __init__(self):
+        super().__init__('mask_laser_scan')
+        params = self.declare_parameters('', [
+            ('angle_min_deg', Parameter.Type.DOUBLE, ParameterDescriptor(read_only=True)),
+            ('angle_max_deg', Parameter.Type.DOUBLE, ParameterDescriptor(read_only=True)),
+            ('min_self_range', 0.0, ParameterDescriptor(read_only=True)),
+            ('max_self_range', 0.0, ParameterDescriptor(read_only=True)),
+        ])
+        self.mask = ScanSectorMask(**{param.name: param.value for param in params})
+        self.publisher = self.create_publisher(LaserScan, 'mapping/scan', qos_profile_sensor_data)
+        self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
+
+    def on_scan(self, scan):
+        try:
+            filtered = self.mask.apply(scan)
+        except ValueError as exc:
+            self.get_logger().warning(f'Skipping malformed laser scan: {exc}',
+                                      throttle_duration_sec=5.0)
+            return
+        self.publisher.publish(filtered)
+
+
+def main():
+    rclpy.init()
+    node = MaskLaserScan()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

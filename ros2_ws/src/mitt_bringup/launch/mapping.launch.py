@@ -30,6 +30,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+from mitt_localization.mapping_launch import with_mapping_scan
 
 sys.path.insert(0, os.path.join(
     get_package_share_directory('mitt_description'), 'config'))
@@ -63,13 +64,13 @@ def _mapping(context, *_args, **_kwargs):
     }
     # The shared real launch accepts canonical vehicle strings (not "01").
     real_arguments['vehicle'] = str(vehicle)
-    return [
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(PathJoinSubstitution([
-                FindPackageShare('mitt_bringup'), 'launch', 'real.launch.py',
-            ])),
-            launch_arguments=real_arguments.items(),
-        ),
+    real = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('mitt_bringup'), 'launch', 'real.launch.py',
+        ])),
+        launch_arguments=real_arguments.items(),
+    )
+    consumers = [
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution([
                 FindPackageShare('mitt_navigation'), 'launch', 'slam.launch.py',
@@ -87,10 +88,11 @@ def _mapping(context, *_args, **_kwargs):
             output='screen',
         ),
     ]
+    return [real, *with_mapping_scan(vehicle, consumers)]
 
 
 def generate_launch_description():
-    """Expose the real launch arguments unchanged, plus optional RViz."""
+    """Start mapping with optional RViz and camera capture."""
     return LaunchDescription([
         DeclareLaunchArgument(
             'vehicle', default_value='',
@@ -103,7 +105,8 @@ def generate_launch_description():
         DeclareLaunchArgument('dbw_baud', default_value='115200'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('lidar_port', default_value='/dev/mitt_lidar'),
-        DeclareLaunchArgument('camera', default_value='true'),
+        DeclareLaunchArgument('camera', default_value='false',
+                              description='Also start the front camera during mapping.'),
         DeclareLaunchArgument('camera_device', default_value='/dev/mitt_camera'),
         DeclareLaunchArgument(
             'camera_info_url', default_value='',

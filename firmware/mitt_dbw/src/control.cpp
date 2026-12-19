@@ -48,9 +48,34 @@ QuadEncoder g_enc(1, cfg::kPinEncA, cfg::kPinEncB, 0);
 // the sign is taken from the last drive effort this firmware commanded, so a
 // wheel pushed or rolling back with no effort counts in the wrong direction.
 // Build with PLATFORMIO_BUILD_FLAGS=-DMITT_ENC_SINGLE_B
-volatile int32_t g_enc_single = 0;
-volatile int8_t g_enc_dir = 1;
-void OnEncB() { g_enc_single += 2 * g_enc_dir; }
+//
+// GLITCH FILTER (2026-12-10): with the wheel standing still in ESTOP, a
+// CHANGE interrupt on B counted ~43 edges/s of noise (~1.4 m/s of phantom
+// speed). B is therefore no longer interrupt-counted: Tick() samples the pin
+// at the loop rate and accepts a new level only after it has held for
+// kEncStableSamples consecutive ticks, so any pulse shorter than ~2 periods
+// (8 ms at 250 Hz) is ignored. Cost: real edges must be at least that far
+// apart - at 2 counts x drive_m_per_tick 0.0157 m per edge, about
+// 0.0314 m / (2 x 4 ms) = ~3.9 m/s, above speed_cap_mps (<= 3.0).
+int32_t g_enc_single = 0;  // tick-only
+int8_t g_enc_dir = 1;      // tick-only
+constexpr uint8_t kEncStableSamples = 2;
+int g_enc_level = -1;      // accepted level, -1 until the first stable read
+int g_enc_cand = -1;       // level being timed
+uint8_t g_enc_cand_n = 0;  // consecutive ticks the candidate has held
+
+void SampleEncB() {
+  const int lvl = digitalReadFast(cfg::kPinEncB) ? 1 : 0;
+  if (lvl != g_enc_cand) {
+    g_enc_cand = lvl;
+    g_enc_cand_n = 1;
+  } else if (g_enc_cand_n < 255) {
+    ++g_enc_cand_n;
+  }
+  if (g_enc_cand_n < kEncStableSamples || lvl == g_enc_level) return;
+  if (g_enc_level >= 0) g_enc_single += 2 * g_enc_dir;  // first level is not an edge
+  g_enc_level = lvl;
+}
 #endif
 
 #ifdef MITT_BENCH_AUTOZERO
@@ -60,7 +85,16 @@ int32_t g_autozero_sum = 0;
 int32_t g_autozero_n = 0;
 #endif
 
+#ifdef MITT_LAPTOP_AUTHORITY
+#ifdef MITT_BENCH_NO_RC_ESTOP
+#error "Laptop authority requires the physical E-stop input"
+#endif
+dbw::Supervisor g_sup(dbw::AuthoritySource::kLaptop);
+enum class ArmReply : uint8_t { kIdle, kPending, kAccepted, kRefused };
+volatile ArmReply g_arm_reply = ArmReply::kIdle;
+#else
 dbw::Supervisor g_sup;
+#endif
 dbw::AngleSensor g_angle;
 dbw::WheelSpeed g_wheel;
 dbw::IbusParser g_ibus;
@@ -76,6 +110,19 @@ volatile bool g_cmd_seen = false;
 volatile uint32_t g_heartbeat_ms = 0;
 Snapshot g_snap;
 LoopStats g_stats;
+
+// E-stop sense on pin 20. MITT_NO_ESTOP_SENSE (BENCH ONLY, off by default,
+// vehicle 1 2026-12-19): the sense input is not trusted/wired, so it reads as
+// released. The firmware then never sees the button - stopping relies on the
+// laptop command stream (stale > 500 ms -> ESTOP) and on the button cutting
+// traction power in hardware. Keeps i-BUS and laptop authority as they are.
+inline bool EstopSenseHigh() {
+#ifdef MITT_NO_ESTOP_SENSE
+  return true;
+#else
+  return digitalReadFast(cfg::kPinEstopSense) == HIGH;
+#endif
+}
 
 // i-BUS state, tick-only.
 dbw::RcCommand g_rc;
@@ -146,6 +193,7 @@ void Tick() {
   g_angle.Update(s, dt_s, p);
 
 #ifdef MITT_ENC_SINGLE_B
+  SampleEncB();
   const int32_t ticks = g_enc_single;
 #else
   const int32_t ticks = g_enc.read();
@@ -165,7 +213,7 @@ void Tick() {
     }
   }
 
-  const bool estop_high = digitalReadFast(cfg::kPinEstopSense) == HIGH;
+  const bool estop_high = EstopSenseHigh();
 
   // ---- decide -----------------------------------------------------------------
   dbw::Inputs in;
@@ -215,7 +263,15 @@ void Tick() {
   }
 #endif
 
+#ifdef MITT_LAPTOP_AUTHORITY
+  const bool arm_requested = g_arm_reply == ArmReply::kPending;
+  const dbw::Outputs out = g_sup.Step(in, p, arm_requested);
+  if (arm_requested) {
+    g_arm_reply = out.mode == dbw::Mode::kAutonomous ? ArmReply::kAccepted : ArmReply::kRefused;
+  }
+#else
   const dbw::Outputs out = g_sup.Step(in, p);
+#endif
 
   // ---- act ------------------------------------------------------------------
   hw::PulsesWrite(dbw::SteerPulseUs(out.steer_effort), dbw::DrivePulseUs(out.drive_effort));
@@ -237,6 +293,7 @@ void Tick() {
   sn.faults = out.faults;
   sn.raw_counts = g_angle.raw();
   sn.raw_ok = s.read_ok && s.magnet_ok;
+  sn.estop_high = estop_high;
   sn.relay_dbw = out.relay_dbw;
   sn.mux_to_receiver = g_rc_seen && g_rc.mux_to_receiver;
 
@@ -274,8 +331,7 @@ void Begin(const dbw::Params &p) {
   hw::AngleBegin();
 
 #ifdef MITT_ENC_SINGLE_B
-  pinMode(cfg::kPinEncB, INPUT);  // 10 k pull-up on the signal board
-  attachInterrupt(digitalPinToInterrupt(cfg::kPinEncB), OnEncB, CHANGE);
+  pinMode(cfg::kPinEncB, INPUT);  // 10 k pull-up on the signal board; sampled in Tick()
 #else
   g_enc.setInitConfig();
   g_enc.init();
@@ -310,6 +366,34 @@ void OnCommand(float steer_rad, float speed_mps) {
   g_cmd_seen = true;
   interrupts();
 }
+
+#ifdef MITT_LAPTOP_AUTHORITY
+bool RequestLaptopArm() {
+  // Called only by the ROS executor. Reject a press during a stop/hold-off;
+  // the tick repeats the interlock checks against its own fresh measurements.
+  noInterrupts();
+  if (!g_snap.estop_high || g_snap.faults != 0 ||
+      g_snap.mode != (uint8_t)dbw::Mode::kEstop || g_snap.relay_dbw ||
+      !EstopSenseHigh()) {
+    interrupts();
+    return false;
+  }
+  g_arm_reply = ArmReply::kPending;
+  interrupts();
+
+  // Wait at most three control periods for the ISR, with interrupts enabled.
+  // Cancel a request that missed this deadline so it cannot arm on a later tick.
+  const uint32_t start = micros();
+  while (g_arm_reply == ArmReply::kPending && (uint32_t)(micros() - start) < 3 * kPeriodUs) {
+    delayMicroseconds(50);
+  }
+  noInterrupts();
+  const bool accepted = g_arm_reply == ArmReply::kAccepted;
+  g_arm_reply = ArmReply::kIdle;
+  interrupts();
+  return accepted;
+}
+#endif
 
 void Heartbeat() { g_heartbeat_ms = millis(); }
 

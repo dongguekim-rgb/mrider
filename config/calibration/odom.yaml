@@ -1,0 +1,24 @@
+# Drive distance per encoder count - docs/design/calibration.md 2.1.
+#
+# Two values are kept apart on purpose:
+#   measured: from the wheel geometry and a hand-turned revolution
+#   rollout:  vehicle pushed a taped straight distance (authoritative, 2.1 step 3)
+# `active` is the one written to the DBW firmware (param drive_m_per_tick,
+# saved to EEPROM with /mitt_dbw/save_params).
+#
+# Firmware: vehicle1 bench build, MITT_ENC_SINGLE_B (B latch only, 2 counts
+# per edge, direction from the last drive effort - use |delta|).
+
+vehicle1:
+  ticks_per_wheel_rev: 36          # rear wheel turned one marked revolution by hand, 2026-12-19
+  rev_trials: [36, 40, 36]         # same test, 3 runs; 36 taken (2 of 3)
+  measured:
+    wheel_radius_m: 0.101          # ros2_ws/src/mitt_description/config/vehicles/vehicle1.yaml
+    m_per_tick: 0.01763            # 2 * pi * 0.101 / 36
+  rollout:
+    m_per_tick: 0.01866            # 15.0 m / 804 ticks (3 runs, mean 268 per 5 m), 2026-12-19
+    runs:                          # [distance_m, delta_ticks] per run, pushed by hand
+      - [5.0, 268]                 # 2026-12-19 run 1 -> 0.018657
+      - [5.0, 264]                 # 2026-12-19 run 2 -> 0.018939
+      - [5.0, 272]                 # 2026-12-19 run 3 -> 0.018382
+  active: rollout                  # 0.01866 set and saved on the Teensy, 2026-12-19 (was measured 0.01763)

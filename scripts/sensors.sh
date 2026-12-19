@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Bring up the LiDAR and the front camera, and RViz on both.
+# Bring up the LiDAR and its RViz view.
 #
-#     scripts/sensors.sh                   # both sensors + RViz
+#     scripts/sensors.sh                   # LiDAR + RViz
 #     scripts/sensors.sh rviz:=false       # any sensors.launch.py argument
-#     scripts/sensors.sh camera:=false
+#     scripts/sensors.sh camera:=true      # also capture and display camera images
 #
 # This is `ros2 launch mitt_bringup sensors.launch.py` with the workspace
 # environment sourced first, so it works from a fresh terminal. The checks

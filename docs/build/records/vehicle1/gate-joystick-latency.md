@@ -2,30 +2,41 @@
 
 **vehicle 1 · Electrical & Firmware (+ Software) · 담당 구자현**
 
-> 이 파일은 양식이다. `【 】` 칸을 담당자가 채운다. 측정하지 못했으면 "미측정"과 이유를 적는다.
+> 숫자는 담당자가 PR #9의 보고서와 발표자료로 보고한 것이다. 이 파일은 그 내용을 팀장(김동규)이 2026-12-20에 옮겨 적었다.
 
 | | |
 |---|---|
 | Target | F710 gamepad 입력부터 바퀴가 움직이기 시작할 때까지 **p95 ≤ 100 ms** |
 | 근거 문서 | 최종 시연 공지 §6, `docs/design/software.md` §8 |
-| Measured | 【median ○○ ms, p95 ○○ ms, 최대 ○○ ms / 또는 미측정】 |
-| Trials | 【횟수】 |
-| 판정 | 【통과 / 미달 / 미측정】 |
+| Measured | **약 130 ms.** 구간별: PC → Teensy 7 ms, 모터 회전 20 ms, 카메라 이미지 인식 100 ms. median, p95, 최대는 따로 내지 않았다 |
+| Trials | 3회 |
+| 판정 | **미달.** 목표보다 약 30 ms 길다 |
 
 ## 절차
 
-【예: 스틱 입력과 바퀴를 한 화면에 담아 슬로모션 영상(○○ fps)으로 반복 촬영하고, 입력 시작 프레임과 바퀴 움직임 시작 프레임의 차이를 잰다. 판정 기준(무엇을 "움직임 시작"으로 봤는지)을 적는다】
+노트북에서 명령 경로를 세 구간으로 나눠 각각 쟀다(담당자 보고). 구간마다 무엇을 시작과 끝으로 봤는지, 어떤 도구로 쟀는지는 기록에 없다.
 
-명령 경로: F710 → `joy_node` → `teleop_twist_joy` → `/cmd_vel_joy` → `twist_mux` → `ackermann_steering_controller` → `mitt_hardware` → `/mitt/dbw/command` → micro-ROS agent → Teensy → 모터 드라이버
+| 구간 | 지연 |
+|---|---:|
+| PC → Teensy (USB, micro-ROS) | 7 ms |
+| 모터 회전 (명령을 받은 뒤 움직이기까지) | 20 ms |
+| 카메라 이미지 인식 (조향각을 마커에서 읽는 시간) | 100 ms |
+| **합** | **약 130 ms** |
+
+명령 경로: F710 → `joy_node` → `teleop_twist_joy` → `/cmd_vel_joy` → `twist_mux` → `ackermann_steering_controller` → `mitt_hardware` → `/mitt/dbw/command` → micro-ROS agent → Teensy → 모터 드라이버. 조향 loop는 여기에 `scripts/steer_cam.py` → `/mitt/dbw/steer_camera`가 더해진다.
 
 ## 조건
 
-【날짜, 바퀴를 띄웠는지, 속도·조향 중 무엇을 쟀는지, firmware commit, 배터리 상태】
+- Firmware: `ca982bc`, `vehicle1_drive` build(12/19 flash). 조향각은 카메라에서 받는다(`MITT_CAMERA_STEER`).
+- 날짜, 바퀴를 띄웠는지, 배터리 상태는 기록에 없다.
 
 ## 결과
 
-【시도별 지연 값 목록과 요약】
+- 지연의 약 77%(100 / 130 ms)가 카메라 인식이다. 조향 각도 센서(AS5600)를 쓸 수 없어 카메라로 바꾼 데서 온 것이다(보고서 4절).
+- 카메라를 뺀 두 구간의 합은 27 ms다.
+- 이 숫자는 구간별 값을 더한 것이다. 스틱을 민 순간부터 바퀴가 움직이는 순간까지를 한 번에 잰 값이 아니다.
+- `scripts/steer_cam.py`의 12/20 기록은 Nav2와 RViz를 함께 띄우면 카메라 node가 약 10 Hz로 떨어진다고 적고 있다. 그 조건의 지연은 재지 않았다.
 
 ## 원자료
 
-【영상, 측정 표 파일 경로】
+없음. 시도별 값과 측정 로그는 commit되지 않았다.

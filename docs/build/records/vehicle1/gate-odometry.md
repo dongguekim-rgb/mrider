@@ -2,32 +2,45 @@
 
 **vehicle 1 · Software & Autonomy · 담당 김민준**
 
-> 이 파일은 양식이다. `【 】` 칸을 담당자가 채운다. 측정하지 못했으면 "미측정"과 이유를 적는다.
+> 미측정 이유는 담당자가 발표자료로 보고한 것이다. 이 파일은 그 내용과 저장소의 보정 원자료를 팀장(김동규)이 2026-12-20에 옮겨 적었다.
 
 | | |
 |---|---|
 | Target | 20 m 직진에서 **drift ≤ 2%**, 닫힌 20 m figure-8 뒤 **heading 오차 ≤ 5°** |
 | 근거 문서 | 최종 시연 공지 §6, `docs/course/weeks/w14.md` |
-| Measured | 【직진: odometry ○○ m / 줄자 ○○ m → ○○% · figure-8: ○○° / 또는 미측정】 |
-| Trials | 【횟수】 |
-| 판정 | 【통과 / 미달 / 미측정】 |
+| Measured | 직진: **미측정.** figure-8: **미측정.** 거리 환산 보정만 했다: 0.01866 m/tick, 5 m 3회의 편차 ±1.5% |
+| Trials | 20 m 직진 0, figure-8 0. 보정 3회(각 5 m) |
+| 판정 | **미측정** |
 
-## 절차
+## 재지 못한 이유
 
-【odometry 출처(`/ackermann_steering_controller/odometry`, `/odometry/filtered`, LiDAR odometry 중 무엇인지), 직진 거리를 잰 방법(줄자, 바닥 표시), figure-8 경로와 시작·끝 heading을 잰 방법】
+- **20 m 직진.** 조향각 문제로 20 m 동안 직진을 유지하지 못했다. drift를 숫자로 내지 못했고, 시간이 없어 시연 준비로 넘어갔다(담당자 보고).
+- **figure-8.** 최소 회전 반경이 2.10 m라 figure-8을 돌 공간을 찾지 못했다. 조향 각도 센서 문제로 12/19에 카메라 조향을 넣기 전까지 차가 바닥에서 구동하지 못했고, 그 뒤에는 시간이 없었다(담당자 보고).
+
+## 한 것: 거리 환산 보정
+
+차를 손으로 밀어 5 m를 세 번 가고 encoder tick의 변화를 적었다(2026-12-19, `config/calibration/odom.yaml`).
+
+| 회 | 거리 | tick | m/tick | 평균과의 차이 |
+|---:|---:|---:|---:|---:|
+| 1 | 5.0 m | 268 | 0.018657 | 0.0% |
+| 2 | 5.0 m | 264 | 0.018939 | +1.5% |
+| 3 | 5.0 m | 272 | 0.018382 | −1.5% |
+| 합 | 15.0 m | 804 | **0.01866** | |
+
+- 0.01866 m/tick을 Teensy의 `drive_m_per_tick`에 넣고 EEPROM에 저장했다. `mitt_hardware/config/vehicles.yaml`의 `meters_per_tick`도 같은 값이다.
+- 바퀴 반지름 0.101 m와 손으로 돌린 한 바퀴 36 tick에서 계산한 값은 0.01763 m/tick이다. 밀어서 잰 값과 5.5% 다르다. 밀어서 잰 값을 쓴다.
+- tick 하나가 약 1.9 cm이므로 5 m에서 tick 하나는 0.37%다.
+
+**이것은 gate의 측정이 아니다.** 같은 거리를 세 번 밀었을 때 tick 수가 ±1.5% 안에서 반복된다는 것까지만 말한다. 20 m를 스스로 주행한 뒤 odometry가 말하는 거리와 줄자의 차이는 재지 않았다.
 
 ## 조건
 
-【날짜, 장소(바닥 재질), 속도, 하중, `mitt_hardware/config/vehicles.yaml`의 `meters_per_tick` 값과 그 값을 정한 방법】
-
-## 결과
-
-【시도별 값과 요약】
-
-## 참고
-
-- `mitt_hardware/config/vehicles.yaml`은 2026-12-19의 main에서 vehicle 1을 `meters_per_tick: 0.0`, `calibration_verified: false`로 두고 있다. 바퀴 odometry를 쓰려면 이 값이 필요하다.
+- 날짜: 2026-12-19. 장소: 연구실 바닥.
+- 구동 encoder는 Hall B 한 채널만 쓴다(Hall A는 자석을 감지하지 못한다). 방향은 측정하지 못하고 구동 명령의 부호로 추정한다.
+- IMU가 검출되지 않아 EKF는 wheel odometry만 쓴다(`imu:=false`). heading은 조향각과 wheel odometry에서만 나온다.
 
 ## 원자료
 
-【bag 파일 위치, 측정 표】
+- [config/calibration/odom.yaml](../../../../config/calibration/odom.yaml): 보정 3회의 거리와 tick
+- 20 m 직진과 figure-8의 bag: 없음(하지 않았다)

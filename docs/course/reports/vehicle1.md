@@ -97,6 +97,7 @@
 자세한 내용과 commit별 작업은 Software 담당의 개인 보고서 [vehicle1-software-kim-minjun.md](vehicle1-software-kim-minjun.md)에 있다(PR #8). 아래는 그 요약이다.
 
 - **fork에 있는 것(김민준, 구자현):** `mitt_hardware`(ros2_control plugin), LiDAR scan matching odometry와 scan mask(`mitt_localization`), `mapping.launch.py`·`sensor_mapping.launch.py`·`drive.launch.py`(`mitt_bringup`), `scripts/drive.sh`·`save_map.sh`·`clean_map.py`·`steer_cam.py`·`arm_on_pose.py`, 저장한 지도(`config/maps/`).
+- **commit 작성자 표기:** commit `0468022`(작성자 `junkybox`, 12/20, "Checkpoint vehicle 1 navigation, localization and mapping updates", 32개 파일)는 김민준의 작업이다. PR #8의 branch `mjk-final`로 들어왔고, commit을 만든 PC의 git 계정이 달라 이름만 다르게 찍혔다. 김민준의 commit은 `Minjun Kim` 2개와 이것을 합해 3개다.
 - **설계 문서와 다른 점:**
   - 조향 loop가 AS5600 대신 카메라가 읽은 ArUco 마커 각도를 쓴다(`scripts/steer_cam.py` → `/mitt/dbw/steer_camera`, firmware `MITT_CAMERA_STEER`).
   - IMU가 검출되지 않아 EKF는 wheel odometry만 쓴다(`imu:=false`).

@@ -44,7 +44,7 @@ linter가 실패한 파일: `vehicle_config.py` 28건, `sim.launch.py` 10건, `r
 |---|---|---|
 | `test_vehicle_geometry.py` | vehicle 0~3: URDF 생성, wheelbase·track·wheel radius·조향 한계가 overlay와 일치, 컨트롤러 파일이 URDF와 일치, Nav2가 측정 회전 반경의 5% 위로 계획, inflation이 footprint를 덮음, 잘못된 입력 거부 | 46개, 실패 0, skip 3 |
 | `test_launch_refusal.py` | `sim.launch.py`, `nav2.launch.py`, `real.launch.py`가 잘못된 조건에서 아무것도 띄우지 않고 거부 | 5개, 실패 0, xfail 1 |
-| `test_mapping_launch.py` | mapping launch의 구성 | 16개, 실패 0 |
+| `test_mapping_launch.py` | mapping launch의 구성 | 21개, 실패 0 |
 
 - skip: vehicle 2와 3의 `min_turning_radius`가 upstream에 없다.
 - xfail 1: `real.launch.py`가 거부하고도 exit status 0으로 끝난다. upstream에 수정 PR(jrkwon/mrider #6)을 냈으나 merge되지 않고 닫혔다. upstream 코드는 그대로다.

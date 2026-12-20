@@ -58,7 +58,7 @@ colcon test --return-code-on-test-failure
 colcon test-result --verbose
 ```
 
-구동 전원을 분리한 뒤 ROS를 source하지 않은 별도 터미널에서 `firmware/mitt_dbw`로 이동한다. `vehicle1`은 실제 RC·E-stop과 A/B 엔코더를 사용하는 프로필이다. `vehicle1_bench`에는 RC·E-stop 입력을 우회하고 방향을 추정하는 기존 벤치 설정이 있으므로 바퀴를 띄운 시험에만 쓴다. 실제 주행 이미지, 빌드 플래그, 소스 커밋과 업로드 성공 기록을 보존한다. [펌웨어 빌드와 보정](../../../firmware/mitt_dbw/README.md)
+구동 전원을 분리한 뒤 ROS를 source하지 않은 별도 터미널에서 `firmware/mitt_dbw`로 이동한다. 바닥 주행에는 `vehicle1_drive`를 올린다(2026-12-19, 카메라 조향). `vehicle1`에는 RC·E-stop 입력을 우회하고 방향을 추정하는 기존 벤치 설정이 있으므로 바퀴를 띄운 시험에만 쓴다. 실제 주행 이미지, 빌드 플래그, 소스 커밋과 업로드 성공 기록을 보존한다. [펌웨어 빌드와 보정](../../../firmware/mitt_dbw/README.md)
 
 ```bash
 cd firmware/mitt_dbw

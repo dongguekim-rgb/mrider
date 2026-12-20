@@ -1,7 +1,6 @@
 # Vehicle 1 — Final Report
 
-> **초안 (2026-12-19).** Simulation & Validation 부분과 저장소에서 확인되는 사실만 채웠다.
-> `<…>`로 둔 곳은 담당 track이 **각자 branch를 만들어 PR로** 채운다. 제출 전에 이 상자를 지운다.
+> 각 track이 자기 부분을 PR로 채웠다: Electrical PR #9, Chassis PR #10, Software PR #8(개인 보고서: [vehicle1-software-kim-minjun.md](vehicle1-software-kim-minjun.md)). 측정하지 못한 항목은 비우지 않고 이유를 적었다.
 
 | | |
 |---|---|
@@ -10,11 +9,9 @@
 | Fork | https://github.com/dongguekim-rgb/mrider |
 | Fork commit this report describes | `<제출 시점의 main commit>` |
 | Firmware commit on the vehicle | `ca982bc`, `vehicle1_drive` 빌드(12/19 flash). HEX의 SHA-256 `177ff771119acd21db99aedb7a2e10ecaaf7edf606bdb4a369c4df40ec165ed3` |
-| Bring-up stage passed | `<0–5>`, on `<date>` |
+| Bring-up stage passed | 공식 절차(safety.md 6절)로 닫은 stage 기록은 저장소에 없다. Stage 2가 요구하는 override 두 층은 MUX 문제로 시연하지 못했다(4절). 12/19–12/20에 `vehicle1_drive` build로 바닥에서 조이스틱 주행과 Nav2 goal 주행을 했다 |
 
 ## 1. Approach
-
-`<팀이 만들려던 것을 track별로, 그리고 그 뒤 달라진 것>`
 
 **Electrical & Firmware.** 처음 목표는 Teensy DBW firmware로 노트북 명령을 바퀴까지 전달하고, 사람이 언제든 차를 되찾을 수 있게 하는 것이었다. 닫을 gate는 세 개였다: `/mitt/dbw/status` 50 Hz 이상, 30분 동안 USB 끊김 0회, 조종기 override 두 층 시연. firmware와 micro-ROS 통신은 동작했고, status는 100 Hz로 들어왔다. 달라진 것은 두 가지다. MUX 전환이 실패해 Teensy를 MDDS30에 직결했고, 그래서 조종기 override를 포기했다. 조향 각도 센서(AS5600)를 믿을 수 없어 조향각을 카메라로 읽는다.
 
@@ -94,7 +91,15 @@
 
 ### Software & Autonomy
 
-`<fork에 있는 것, 만든 사람, 설계 문서와 다른 점>`
+자세한 내용과 commit별 작업은 Software 담당의 개인 보고서 [vehicle1-software-kim-minjun.md](vehicle1-software-kim-minjun.md)에 있다(PR #8). 아래는 그 요약이다.
+
+- **fork에 있는 것(김민준, 구자현):** `mitt_hardware`(ros2_control plugin), LiDAR scan matching odometry와 scan mask(`mitt_localization`), `mapping.launch.py`·`sensor_mapping.launch.py`·`drive.launch.py`(`mitt_bringup`), `scripts/drive.sh`·`save_map.sh`·`clean_map.py`·`steer_cam.py`·`arm_on_pose.py`, 저장한 지도(`config/maps/`).
+- **설계 문서와 다른 점:**
+  - 조향 loop가 AS5600 대신 카메라가 읽은 ArUco 마커 각도를 쓴다(`scripts/steer_cam.py` → `/mitt/dbw/steer_camera`, firmware `MITT_CAMERA_STEER`).
+  - IMU가 검출되지 않아 EKF는 wheel odometry만 쓴다(`imu:=false`).
+  - LiDAR가 뒤를 보게 달려 있어 `real_lidar_yaw_deg: 180`을 overlay에 더했고, 차체에서 돌아온 반사를 지우는 scan mask를 더했다.
+  - 실차 Nav2는 0.30 m/s로 제한하고, 전진·후진 경로를 허용한다(`REEDS_SHEPP`, `allow_reversing: true`).
+  - `drive.launch.py`는 RViz의 2D Pose Estimate를 받으면 DBW를 arm한다(`scripts/arm_on_pose.py`). RC override가 없어 사람이 E-stop 앞에 선다.
 
 ## 3. Results
 
@@ -106,9 +111,9 @@
 | Joystick to wheel latency | ≤ 100 ms p95 | **약 130 ms, 미달.** PC→Teensy 7 ms, 모터 회전 20 ms, 카메라 이미지 인식 100 ms. 지연의 대부분이 카메라 조향각이다 | 3회 | 노트북에서 구간별로 측정(PC→Teensy, 모터 회전, 카메라 이미지 인식) | [gate-joystick-latency.md](../../build/records/vehicle1/gate-joystick-latency.md) |
 | Same launch, sim and hardware | plugin only | **미측정.** sim 쪽은 실행해 기록, real 쪽은 launch 파일을 읽어 비교 | sim 1 | `ros2 node list`, `ros2 control list_controllers` | [gate-same-launch-sim-hardware.md](../../build/records/vehicle1/gate-same-launch-sim-hardware.md) |
 | Twin vs vehicle | within 10% | wheelbase 0%. **조향 범위, 조향 속도, 명령 지연은 실차 값이 없어 비교 못 함**(각도기 없음, 조향 각도 센서의 자력 문제). twin: ±22.5°, 1.00 rad/s, 지연 median 20 ms | twin n = 42 | 조향 step test, headless twin | [gate-twin-vs-vehicle.md](../../build/records/vehicle1/gate-twin-vs-vehicle.md) |
-| Odometry drift, 20 m straight | ≤ 2% | `<>` | | | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
-| Heading after 20 m figure-8 | ≤ 5° | `<>` | | | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
-| SLAM loop | ≥ 30 m, walls within 10 cm | `<>` | | | [gate-slam-loop.md](../../build/records/vehicle1/gate-slam-loop.md) |
+| Odometry drift, 20 m straight | ≤ 2% | **미측정.** 조향각 문제로 20 m 직진을 유지하지 못했다. 거리 환산 보정만 했다: 15 m를 손으로 밀어 804 tick, 0.01866 m/tick | 보정 3회(각 5 m) | 차를 손으로 밀며 tick 변화 기록(12/19, `config/calibration/odom.yaml`) | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
+| Heading after 20 m figure-8 | ≤ 5° | **미측정.** 회전 반경 2.10 m로 figure-8을 돌 공간이 없었고, 12/19에 카메라 조향으로 차가 움직인 뒤에는 시간이 없었다 | 0 | 하지 않음 | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
+| SLAM loop | ≥ 30 m, walls within 10 cm | 지도 저장(409 × 233 cell, 0.05 m/cell). 차를 **손으로 밀어** 30 m 넘는 loop를 돌았다(담당자 확인). 벽 오차는 담당자가 RViz에서 10 cm 이내로 확인했으나 **수치 기록은 저장소에 없다** | 1 | `sensor_mapping.launch.py`, `scripts/save_map.sh`(12/19). 지도: `config/maps/test_course_20261219_202702.yaml` | [gate-slam-loop.md](../../build/records/vehicle1/gate-slam-loop.md) |
 
 시연 기록: [run-log.md](../../build/records/vehicle1/run-log.md)
 
@@ -118,8 +123,8 @@ Merge ladder, as it happened:
 |---|---|---|---|
 | 1 — Electrical + Chassis | 11/23 | **저장소 기록 기준:** vehicle 1 측정값 4개(wheelbase, track, wheel radius, 최소 회전 반경)를 11/23에 commit(윤지상, upstream PR #4로 11/26 merge). 현장에서는 RC 수신기로 차를 제어하는 것까지 시연했다. | firmware는 다음 날(11/24) 저장소에 처음 올라왔고, 11/26의 `firmware/mitt_dbw/TODO.md`는 "코드는 다 썼고 빌드도 되지만 차에서 한 번도 돌려 보지 않았다"고 적고 있다. 조향 오차 1°, loop 200 Hz 등 Merge 1 항목의 실차 측정 기록은 저장소에 없다. 하드웨어 설치가 늦어져 RC 수신기 제어까지만 시연했다. 펌웨어 실차 시험은 그 뒤에 했다(12/10 bench 시험). |
 | 2 — Simulation + Software | 11/30 | vehicle 1 twin이 측정 치수로 기동(컨트롤러 2개 active). Nav2가 2.21 m로 계획해 goal 2개 도착(2회 중 2회). functional test 40개. CI에서 build와 test 통과 | sim과 real 비교: 조향 범위·조향 속도·명령 지연은 실차 값이 없었다 |
-| 3 — the ADR-SW4 gate | 12/07 | **저장소 기록 기준:** `mitt_hardware`가 합성 DBW로 동작(11/30 테스트 56개 통과, 12/08 63개 통과, 명령 주기 100 Hz). 공식 bringup 테스트 44개 통과. 【현장에서 보여 준 것: 김민준·구자현 확인】 | 팀 실험 기록(`docs/experiment-log.md`, PR #2 branch)은 12/08 기준 "실제 Teensy·구동·정지 시험은 NOT RUN", 12/10 기준 "실제 flash는 미확인"이라고 적고 있다. `/mitt/dbw/status` 100 Hz 관측은 Merge 3 뒤인 12/09다(`ros2_ws/setup_env.sh`). 【이유: 김민준·구자현 확인】 |
-| 4 — full integration | 12/14 | **저장소 기록 기준:** 당일 vehicle 1용 drive firmware 설정과 실차 Nav2를 전진 전용·0.30 m/s로 제한하는 설정을 commit(김민준, `932a7d1`). 【현장에서 보여 준 것: teleop / 지도 / Nav2 goal 중 무엇까지 했는지 확인】 | `mitt_hardware/config/vehicles.yaml`이 vehicle 1을 `firmware_drive_verified: false`, `meters_per_tick: 0.0`으로 두고 있고, README는 이 설정이면 plugin이 초기화 단계에서 멈춘다고 적고 있다. 저장된 지도와 바닥 주행 기록은 저장소에 없다. 조향 각도 센서의 자력이 약한 문제가 있다. 【이유: 김민준·구자현 확인】 |
+| 3 — the ADR-SW4 gate | 12/07 | **저장소 기록 기준:** `mitt_hardware`가 합성 DBW로 동작(11/30 테스트 56개 통과, 12/08 63개 통과, 명령 주기 100 Hz). 공식 bringup 테스트 44개 통과. 현장 시연의 기록은 저장소에 없다 | 팀 실험 기록(`docs/experiment-log.md`, PR #2 branch)은 12/08 기준 "실제 Teensy·구동·정지 시험은 NOT RUN", 12/10 기준 "실제 flash는 미확인"이라고 적고 있다. `/mitt/dbw/status` 100 Hz 관측은 Merge 3 뒤인 12/09다(`ros2_ws/setup_env.sh`). 조향 각도 센서 문제로 12/19 카메라 조향 전까지 실차를 구동하지 못했다 |
+| 4 — full integration | 12/14 | **저장소 기록 기준:** 당일 vehicle 1용 drive firmware 설정과 실차 Nav2를 전진 전용·0.30 m/s로 제한하는 설정을 commit(김민준, `932a7d1`). 바닥 주행은 이날 하지 못했다. **그 뒤:** 12/19에 카메라 조향 firmware를 올려 조이스틱 주행과 지도 저장, 12/20에 저장한 지도에서 Nav2 goal 주행(전진, 후진)을 했다 | 12/14 시점의 `mitt_hardware/config/vehicles.yaml`은 vehicle 1을 `firmware_drive_verified: false`, `meters_per_tick: 0.0`으로 두고 있었고, 이 설정이면 plugin이 초기화 단계에서 멈춘다. 조향 각도 센서의 자력이 약해 주행 build를 쓸 수 없었다. Nav2 goal의 시도 횟수와 성공률, 20 m drift, figure-8은 지금도 기록이 없다 |
 
 ## 4. Failure analysis
 
@@ -137,7 +142,7 @@ Merge ladder, as it happened:
 - **Subsystem:** `mitt_bringup/launch/real.launch.py`의 `_refuse()`. `LogInfo` + `Shutdown`으로 끝낸다.
 - **Evidence:** `test_launch_refusal.py::test_real_refusal_exits_nonzero`가 xfail. 11/28 로컬에서 수정 전 0, 수정 후 1을 확인.
 - **Change:** `_refuse()`가 `RuntimeError`를 내도록 바꾼 commit `3f75a20`을 upstream에 PR로 보냈다(jrkwon/mrider #6). 세 팀이 함께 쓰는 파일이라 fork의 main에서는 고치지 않았다.
-- **Outcome:** **고쳐지지 않았다.** PR은 merge되지 않고 닫혔고 upstream 코드는 그대로다. 테스트는 xfail로 남아 있다. `<PR #6이 real.launch.py를 고쳤다면 그 결과>`
+- **Outcome:** **고쳐지지 않았다.** PR은 merge되지 않고 닫혔고 upstream 코드는 그대로다. 테스트는 xfail로 남아 있다. fork의 PR #6·#8 뒤에도 이 테스트는 xfail(strict) 그대로다(12/20 실행).
 
 ### 추정값 twin이 움직이지 않았는데 `Goal succeeded`가 찍혔다
 
@@ -187,29 +192,29 @@ Merge ladder, as it happened:
 - **Change:** 육각 구멍 13.4, 13.3, 13.0–13.2 mm를 차례로 뽑아 끼워 봤고, 13.0 mm를 골랐다.
 - **Outcome:** **고쳤다.** 13.0 mm 캡을 차에 달았다. 그래도 조향 각도 센서의 자력 문제는 남았다(위 22.5° 항목).
 
-### `<실차에서 난 failure: Software가 추가>`
+### 카메라 조향각이 Nav2와 함께 돌 때 끊긴다
 
-
-- **Observed:**
-- **Subsystem:**
-- **Evidence:**
-- **Change:**
-- **Outcome:**
+- **Observed:** Nav2와 RViz를 함께 띄우면 조향 카메라 node가 약 10 Hz로 떨어지고, 각도 사이의 간격이 firmware의 한계 500 ms에 가까워졌다. 시작 직후의 부하에서는 firmware가 조향각 fault를 냈다.
+- **Subsystem:** `scripts/steer_cam.py`(Software)와 firmware의 `MITT_CAMERA_STEER` 조향 loop(Electrical).
+- **Evidence:** `scripts/steer_cam.py` 머리말의 2026-12-20 기록. 조이스틱 지연 gate에서도 지연 약 130 ms 중 약 100 ms가 카메라 인식이다([gate-joystick-latency.md](../../build/records/vehicle1/gate-joystick-latency.md)).
+- **Change:** 마커를 마지막 위치 주변만 잘라서 찾고(놓쳤을 때만 전체 화면), RViz용 화면을 640×480, 3 Hz로 줄였다. V4L2 buffer를 1 frame으로 줄이는 것은 frame rate가 5 Hz로 반이 되어 쓰지 않았다. 직진 기준각도 다시 잡았다(−0.98° → −4.72°).
+- **Outcome:** **부분적으로 고쳤다.** 12/20에 Nav2 goal 주행을 했다. 바꾼 뒤의 주기와 간격을 수치로 다시 재지는 않았다.
 
 ### Failures we did not fix
 
-- 위 세 가지 모두.
+- 위 Simulation의 세 가지 모두.
 - sim과 real 비교의 세 항목(조향 범위, 조향 속도 한계, 명령 지연)을 실차에서 재지 못했다. 조향 범위는 회전 반경에서 계산한 값(좌 14.3°, 우 15.3°)만 있다. 조향 속도와 명령 지연은 조향 각도 센서의 자력이 약해 재지 못했다.
-- `colcon test`가 linter 63건 때문에 깨끗하지 않다.
+- `colcon test`가 linter 65건 때문에 깨끗하지 않다.
 - AS5600: 카메라로 우회했을 뿐, 센서는 지금도 조향 제어에 쓸 수 없다.
 - 구동 인코더: Hall A 센서가 고장 났고 예비가 없었다. B 한 채널이라 회전 방향을 측정하지 못한다.
 - MUX 전환: Teensy를 선택하면 MDDS30이 에러를 내는 원인을 찾지 못했다. 그래서 MDDS30을 Teensy에 직결했고, RC override를 쓸 수 없다.
 - 조종기 override 두 층을 시연하지 못했다. i-BUS와 E-stop 감지도 배선하지 않았다.
-- `<>`
+- IMU(BNO085)가 검출되지 않는다. EKF는 wheel odometry만 쓴다.
+- Odometry의 20 m drift와 figure-8 heading을 재지 못했다. Nav2 goal의 시도 횟수와 성공률을 기록하지 않았다.
 
 ## 5. Reproduction
 
-1. Clone https://github.com/dongguekim-rgb/mrider at `<commit>`.
+1. Clone https://github.com/dongguekim-rgb/mrider at the commit in the header.
 2. `docs/course/environment.md`대로 ROS 2 Humble, Gazebo Harmonic, `gz_ros2_control`(source)을 준비한다.
 3. Build와 test:
 
@@ -247,12 +252,31 @@ Merge ladder, as it happened:
 
    이 빌드는 조향각을 카메라에서 받는다. 차를 움직이기 전에 `scripts/steer_cam.py`가 돌고 있어야 한다.
 
-6. `<실차: firmware 빌드와 업로드, real.launch.py vehicle:=1 use_sim_time:=false, 저장한 지도와 차를 놓은 방법>`
+7. 지도 만들기와 저장(vehicle 1, 노트북은 차 위):
+
+   ```bash
+   export MITT_VEHICLE=1 && source ros2_ws/setup_env.sh
+   ros2 launch mitt_bringup sensor_mapping.launch.py vehicle:=1 rviz:=true
+   scripts/save_map.sh test_course        # 다른 터미널, mapping이 켜진 상태에서
+   ```
+
+8. 저장한 지도에서 자율주행:
+
+   ```bash
+   scripts/drive.sh map:=$PWD/config/maps/test_course_20261219_202702_clean.yaml
+   ```
+
+   한 사람이 E-stop 앞에 선다. RViz의 2D Pose Estimate로 차가 놓인 위치와 방향을 찍으면 DBW가 arm되고, 2D Goal Pose로 목적지를 준다. 한 장으로 모은 설명은 [.github/README.md](../../../.github/README.md)에 있다.
 
 What is set outside the repository (udev rules, exported variables, firmware build options):
 
 - twin 쪽: 없음. `gz_ros2_control`은 저장소 밖에서 clone한다(commit을 environment.md 6절과 CI가 고정).
-- `<실차: udev 규칙, MITT_VEHICLE=1, firmware build 옵션, ros2 param set으로 넣은 값>`
+- 실차 쪽:
+  - `sudo scripts/setup_sensor_laptop.sh`: udev 규칙(`/dev/mitt_lidar`, `/dev/mitt_camera`)과 그룹. `scripts/setup_dbw_laptop.sh`: micro-ROS agent를 `~/uros_ws`에 build.
+  - `export MITT_VEHICLE=1`(domain 11).
+  - firmware build 옵션은 `platformio.ini`의 `vehicle1_drive`에 있다.
+  - `steer_kp`, `steer_ki`는 `drive.launch.py`가 시작할 때 `ros2 param set`으로 Teensy의 RAM에 넣는다(EEPROM에 저장하지 않음). `drive_m_per_tick` 0.01866은 EEPROM에 저장했다.
+  - 조향 카메라의 직진 기준각 −4.72°는 `scripts/steer_cam.py`의 기본값이다. 카메라나 마커를 다시 달면 다시 잡아야 한다.
 
 What a reader outside the track got stuck on when they followed this:
 
@@ -261,11 +285,11 @@ Simulation track이 Software의 `mitt_hardware/README.md`를 새 clone에서 차
 - `colcon test --return-code-on-test-failure`가 exit status 1로 끝난다. 실패는 전부 linter인데 README에 그 말이 없어 빌드가 깨진 것으로 읽힌다.
 - micro-ROS agent(`~/uros_ws`)를 `scripts/setup_dbw_laptop.sh`로 먼저 설치해야 한다는 순서가 단계 목록에 드러나지 않는다.
 - 새 clone에는 `gz_ros2_control`이 없다. twin을 띄우려면 `docs/course/environment.md` 6절대로 따로 받아야 한다.
-- `<실차 단계를 따라 한 사람이 막힌 곳>`
+- 실차 단계(6–8)를 track 밖의 사람이 처음부터 따라 해 본 기록은 없다.
 
 ## AI assistance
 
 - **Simulation & Validation (김동규):** Claude Code(Anthropic)를 사용했다. functional test 코드, CI 단계, twin 실행·기록·그림 스크립트, 조향 step test 스크립트, gate 기록과 이 보고서의 Simulation 부분 초안을 작성하는 데 썼다. `real.launch.py`의 exit status 수정 commit도 같은 도구로 작성했다. 실행 결과와 숫자는 이 PC에서 돌려 얻은 것이다.
 - **Electrical & Firmware (구자현):** Claude Code(Anthropic)를 사용했다. 회로 배선, 펌웨어 작성, 이 보고서의 Electrical 부분 초안에 썼다. 하드웨어 제작·설치와 실차 시험·측정은 직접 했다.
 - **Chassis & Measurement (윤지상):** Claude Code(Anthropic)를 사용했다. OpenSCAD 부품(홀센서 브래킷, LiDAR 캡, 카메라 마운트)과 upstream 부품에 넘길 `-D` 값, `build.sh`, 실측 기록과 이 보고서의 Chassis 부분 초안을 작성하는 데 썼다. 치수는 직접 쟀고, 출력물은 직접 뽑아 끼워 봤다. Onshape 부품(holder1, holder2, cam-lidar-mount)은 직접 설계했다.
-- `<Software: 사용한 도구와 용도. 없으면 none>`
+- **Software & Autonomy (김민준):** 본인이 적지 않았다. 개인 보고서 [vehicle1-software-kim-minjun.md](vehicle1-software-kim-minjun.md)를 참고.

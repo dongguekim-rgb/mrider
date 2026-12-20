@@ -42,11 +42,12 @@ sha256sum .pio/build/vehicle1/firmware.hex
 
 | Environment | What it is |
 |---|---|
-| `vehicle1`, `vehicle2`, `vehicle3` | Drive firmware for the numbered vehicle, using domain 10 + N, real RC and E-stop inputs, quadrature feedback and stored calibration. |
-| `vehicle1_bench` | Explicit wheels-off profile in domain 11. Reproduces the six December 10 build flags, including synthetic arming, B-only encoder counting and provisional steering scale. Build with `pio run -e vehicle1_bench`. |
+| `vehicle1` | Vehicle 1 with the December 10 bench flags as defaults (`[bench_v1]`): weak AS5600 accepted, B-only encoder, auto-zero at boot, RC and E-stop sense not checked, provisional steering scale. **Wheels off the ground only.** |
+| `vehicle1_drive` | Vehicle 1 on the floor, flashed 2026-12-19: physical E-stop cuts traction in hardware, the laptop arms the DBW (`/mitt_dbw/arm`), and the steering loop runs on the camera angle from `scripts/steer_cam.py` (`MITT_CAMERA_STEER`). See the comments in `platformio.ini` |
+| `vehicle2`, `vehicle3` | Drive firmware for the numbered vehicle, using domain 10 + N, real RC and E-stop inputs, quadrature feedback and stored calibration. |
 | `hang_test` | Adds the `/mitt_dbw/test_hang` service for the Stage 1 hang test. `MITT_VEHICLE=2 pio run -e hang_test -t upload`. **Flash the vehicle environment back afterwards** |
 
-For vehicle 1 bring-up, flash the drive build with `pio run -e vehicle1 -t upload`
+For vehicle 1 on the floor, flash the drive build with `pio run -e vehicle1_drive -t upload`
 on the isolated bench. Record the effective build flags, source commit and SHA-256
 of the HEX file actually uploaded. Both vehicle 1 profiles use domain 11 and
 `DbwStatus` contains no firmware identifier. After checking the flashed image

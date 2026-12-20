@@ -232,12 +232,14 @@ class ControllerRoundTripTest(unittest.TestCase):
         hardware = robot.find('ros2_control/hardware')
         self.assertIsNotNone(hardware)
         self.assertEqual(hardware.findtext('plugin'), 'mitt_hardware/MittSystem')
-        # Recording a flashed image and approving it for driving are separate.
-        # Only this generated fixture receives synthetic approval below.
-        self.assertEqual(
-            hardware.findtext("param[@name='firmware_drive_verified']").lower(), 'false')
+        # The URDF carries vehicle 1's attestation from config/vehicles.yaml as
+        # it stands (true since the 2026-12-19 drive build). The fixture below
+        # replaces it with a synthetic approval either way.
         vehicles_file = Path(get_package_share_directory('mitt_hardware')) / 'config/vehicles.yaml'
         vehicle = yaml.safe_load(vehicles_file.read_text())[1]
+        self.assertEqual(
+            hardware.findtext("param[@name='firmware_drive_verified']").lower(),
+            str(vehicle['firmware_drive_verified']).lower())
         self.assertEqual(
             hardware.findtext("param[@name='firmware_build_sha256']"),
             vehicle['firmware_build_sha256'])

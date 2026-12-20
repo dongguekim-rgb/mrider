@@ -68,6 +68,19 @@ python3 docs/build/records/vehicle1/tools/map_wall_check.py \
 
 `_clean` 지도를 `scripts/drive.sh map:=...`로 열어 12/20에 Nav2 goal 주행을 했다. 최종 코드로 3회 시도해 3회 도착했다(전진 2, 후진 1). 지도 파일을 손으로 고치지 않았다(`scripts/clean_map.py`가 만든 `_clean`은 작은 잡음만 지운다).
 
+## Twin에서 잰 값 (12/21, 실차 아님)
+
+실차 판정은 위 그대로다. vehicle 1의 twin으로 30 m가 넘는 loop를 돌린 값을 따로 적는다(김동규). 자세한 것은 [twin-gates-2026-12-21](../../evidence/twin-gates-2026-12-21/README.md)에 있다.
+
+| | Twin의 값 |
+|---|---|
+| Loop 길이 | 실제 경로 32.77 m, 한 바퀴 (1회) |
+| SLAM 위치와 실제 위치의 차이 | 중앙값 0.5 cm, 최대 1.7 cm, 끝에서 0.1 cm |
+| 저장한 지도의 벽과 실제 벽면 | 벽 cell 2144개의 중앙값 3.5 cm, 최대 4.9 cm, 10 cm 이내 100% |
+
+- 방은 실제로 없는 방이다(16 m × 11 m, 가운데 블록). 연구실 지도는 벽까지의 여유가 최대 1.81 m라 30 m loop가 들어가지 않았다.
+- 평평한 벽과 잡음 없는 LiDAR, 실제 위치를 보고 따라간 경로다. 실차의 loop보다 쉽다.
+
 ## 원자료
 
 - 지도: `config/maps/test_course_20261219_202702.pgm`, `.yaml`, `_clean.pgm`, `_clean.yaml`

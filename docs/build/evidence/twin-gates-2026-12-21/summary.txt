@@ -1,0 +1,30 @@
+Twin gates, vehicle 1 twin (sim.launch.py vehicle:=1), headless Gazebo. NOT the real vehicle.
+
+1. Odometry, 20 m straight (gate: drift <= 2% of distance). 0.30 m/s, open floor.
+   run  true path  wheel odom  drift    EKF      drift    sideways (true)
+   1     20.024 m   20.025 m  0.002%   20.025 m  0.003%  +0.0 cm
+   2     20.024 m   20.025 m  0.002%   20.025 m  0.003%  +0.0 cm
+   3     20.025 m   20.025 m  0.002%   20.025 m  0.003%  +0.0 cm
+   worst drift 0.003%
+
+2. Heading after a closed figure-8 (gate: <= 5 deg after 20 m). 0.30 m/s, open loop,
+   two circles of radius 2.21 m = 27.8 m commanded (a 20 m figure-8 needs r = 1.59 m,
+   tighter than vehicle 1 can turn, 2.10 m).
+   run  true path  heading error: wheel odom  EKF         position error at the end: wheel odom  EKF      end to start (true)
+   1     27.540 m                    +0.023 deg  +0.000 deg                                  0.47 m  0.01 m  0.46 m
+   2     27.540 m                    +0.011 deg  -0.000 deg                                  0.47 m  0.01 m  0.46 m
+   3     27.540 m                    +0.011 deg  +0.000 deg                                  0.47 m  0.01 m  0.46 m
+   worst heading error 0.023 deg. Worst position error 0.47 m = 1.7% of the path:
+   the heading closes, the position does not. The gate asks for heading only.
+   During the run the wheel-odometry heading is off by up to 6.26 deg; the left and right
+   circles cancel, so the end value hides it. The EKF here fuses the simulated IMU;
+   vehicle 1 has no IMU (imu:=false), so the wheel-odometry column is the one that applies to it.
+
+3. SLAM loop (gate: closes a >= 30 m loop, the same wall agrees within 10 cm).
+   slam_toolbox mapping from scratch in loop_room.sdf, once round the block, 0.30 m/s.
+   true path 32.77 m. The twin ends 0.83 m past its start, on the same straight.
+   SLAM pose against the true pose over the run: median 0.5 cm, 95% 1.0 cm, max 1.7 cm, at the end 0.1 cm
+   SLAM heading against the true heading: max 0.15 deg, at the end -0.01 deg
+   saved map: 322 x 222 cells, 0.05 m/cell, 2144 occupied cells.
+   occupied cells against the true wall faces: median 3.5 cm, 95% 3.5 cm, max 4.9 cm, within 10 cm 100.0%
+   (a cell is 5 cm, so half a cell, 2.5 cm, is the floor of this number)

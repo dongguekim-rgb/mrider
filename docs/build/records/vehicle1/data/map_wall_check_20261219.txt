@@ -1,0 +1,8 @@
+map 409 x 233 cells, 0.05 m/cell
+free space: 47.6 m2, bounding box 13.35 x 11.20 m
+A bottom wall, right: 3.65 m, 73 columns, 1 cell 27, 2 cells 28, 3 cells 11, 4+ cells 7, median 10 cm, mean 10.1 cm
+B bottom wall, left: 2.45 m, 49 columns, 1 cell 6, 2 cells 26, 3 cells 9, 4+ cells 8, median 10 cm, mean 13.1 cm
+C top wall, left: 1.50 m, 30 columns, 1 cell 3, 2 cells 12, 3 cells 12, 4+ cells 3, median 12 cm, mean 13.7 cm
+D top wall, right: 0.75 m, 14 columns, 1 cell 5, 2 cells 6, 3 cells 1, 4+ cells 2, median 10 cm, mean 10.4 cm
+E left wall: 1.15 m, 23 columns, 1 cell 7, 2 cells 8, 3 cells 1, 4+ cells 7, median 10 cm, mean 14.8 cm
+all walls: 189 columns, 9.45 m. <= 2 cells (10 cm): 68%, 3 cells: 18%, 4+ cells: 14%, median 10 cm

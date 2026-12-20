@@ -1,43 +1,75 @@
 # Gate: SLAM loop
 
-**vehicle 1 · Software & Autonomy · 담당 김민준**
-
-> 이 파일은 양식이다. `【 】` 칸을 담당자가 채운다. 측정하지 못했으면 "미측정"과 이유를 적는다.
+**vehicle 1 · Software & Autonomy · 담당 김민준 · 지도 분석은 Simulation & Validation(김동규, 2026-12-20)**
 
 | | |
 |---|---|
 | Target | **≥ 30 m 폐루프**, 같은 벽을 다시 봤을 때 **≤ 10 cm**(벽이 두 겹이 아님), 저장한 지도가 **Nav2에서 수정 없이** 열림 |
 | 근거 문서 | 최종 시연 공지 §4 Step 2와 §6, `docs/build/08-autonomous.md` §8.2 |
-| Measured | 【루프 길이 ○○ m, 벽 차이 ○○ cm, Nav2 로드 성공/실패 / 또는 미측정】 |
-| Trials | 【횟수】 |
-| 판정 | 【통과 / 미달 / 미측정】 |
+| Measured | loop 길이: **30 m 초과(담당자 보고, 경로 기록 없음).** 벽: 저장한 지도의 직선 벽 5곳 9.45 m에서 **두께 중앙값 10 cm, 10 cm 이하인 곳 68%, 15 cm 18%, 20 cm 이상 14%.** 두 줄로 갈라져 그려진 벽은 없다. Nav2: 이 지도로 12/20에 goal 주행을 했다 |
+| Trials | 지도 1개(12/19 20:27 저장) |
+| 판정 | **부분 통과.** 지도는 저장됐고 Nav2에서 쓰였다. loop 길이는 기록으로 증명하지 못했고, 벽은 전 구간이 10 cm 이내라고 말할 수 없다 |
 
-## 로비 구역
+## 장소
 
-【정몽구센터 1층 로비의 어느 곳인지. 대략의 크기와 주변 구조물. 사진이 있으면 경로】
+로비가 아니라 연구실 바닥이다. 지도의 빈 공간은 47.6 m², 바깥 크기 13.35 × 11.20 m다(지도에서 계산).
 
 ## 절차
 
 ```bash
 export MITT_VEHICLE=1
 source ros2_ws/setup_env.sh
-ros2 launch mitt_bringup real.launch.py vehicle:=1
-ros2 launch mitt_navigation slam.launch.py use_sim_time:=false
-# 조이스틱으로 천천히 한 바퀴, 이미 지나간 길로 돌아와 루프를 닫는다
-ros2 run nav2_map_server map_saver_cli -f config/maps/test_course
+ros2 launch mitt_bringup sensor_mapping.launch.py vehicle:=1 rviz:=true
+scripts/save_map.sh test_course
 ```
 
-【실제로 쓴 launch가 위와 다르면(`mapping.launch.py`, `sensor_mapping.launch.py` 등) 그것으로 고친다】
+12/19에는 차가 스스로 구동하지 못해 **사람이 손으로 밀어** loop를 돌았다(담당자 보고). `sensor_mapping.launch.py`는 wheel odometry 없이 LiDAR scan matching으로 위치를 잡는다.
 
 ## 저장한 지도와 차를 놓는 방법
 
-- 지도: 【`config/maps/test_course.pgm`, `test_course.yaml`을 commit했는지】
-- 차를 지도에 놓는 방법: 【시작 위치와 방향, RViz 2D Pose Estimate를 준 방법】
+- 지도: `config/maps/test_course_20261219_202702.pgm`, `.yaml`(원본)과 `_clean`(작은 잡음 제거)을 commit했다. 409 × 233 cell, 0.05 m/cell.
+- 차를 지도에 놓는 방법: `scripts/drive.sh`를 띄운 뒤 RViz의 2D Pose Estimate로 차의 실제 위치와 방향을 찍는다. 시작 위치를 바닥에 표시해 둔 기록은 없다.
 
 ## 결과
 
-【루프 길이를 잰 방법, 벽 차이를 잰 위치와 값, Nav2에서 지도를 연 결과】
+### 벽 두께 (저장한 지도에서 계산)
+
+loop를 돌며 같은 벽을 다시 봤을 때 위치가 흘렀다면 그 벽은 두껍게, 또는 두 줄로 그려진다. 그래서 직선 벽 5곳을 골라, 벽을 가로지르는 방향으로 occupied cell이 차지한 폭을 열마다 쟀다.
+
+```bash
+python3 docs/build/records/vehicle1/tools/map_wall_check.py \
+  config/maps/test_course_20261219_202702.yaml out.png
+```
+
+| 벽 | 길이 | 1 cell (5 cm) | 2 cell (10 cm) | 3 cell (15 cm) | 4 cell 이상 | 중앙값 |
+|---|---:|---:|---:|---:|---:|---:|
+| A 아래 벽, 오른쪽 | 3.65 m | 27 | 28 | 11 | 7 | 10 cm |
+| B 아래 벽, 왼쪽 | 2.45 m | 6 | 26 | 9 | 8 | 10 cm |
+| C 위 벽, 왼쪽 | 1.50 m | 3 | 12 | 12 | 3 | 12 cm |
+| D 위 벽, 오른쪽 | 0.75 m | 5 | 6 | 1 | 2 | 10 cm |
+| E 왼쪽 벽 | 1.15 m | 7 | 8 | 1 | 7 | 10 cm |
+| **합 (189열, 9.45 m)** | | **68%** (10 cm 이하) | | **18%** | **14%** | **10 cm** |
+
+![벽 두께](data/map_wall_check_20261219.png)
+
+- 두 줄로 떨어져 그려진 벽은 다섯 곳 어디에도 없다.
+- 벽 A와 B에서는 벽이 중간에 1~2 cell(5~10 cm) 어긋나 이어진 곳이 보인다. 3 cell인 열의 대부분이 이 겹치는 구간이다.
+- 4 cell 이상인 열은 벽의 끝, 모서리, 벽에 붙은 물체가 있는 곳에 몰려 있다. 벽 자체가 두꺼워진 것인지 물체인지는 지도만으로 가르지 못한다.
+
+### 이 분석이 말하지 않는 것
+
+- **loop 길이.** 지도에는 차가 지나간 경로가 없다. 30 m를 넘었다는 것은 담당자의 보고이고 bag은 남기지 않았다.
+- **보정 전의 drift.** slam_toolbox가 loop closure로 지도를 고친 뒤의 결과다. 고치기 전에 얼마나 흘렀는지는 보이지 않는다.
+- **실제 치수와의 일치.** 벽 사이의 거리를 줄자로 재서 지도와 비교하지 않았다.
+- 읽을 수 있는 가장 작은 단위가 1 cell(5 cm)이다. 벽을 다섯 곳 고른 것은 사람이 눈으로 했다.
+- 담당자는 mapping 중 RViz에서 벽 오차를 10 cm 이내로 확인했다고 보고했다. 그 화면은 남기지 않았다.
+
+### Nav2에서 지도를 연 결과
+
+`_clean` 지도를 `scripts/drive.sh map:=...`로 열어 12/20에 Nav2 goal 주행(전진, 후진)을 했다. 지도 파일을 손으로 고치지 않았다(`scripts/clean_map.py`가 만든 `_clean`은 작은 잡음만 지운다).
 
 ## 원자료
 
-【bag, 지도 파일, RViz 화면 경로】
+- 지도: `config/maps/test_course_20261219_202702.pgm`, `.yaml`, `_clean.pgm`, `_clean.yaml`
+- 분석: [tools/map_wall_check.py](tools/map_wall_check.py), [data/map_wall_check_20261219.txt](data/map_wall_check_20261219.txt), [data/map_wall_check_20261219.png](data/map_wall_check_20261219.png)
+- bag, RViz 화면: 없음

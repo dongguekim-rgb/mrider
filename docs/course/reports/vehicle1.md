@@ -113,7 +113,7 @@
 | Twin vs vehicle | within 10% | wheelbase 0%. **조향 범위, 조향 속도, 명령 지연은 실차 값이 없어 비교 못 함**(각도기 없음, 조향 각도 센서의 자력 문제). twin: ±22.5°, 1.00 rad/s, 지연 median 20 ms | twin n = 42 | 조향 step test, headless twin | [gate-twin-vs-vehicle.md](../../build/records/vehicle1/gate-twin-vs-vehicle.md) |
 | Odometry drift, 20 m straight | ≤ 2% | **미측정.** 조향각 문제로 20 m 직진을 유지하지 못했다. 거리 환산 보정만 했다: 15 m를 손으로 밀어 804 tick, 0.01866 m/tick | 보정 3회(각 5 m) | 차를 손으로 밀며 tick 변화 기록(12/19, `config/calibration/odom.yaml`) | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
 | Heading after 20 m figure-8 | ≤ 5° | **미측정.** 회전 반경 2.10 m로 figure-8을 돌 공간이 없었고, 12/19에 카메라 조향으로 차가 움직인 뒤에는 시간이 없었다 | 0 | 하지 않음 | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
-| SLAM loop | ≥ 30 m, walls within 10 cm | 지도 저장(409 × 233 cell, 0.05 m/cell). 차를 **손으로 밀어** 30 m 넘는 loop를 돌았다(담당자 확인). 벽 오차는 담당자가 RViz에서 10 cm 이내로 확인했으나 **수치 기록은 저장소에 없다** | 1 | `sensor_mapping.launch.py`, `scripts/save_map.sh`(12/19). 지도: `config/maps/test_course_20261219_202702.yaml` | [gate-slam-loop.md](../../build/records/vehicle1/gate-slam-loop.md) |
+| SLAM loop | ≥ 30 m, walls within 10 cm | 지도 저장(409 × 233 cell, 0.05 m/cell), Nav2에서 사용. 차를 **손으로 밀어** 30 m 넘는 loop(담당자 보고, 경로 기록 없음). 저장한 지도의 직선 벽 5곳 9.45 m에서 벽 두께 중앙값 10 cm, 10 cm 이하 68%, 15 cm 18%, 20 cm 이상 14%. 두 줄로 그려진 벽은 없다 | 지도 1 | `sensor_mapping.launch.py`, `scripts/save_map.sh`(12/19). 벽 두께는 `tools/map_wall_check.py`로 지도에서 계산 | [gate-slam-loop.md](../../build/records/vehicle1/gate-slam-loop.md) |
 
 시연 기록: [run-log.md](../../build/records/vehicle1/run-log.md)
 

@@ -25,6 +25,7 @@ setup(
         ('share/' + package_name, ['package.xml', 'README.md']),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='Jaerock Kwon',
     maintainer_email='jrkwon@umich.edu',

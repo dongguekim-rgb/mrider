@@ -10,7 +10,7 @@ install(DIRECTORY
 )
 
 # TEMPORARY joystick bridge until mitt_hardware exists.
-install(PROGRAMS scripts/cmd_vel_to_dbw DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/cmd_vel_to_dbw scripts/joy_steer_relay DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

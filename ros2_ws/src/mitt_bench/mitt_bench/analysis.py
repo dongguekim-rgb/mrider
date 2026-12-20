@@ -228,15 +228,23 @@ def analyze_steer(samples: Sequence[Sample], segments: Sequence[Segment],
 
     Returns a dict ready for YAML: per-item measurements, a pass/fail against
     dbw.md 12 for each, and a `for_simulation` block for Track S.
+
+    Acceptance uses unrounded measurements. Rounding is only for display:
+    e.g. 1.0004 deg must fail a 1 deg limit even if the record displays 1.000.
     """
     out: Dict = {'steady_state': [], 'steps': [], 'clamp': [], 'sweep': None}
 
     # steady state: the last second of every reachable hold of 3 s or more
+    ss = []
+    ss_missing = False
     for seg in segments:
         if seg.kind == 'hold' and abs(seg.target) <= limit_deg and seg.t1 - seg.t0 >= 2.9:
             e = steady_state_error(samples, seg.t1 - 1.0, seg.t1)
             out['steady_state'].append({'target_deg': seg.target, 'error_deg': _r(e)})
-    ss = [x['error_deg'] for x in out['steady_state'] if x['error_deg'] is not None]
+            if e is not None:
+                ss.append(e)
+            else:
+                ss_missing = True
     ss_worst = max(ss) if ss else None
 
     # steps
@@ -277,17 +285,18 @@ def analyze_steer(samples: Sequence[Sample], segments: Sequence[Segment],
     lefts = [c['reached_deg'] for c in out['clamp'] if c['reached_deg'] is not None and c['commanded_deg'] > 0]
     rights = [c['reached_deg'] for c in out['clamp'] if c['reached_deg'] is not None and c['commanded_deg'] < 0]
 
+    sweep_rms = None
     for seg in segments:
         if seg.kind == 'sweep':
-            rms = rms_error(samples, seg.t0 + 0.5, seg.t1)
-            out['sweep'] = {'amplitude_deg': seg.target, 'rms_error_deg': _r(rms)}
-    sweep_rms = out['sweep']['rms_error_deg'] if out['sweep'] else None
+            sweep_rms = rms_error(samples, seg.t0 + 0.5, seg.t1)
+            out['sweep'] = {'amplitude_deg': seg.target, 'rms_error_deg': _r(sweep_rms)}
 
     clamp_ok = [c['clamped'] for c in out['clamp']]
     out['verdict'] = {
         'steady_state_error_deg': {'worst': _r(ss_worst), 'limit': SS_ERROR_MAX_DEG,
-                                   'pass': _pass(ss_worst, SS_ERROR_MAX_DEG)},
-        'sweep_rms_deg': {'value': sweep_rms, 'limit': SWEEP_RMS_MAX_DEG,
+                                   # A partial record cannot establish this gate.
+                                   'pass': None if ss_missing else _pass(ss_worst, SS_ERROR_MAX_DEG)},
+        'sweep_rms_deg': {'value': _r(sweep_rms), 'limit': SWEEP_RMS_MAX_DEG,
                           'pass': _pass(sweep_rms, SWEEP_RMS_MAX_DEG)},
         'step_rise_90_s': {'worst': _r(rise_worst), 'limit': STEP_RISE_90_MAX_S,
                            'pass': _pass(rise_worst, STEP_RISE_90_MAX_S)},

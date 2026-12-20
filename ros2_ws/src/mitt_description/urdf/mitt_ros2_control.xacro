@@ -47,6 +47,11 @@
           <param name="calibration_verified">${dbw_vehicle.get('calibration_verified', False)}</param>
           <param name="steering_reference">${dbw_vehicle.get('steering_reference', 'unconfirmed')}</param>
           <param name="meters_per_tick">${dbw_vehicle.get('meters_per_tick', 0.0)}</param>
+          <param name="feedback_steering_tolerance">${dbw_vehicle.get('feedback_steering_tolerance', 0.02)}</param>
+          <param name="measured_steering_stop">${dbw_vehicle.get('measured_steering_stop', True)}</param>
+          <param name="steering_stall_stop">${dbw_vehicle.get('steering_stall_stop', True)}</param>
+          <param name="rear_split_check">${dbw_vehicle.get('rear_split_check', True)}</param>
+          <param name="max_write_gap">${dbw_vehicle.get('max_write_gap', 0.1)}</param>
           <param name="max_speed">${dbw_config['defaults']['max_speed']}</param>
           <param name="allow_reverse">${dbw_config['defaults']['allow_reverse']}</param>
           <param name="status_timeout">${dbw_config['defaults']['status_timeout']}</param>

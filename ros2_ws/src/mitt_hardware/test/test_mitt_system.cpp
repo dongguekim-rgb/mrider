@@ -720,8 +720,15 @@ TEST_F(MittSystemTest, InactiveStateDoesNotAdvertiseAnOldMeasuredVelocity)
   }));
   ASSERT_EQ(hardware_->on_deactivate(PREVIOUS_STATE), Callback::SUCCESS);
   EXPECT_EQ(read(), Return::OK);
+  // Zero, not NaN: NaN made the steering controller keep publishing its last
+  // twist. Positions hold their last finite value so odometry sees no motion.
   for (const auto & item : states_) {
-    EXPECT_TRUE(std::isnan(item.get_value())) << item.get_name();
+    const auto & name = item.get_name();
+    if (name.size() >= 9 && name.compare(name.size() - 9, 9, "/velocity") == 0) {
+      EXPECT_EQ(item.get_value(), 0.0) << name;
+    } else {
+      EXPECT_TRUE(std::isfinite(item.get_value())) << name;
+    }
   }
 }
 
@@ -924,7 +931,9 @@ std::string physical_feedback_name(const ::testing::TestParamInfo<PhysicalFeedba
 
 INSTANTIATE_TEST_SUITE_P(
   NewSnapshot, WriteFeedbackTest,
-  ::testing::Values(PhysicalFeedback::AngleTooLarge, PhysicalFeedback::SpeedTooLarge,
-  PhysicalFeedback::EncoderJump), physical_feedback_name);
+  // AngleTooLarge is not here: one over-limit steering sample is ignored as a
+  // camera glitch; only 0.5 s past the limit stops (test_dbw_core).
+  ::testing::Values(PhysicalFeedback::SpeedTooLarge, PhysicalFeedback::EncoderJump),
+  physical_feedback_name);
 
 }  // namespace

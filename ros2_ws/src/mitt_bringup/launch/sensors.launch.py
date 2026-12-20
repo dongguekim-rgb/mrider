@@ -13,12 +13,11 @@
 # limitations under the License.
 
 """
-The vehicle's laptop-side sensors: LiDAR and front camera, and RViz to look
-at both.
+Start the laptop LiDAR and its RViz view. Enable the front camera on request.
 
-    ros2 launch mitt_bringup sensors.launch.py                 # both + RViz
+    ros2 launch mitt_bringup sensors.launch.py                 # LiDAR + RViz
     ros2 launch mitt_bringup sensors.launch.py rviz:=false
-    ros2 launch mitt_bringup sensors.launch.py camera:=false   # LiDAR only
+    ros2 launch mitt_bringup sensors.launch.py camera:=true    # include the camera
 
 Or `scripts/sensors.sh`, which sources the environment first.
 
@@ -184,17 +183,15 @@ def _sensors(context, *_args, **_kwargs):
             respawn=True, respawn_delay=2.0,
         ))
 
-    # -- RViz: the scan and the image side by side ---------------------------
-    # Fixed frame is laser_link: nothing here publishes TF (that is
-    # robot_state_publisher's, in real.launch.py), and the image display
-    # needs no frame.
+    # Both views use laser_link as the fixed frame for standalone sensor checks.
     if on("rviz"):
+        view = "sensors.rviz" if on("camera") else "lidar.rviz"
         actions.append(Node(
             package="rviz2",
             executable="rviz2",
             name="rviz2",
             arguments=["-d", PathJoinSubstitution([
-                FindPackageShare("mitt_bringup"), "rviz", "sensors.rviz"])],
+                FindPackageShare("mitt_bringup"), "rviz", view])],
             output="screen",
         ))
 
@@ -205,7 +202,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("lidar", default_value="true"),
         DeclareLaunchArgument("lidar_port", default_value="/dev/mitt_lidar"),
-        DeclareLaunchArgument("camera", default_value="true"),
+        DeclareLaunchArgument("camera", default_value="false",
+                              description="Start the front camera and show its image in RViz."),
         DeclareLaunchArgument("camera_device", default_value="/dev/mitt_camera"),
         DeclareLaunchArgument(
             "camera_info_url", default_value="",
@@ -214,7 +212,6 @@ def generate_launch_description():
                         "uncalibrated."),
         DeclareLaunchArgument(
             "rviz", default_value="true",
-            description="Open RViz on the scan and the image. real.launch.py "
-                        "passes false."),
+            description="Open the sensor view. real.launch.py passes false."),
         OpaqueFunction(function=_sensors),
     ])

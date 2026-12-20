@@ -26,6 +26,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from mitt_localization.mapping_launch import with_mapping_scan
 import xacro
 
 DESCRIPTION = Path(get_package_share_directory('mitt_description'))
@@ -47,11 +48,11 @@ def _sensor_mapping(context):
     nav_share = Path(get_package_share_directory('mitt_navigation'))
     slam_launch = nav_share / 'launch' / 'slam.launch.py'
     rviz_config = Path(get_package_share_directory('mitt_bringup')) / 'rviz' / 'mapping.rviz'
-    return [
-        Node(
-            package='robot_state_publisher', executable='robot_state_publisher',
-            parameters=[{'robot_description': ParameterValue(model.toxml(), value_type=str),
-                         'use_sim_time': False}], output='screen'),
+    robot_state = Node(
+        package='robot_state_publisher', executable='robot_state_publisher',
+        parameters=[{'robot_description': ParameterValue(model.toxml(), value_type=str),
+                     'use_sim_time': False}], output='screen')
+    consumers = [
         Node(
             package='mitt_localization', executable='laser_odometry',
             parameters=[{'use_sim_time': False}], output='screen'),
@@ -63,6 +64,7 @@ def _sensor_mapping(context):
             arguments=['-d', str(rviz_config)], parameters=[{'use_sim_time': False}],
             condition=IfCondition(LaunchConfiguration('rviz')), output='screen'),
     ]
+    return [robot_state, *with_mapping_scan(vehicle, consumers)]
 
 
 def generate_launch_description():

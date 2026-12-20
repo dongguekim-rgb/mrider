@@ -120,21 +120,48 @@ VehicleCommand to_dbw(const JointCommand & command, const Config & config)
 {
   validate_config(config);
   const double half_track = config.track_width / 2.0;
-  const double left_curvature = curvature_from_angle(
-    command.left_steer, half_track, config.wheelbase);
-  const double right_curvature = curvature_from_angle(
-    command.right_steer, -half_track, config.wheelbase);
-  const double left_centre = std::atan(config.wheelbase * left_curvature);
-  const double right_centre = std::atan(config.wheelbase * right_curvature);
-  require(std::abs(left_centre - right_centre) <=
-    config.steering_pair_tolerance + kNumericalTolerance,
-    "front steering commands disagree on equivalent centre angle");
+  require(std::isfinite(command.left_steer) && std::isfinite(command.right_steer),
+    "front steering command is nonfinite");
+  // Near +/-90 deg a wheel angle has no Ackermann curvature (the inner wheel
+  // passes the turn centre). The controller asks for that when the speed is
+  // ~0 with a yaw rate, as at a forward/reverse switch (vehicle 1, 2026-12-20,
+  // Reeds-Shepp goals): it is a full-lock request, clamped below, not a fault.
+  const auto no_geometry = [&config](double angle, double offset) {
+      return std::abs(angle) >= kHalfPi - 1e-6 ||
+             config.wheelbase + offset * std::tan(angle) <= 0.0;
+    };
+  const bool full_lock = no_geometry(command.left_steer, half_track) ||
+    no_geometry(command.right_steer, -half_track);
+  // Both wheels must ask for the same full-lock turn; one wheel at 90 deg with
+  // the other near straight is a broken command, not a tight turn.
+  require(!full_lock || (command.left_steer * command.right_steer > 0.0 &&
+    std::min(std::abs(command.left_steer), std::abs(command.right_steer)) >
+    config.max_steering_angle), "front steering commands disagree on equivalent centre angle");
+  double left_curvature = 0.0;
+  double right_curvature = 0.0;
+  double left_centre = std::copysign(kHalfPi, command.left_steer + command.right_steer);
+  double right_centre = left_centre;
+  if (!full_lock) {
+    left_curvature = curvature_from_angle(command.left_steer, half_track, config.wheelbase);
+    right_curvature = curvature_from_angle(command.right_steer, -half_track, config.wheelbase);
+    left_centre = std::atan(config.wheelbase * left_curvature);
+    right_centre = std::atan(config.wheelbase * right_curvature);
+    require(std::abs(left_centre - right_centre) <=
+      config.steering_pair_tolerance + kNumericalTolerance,
+      "front steering commands disagree on equivalent centre angle");
+  }
   // Check each proposed centre angle before combining; averaging a violating
-  // wheel with a smaller request must not conceal the violation.
-  require(std::max(std::abs(left_centre), std::abs(right_centre)) <=
-    config.max_steering_angle + kNumericalTolerance,
-    "steering command exceeds calibrated centre-angle limit");
-  const double curvature = (left_curvature + right_curvature) / 2.0;
+  // wheel with a smaller request must not conceal the violation. Over the
+  // limit the request is clamped to the limit, not refused (vehicle 1,
+  // 2026-12-19): at a Nav2 start the smoothed speed is near zero while the
+  // yaw rate is not, so the controller asks for a near-90 degree angle and a
+  // refusal latched the DBW stopped on the first goal.
+  const bool clamped = std::max(std::abs(left_centre), std::abs(right_centre)) >
+    config.max_steering_angle + kNumericalTolerance;
+  const double curvature = clamped ?
+    std::copysign(std::tan(config.max_steering_angle) / config.wheelbase,
+    left_centre + right_centre) :
+    (left_curvature + right_curvature) / 2.0;
   const double output_angle = wheel_angle(curvature, reference_offset(config), config.wheelbase);
   require(std::abs(output_angle) <= kFirmwareAngleLimit + kNumericalTolerance,
     "steering command exceeds firmware angle limit");
@@ -153,13 +180,18 @@ VehicleCommand to_dbw(const JointCommand & command, const Config & config)
     "vehicle speed exceeds configured limit");
   require(config.allow_reverse || (left_speed >= 0.0 && right_speed >= 0.0),
     "reverse command is disabled");
+  // The rear pair was computed for the unclamped curvature, so it is only
+  // checked against the steering when nothing was clamped.
   const double expected_left = speed * (1.0 - curvature * half_track);
   const double expected_right = speed * (1.0 + curvature * half_track);
-  require(std::max(std::abs(left_speed - expected_left),
+  // The controller (open_loop false) splits the rear pair with the *measured*
+  // steering angle, so it disagrees with the commanded one while the steering
+  // moves. One drive channel only uses the mean, so the check can be turned off.
+  require(clamped || !config.rear_split_check || std::max(std::abs(left_speed - expected_left),
     std::abs(right_speed - expected_right)) <=
     config.rear_speed_tolerance + kNumericalTolerance,
     "rear wheel commands disagree with steering curvature");
-  return {output_angle, speed};
+  return {output_angle, speed, clamped};
 }
 
 FeedbackTracker::FeedbackTracker(const Config & config)
@@ -172,12 +204,29 @@ JointFeedback FeedbackTracker::update(const Feedback & feedback, double measurem
 {
   require(std::isfinite(measurement_dt) && measurement_dt >= 0.0,
     "measurement interval must be finite and nonnegative");
-  const double curvature = curvature_from_angle(
-    feedback.steering_angle, reference_offset(config_), config_.wheelbase);
-  const double centre_angle = std::atan(config_.wheelbase * curvature);
-  require(std::abs(centre_angle) <= config_.max_steering_angle +
-    config_.feedback_steering_tolerance + kNumericalTolerance,
-    "measured steering exceeds calibrated plausibility limit");
+  // Measured steering past the plausibility limit is a glitch (the last accepted
+  // angle is reported) unless it lasts steering_glitch_timeout: the camera-steer
+  // reading spikes for a frame or two (vehicle 1, 2026-12-20).
+  require(std::isfinite(feedback.steering_angle), "measured steering is nonfinite");
+  double curvature = last_curvature_;
+  bool over_limit = std::abs(feedback.steering_angle) >= kHalfPi;
+  if (!over_limit) {
+    const double measured = curvature_from_angle(
+      feedback.steering_angle, reference_offset(config_), config_.wheelbase);
+    over_limit = std::abs(std::atan(config_.wheelbase * measured)) >
+      config_.max_steering_angle + config_.feedback_steering_tolerance + kNumericalTolerance;
+    if (!over_limit) {curvature = measured;}
+  }
+  const double next_over_limit_s =
+    over_limit ? over_limit_s_ + (initialized_ ? measurement_dt : 0.0) : 0.0;
+  if (config_.measured_steering_stop && over_limit &&
+    next_over_limit_s >= config_.steering_glitch_timeout)
+  {
+    throw std::invalid_argument(
+            "measured steering " + std::to_string(feedback.steering_angle) +
+            " rad exceeds calibrated plausibility limit for " +
+            std::to_string(next_over_limit_s) + " s");
+  }
   require(std::isfinite(feedback.wheel_speed) &&
     std::abs(feedback.wheel_speed) <= config_.max_tick_speed,
     "measured wheel speed is nonfinite or implausible");
@@ -208,12 +257,16 @@ JointFeedback FeedbackTracker::update(const Feedback & feedback, double measurem
   previous_speed_ = feedback.wheel_speed;
   rear_position_ = next_rear;
   front_position_ = next_front;
+  last_curvature_ = curvature;
+  over_limit_s_ = next_over_limit_s;
   return {left_angle, right_angle, next_rear, wheel_velocity, next_front, wheel_velocity};
 }
 
 void FeedbackTracker::reset()
 {
   initialized_ = false;
+  last_curvature_ = 0.0;
+  over_limit_s_ = 0.0;
   previous_ticks_ = 0;
   previous_speed_ = 0.0;
   rear_position_ = 0.0;

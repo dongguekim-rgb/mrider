@@ -27,9 +27,12 @@ import subprocess
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext
-from launch.actions import IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (
+    DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction,
+    PopEnvironment, PopLaunchConfigurations, PushEnvironment, PushLaunchConfigurations,
+)
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetRemap
 import pytest
 import yaml
 
@@ -60,12 +63,13 @@ def _show_arguments(launch_file):
     return declarations
 
 
-def test_show_args_preserves_real_launch_interface_and_adds_only_rviz():
+def test_mapping_preserves_real_arguments_and_opts_out_of_camera_by_default():
     real = _show_arguments('real.launch.py')
     mapping = _show_arguments('mapping.launch.py')
     assert len(real) == 9
     assert set(mapping) == set(real) | {'rviz'}
-    assert {name: mapping[name] for name in real} == real
+    assert real['camera'] == "'true'"
+    assert {name: mapping[name] for name in real} == {**real, 'camera': "'false'"}
     assert mapping['rviz'] == "'true'"
 
 
@@ -104,29 +108,104 @@ def _text(context, value):
     return perform_substitutions(context, normalize_to_list_of_substitutions(value))
 
 
-def test_sensor_mapping_uses_existing_scan_and_only_laser_odometry(monkeypatch):
-    monkeypatch.setenv('ROS_DOMAIN_ID', '11')
+def _mapping_inputs(context, actions):
+    """Inspect each child and its effective /scan topic without starting processes."""
+    children = {}
+    scan_topics = {}
+
+    def inspect(action):
+        if isinstance(action, GroupAction):
+            for child in action.execute(context):
+                inspect(child)
+            return
+        if isinstance(action, (PushLaunchConfigurations, PopLaunchConfigurations, SetRemap)):
+            action.execute(context)
+            return
+        if isinstance(action, (PushEnvironment, PopEnvironment)):
+            return
+        if isinstance(action, IncludeLaunchDescription):
+            source = action.launch_description_source
+            source.get_launch_description(context)
+            name = Path(source.location).name
+        else:
+            assert isinstance(action, Node)
+            name = _text(context, action.node_executable)
+        assert name not in children
+        children[name] = action
+        scan_topics[name] = dict(context.launch_configurations.get('ros_remaps', [])).get(
+            '/scan', '/scan')
+
+    for action in actions:
+        inspect(action)
+    assert not context.launch_configurations.get('ros_remaps')
+    return children, scan_topics
+
+
+@pytest.mark.parametrize('enable_camera', [False, True], ids=['default', 'camera-opt-in'])
+def test_sensor_driver_and_rviz_image_follow_camera_choice(monkeypatch, tmp_path, enable_camera):
+    module = _mapping_module('sensors.launch.py')
+    monkeypatch.setattr(module, 'get_package_prefix', lambda _pkg: str(tmp_path))
     context = LaunchContext()
-    context.launch_configurations.update({'vehicle': '1', 'rviz': 'false'})
-    description = _mapping_module('sensor_mapping.launch.py').generate_launch_description()
+    lidar, camera = tmp_path / 'lidar', tmp_path / 'camera'
+    lidar.touch()
+    context.launch_configurations.update({'lidar_port': str(lidar), 'camera_device': str(camera)})
+    if enable_camera:
+        camera.touch()
+        context.launch_configurations['camera'] = 'true'
+
+    description = module.generate_launch_description()
+    for action in description.entities:
+        if isinstance(action, DeclareLaunchArgument):
+            action.execute(context)
     opaque, = [action for action in description.entities if isinstance(action, OpaqueFunction)]
     actions = opaque.execute(context)
-    nodes = [action for action in actions if isinstance(action, Node)]
-    assert {_text(context, node.node_executable) for node in nodes} == {
-        'robot_state_publisher', 'laser_odometry', 'rviz2'}
-    assert len(actions) == 4
-    slam, = [action for action in actions if isinstance(action, IncludeLaunchDescription)]
-    slam.launch_description_source.get_launch_description(context)
-    assert Path(slam.launch_description_source.location).name == 'slam.launch.py'
+    nodes = {_text(context, node.node_executable): node for node in actions
+             if isinstance(node, Node)}
+    expected = {'sllidar_node', 'rviz2'}
+    if enable_camera:
+        expected.add('usb_cam_node_exe')
+    assert set(nodes) == expected
+
+    rviz = nodes['rviz2']
+    assert _text(context, rviz.cmd[1]) == '-d'
+    profile = Path(_text(context, rviz.cmd[2]))
+    manager = yaml.safe_load(profile.read_text())['Visualization Manager']
+    assert manager['Global Options']['Fixed Frame'] == 'laser_link'
+    displays = {item['Class']: item for item in manager['Displays'] if item['Enabled']}
+    assert displays['rviz_default_plugins/LaserScan']['Topic']['Value'] == '/scan'
+    if enable_camera:
+        assert displays['rviz_default_plugins/Image']['Topic']['Value'] == '/camera/image_raw'
+    else:
+        assert {'rviz_default_plugins/Camera', 'rviz_default_plugins/Image'}.isdisjoint(displays)
+
+
+@pytest.mark.parametrize('vehicle', [1, 2, 3])
+def test_sensor_mapping_uses_existing_scan_and_only_laser_odometry(monkeypatch, vehicle):
+    monkeypatch.setenv('ROS_DOMAIN_ID', str(10 + vehicle))
+    context = LaunchContext()
+    context.launch_configurations.update({'vehicle': str(vehicle), 'rviz': 'false'})
+    description = _mapping_module('sensor_mapping.launch.py').generate_launch_description()
+    opaque, = [action for action in description.entities if isinstance(action, OpaqueFunction)]
+    children, topics = _mapping_inputs(context, opaque.execute(context))
+    mapping_scan = '/mapping/scan' if vehicle == 1 else '/scan'
+    expected = {
+        'robot_state_publisher': '/scan', 'laser_odometry': mapping_scan,
+        'slam.launch.py': mapping_scan, 'rviz2': mapping_scan,
+    }
+    if vehicle == 1:
+        expected['mask_laser_scan'] = '/scan'
+    assert topics == expected
+    slam = children['slam.launch.py']
     assert {key: _text(context, value) for key, value in slam.launch_arguments} == {
         'use_sim_time': 'false', 'ekf': 'false'}
 
 
-@pytest.mark.parametrize('vehicle, domain, canonical', [
-    ('1', '11', '1'), ('01', '11', '1'), ('3', '13', '3'),
+@pytest.mark.parametrize('vehicle, domain, canonical, camera', [
+    ('1', '11', '1', 'false'), ('01', '11', '1', 'false'),
+    ('2', '12', '2', 'false'), ('3', '13', '3', 'true'),
 ])
 def test_composition_keeps_real_arguments_and_one_wall_time_slam_ekf(
-        monkeypatch, vehicle, domain, canonical):
+        monkeypatch, vehicle, domain, canonical, camera):
     monkeypatch.setenv('ROS_DOMAIN_ID', domain)
     context = LaunchContext()
     # This is a description-only inspection: never visit the returned children.
@@ -134,33 +213,32 @@ def test_composition_keeps_real_arguments_and_one_wall_time_slam_ekf(
     configured = {
         'vehicle': vehicle, 'agent': 'false', 'dbw_port': '/test/teensy',
         'dbw_baud': '115200', 'lidar': 'false', 'lidar_port': '/test/lidar',
-        'camera': 'false', 'camera_device': '/test/camera',
+        'camera': camera, 'camera_device': '/test/camera',
         'camera_info_url': 'file:///test/camera.yaml', 'rviz': 'false',
     }
     context.launch_configurations.update(configured)
     description = _mapping_module().generate_launch_description()
     opaque = [action for action in description.entities if isinstance(action, OpaqueFunction)]
     assert len(opaque) == 1
-    actions = opaque[0].execute(context)
-    includes = [action for action in actions if isinstance(action, IncludeLaunchDescription)]
-    nodes = [action for action in actions if isinstance(action, Node)]
-    assert len(actions) == 3 and len(includes) == 2 and len(nodes) == 1
-    targets = {}
-    for action in includes:
-        source = action.launch_description_source
-        # Humble expands location when it loads the description. No actions run.
-        source.get_launch_description(context)
-        targets[Path(source.location).name] = {
+    children, topics = _mapping_inputs(context, opaque[0].execute(context))
+    mapping_scan = '/mapping/scan' if canonical == '1' else '/scan'
+    expected = {'real.launch.py': '/scan', 'slam.launch.py': mapping_scan, 'rviz2': mapping_scan}
+    if canonical == '1':
+        expected['mask_laser_scan'] = '/scan'
+    assert topics == expected
+    targets = {
+        name: {
             key: _text(context, value) for key, value in action.launch_arguments
         }
-    assert set(targets) == {'real.launch.py', 'slam.launch.py'}
+        for name, action in children.items() if isinstance(action, IncludeLaunchDescription)
+    }
     expected_real = {key: value for key, value in configured.items() if key != 'rviz'}
     expected_real['vehicle'] = canonical
     assert targets['real.launch.py'] == expected_real
-    assert targets['slam.launch.py'] == {'use_sim_time': 'false', 'ekf': 'true'}
-    assert not nodes[0].condition.evaluate(context)
+    assert targets['slam.launch.py'] == {'use_sim_time': 'false', 'ekf': 'true', 'imu': 'false'}
+    assert not children['rviz2'].condition.evaluate(context)
     context.launch_configurations['rviz'] = 'true'
-    assert not nodes[0].condition.evaluate(context)
+    assert not children['rviz2'].condition.evaluate(context)
 
 
 @pytest.mark.parametrize('requested, child_value, expected', [
@@ -179,14 +257,13 @@ def test_child_include_cannot_overwrite_mapping_rviz_choice(
     description = _mapping_module().generate_launch_description()
     opaque = [action for action in description.entities if isinstance(action, OpaqueFunction)]
     assert len(opaque) == 1
-    actions = opaque[0].execute(context)
-    rviz = [action for action in actions if isinstance(action, Node)]
-    assert len(rviz) == 1
-    assert rviz[0].condition.evaluate(context) is expected
+    children, _ = _mapping_inputs(context, opaque[0].execute(context))
+    rviz = children['rviz2']
+    assert rviz.condition.evaluate(context) is expected
     # IncludeLaunchDescription is not scoped: real -> sensors sets rviz=false
     # in this context. Do not execute sensors or any other real child process.
     context.launch_configurations['rviz'] = child_value
-    assert rviz[0].condition.evaluate(context) is expected
+    assert rviz.condition.evaluate(context) is expected
 
 
 def test_installed_rviz_displays_the_mapping_inputs_without_goal_tools():
@@ -195,6 +272,7 @@ def test_installed_rviz_displays_the_mapping_inputs_without_goal_tools():
     manager = config['Visualization Manager']
     assert manager['Global Options']['Fixed Frame'] == 'map'
     displays = {display['Class']: display for display in manager['Displays']}
+    assert {'rviz_default_plugins/Camera', 'rviz_default_plugins/Image'}.isdisjoint(displays)
     assert displays['rviz_default_plugins/Map']['Topic']['Value'] == '/map'
     scan = displays['rviz_default_plugins/LaserScan']['Topic']
     assert scan['Value'] == '/scan' and scan['Reliability Policy'] == 'Best Effort'

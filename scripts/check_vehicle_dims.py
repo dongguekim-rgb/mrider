@@ -111,7 +111,7 @@ def scalars(path):
     return out
 
 
-def overlay(path, base):
+def overlay(path, base_keys):
     """One vehicle's measured values, and what is wrong with the file."""
     bad = []
     seen = set()
@@ -122,7 +122,7 @@ def overlay(path, base):
         m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(-?\d+(?:\.\d+)?)$", body)
         if not m:
             bad.append(f"{path.name}:{n} is not `key: number` - {body!r}")
-        elif m.group(1) not in base:
+        elif m.group(1) not in base_keys:
             bad.append(f"{path.name}:{n} `{m.group(1)}` is not a key of {DIMS.name}")
         elif m.group(1) in seen:
             # This script reads the first copy and yaml reads the last.
@@ -219,6 +219,10 @@ def main():
                            f"does not reach")
 
     # Each vehicle: its overlay is well formed, and what Nav2 would run on.
+    # Optional measurements can have a null default, so scalars(DIMS) alone
+    # does not contain every top-level dimension name.
+    base_keys = set(re.findall(r"^([a-z_][a-z0-9_]*)[ \t]*:",
+                               DIMS.read_text(encoding="utf-8"), re.M | re.I))
     measured = {}
     nav_for = {}
     for v in vc.VEHICLES:
@@ -226,7 +230,7 @@ def main():
         if not path.exists():
             bad.append(f"{path.relative_to(REPO)} is missing")
             continue
-        over, problems = overlay(path, d)
+        over, problems = overlay(path, base_keys)
         bad += problems
         measured[v] = sorted(over)
         if not problems and want is not None:

@@ -11,16 +11,17 @@ on a bench, with nothing else of the vehicle present.
 sudo scripts/setup_sensor_laptop.sh      # once per laptop; log out and in after
 cd ros2_ws && colcon build --symlink-install && cd ..
 
-scripts/sensors.sh                        # LiDAR + camera + RViz
+scripts/sensors.sh                        # LiDAR + RViz
 scripts/lidar.sh                          # LiDAR + RViz
-scripts/sensors.sh lidar:=false           # camera + RViz
-scripts/sensors.sh rviz:=false            # sensors only
+scripts/sensors.sh camera:=true           # LiDAR + camera + RViz
+scripts/sensors.sh lidar:=false camera:=true  # camera + RViz
+scripts/sensors.sh rviz:=false            # LiDAR only, headless
 ```
 
 Both scripts source `ros2_ws/setup_env.sh` and run
 `ros2 launch mitt_bringup sensors.launch.py` with the arguments passed through.
-RViz opens `rviz/sensors.rviz`: `/scan` top-down in `laser_link`, and the
-image in the **Camera** panel.
+The default RViz view shows `/scan` top-down in `laser_link`. With
+`camera:=true`, RViz also shows the front image in the **Camera** panel.
 
 ## What comes out
 
@@ -110,7 +111,7 @@ with its fix, e.g.
 | Path | Role |
 |---|---|
 | `launch/sensors.launch.py` | the sensor nodes + RViz, with preflight |
-| `rviz/sensors.rviz` | scan + image view |
+| `rviz/lidar.rviz`, `rviz/sensors.rviz` | scan view and optional scan + image view |
 | `../../sensors.repos` | pinned source-built drivers |
 | `../../../scripts/setup_sensor_laptop.sh` | one-time laptop setup |
 | `../../../scripts/sensors.sh`, `lidar.sh` | run it |

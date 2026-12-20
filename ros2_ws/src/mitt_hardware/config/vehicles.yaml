@@ -11,11 +11,32 @@
 # Record that binary's SHA-256 as a QUOTED 64-hex string, not a Git commit.
 # These are operator attestations: DbwStatus cannot identify the flashed build.
 1:
-  firmware_drive_verified: false
-  firmware_build_sha256: unconfirmed
-  calibration_verified: false
-  steering_reference: unconfirmed
-  meters_per_tick: 0.0
+  firmware_drive_verified: true
+  # vehicle1_drive HEX with MITT_CAMERA_STEER flashed on 2026-12-19 (steering loop on
+  # the laptop camera angle, /mitt/dbw/steer_camera; scripts/steer_cam.py must run).
+  firmware_build_sha256: "177ff771119acd21db99aedb7a2e10ecaaf7edf606bdb4a369c4df40ec165ed3"
+  calibration_verified: true
+  # Full-lock angles (+22.5 / -22.5 deg) are equivalent centre angles derived from both front wheels.
+  steering_reference: center
+  meters_per_tick: 0.01866  # Mean distance per tick from three measurements.
+  # Measured steering may exceed the 0.25 rad command limit by this much before the
+  # plugin stops the DBW. Default 0.02 stopped a goal run when the camera-steer PI
+  # overshot (2026-12-20). Camera full lock: left +0.263, right -0.354 rad, so
+  # 0.25 + 0.12 = 0.37 rad covers the mechanical range; above it is a bad reading.
+  feedback_steering_tolerance: 0.12
+  # Operator decision 2026-12-20: never stop the DBW on measured steering past that
+  # limit; such readings are only ignored (last good angle held).
+  measured_steering_stop: false
+  # Operator decision 2026-12-20: a steering stall (fault 8) does not stop the DBW;
+  # the firmware's own 1 s low-effort back-off handles it.
+  steering_stall_stop: false
+  # Operator decision 2026-12-20: 0.1 s stopped the DBW twice while Nav2 started
+  # (no realtime scheduling for ros2_control_node). Up to 0.3 s between writes.
+  max_write_gap: 0.3
+  # Operator decision 2026-12-20: a reversing turn stopped the DBW because the
+  # controller splits the rear speeds by the measured (camera) steering, not the
+  # command. One drive motor uses only the mean speed.
+  rear_split_check: false
 2:
   firmware_drive_verified: false
   firmware_build_sha256: unconfirmed
@@ -32,7 +53,7 @@
 # Conservative operating limits, not measured braking or performance claims.
 defaults:
   max_speed: 0.5
-  allow_reverse: false
-  status_timeout: 0.2
+  allow_reverse: true  # 2026-12-20, vehicle 1 operator request (Nav2 REEDS_SHEPP); real reverse untested
+  status_timeout: 0.5  # 0.2 stopped the DBW in start-up CPU bursts (vehicle 1, 2026-12-20); 0.5 is the plugin maximum
   future_tolerance: 0.05
   activation_timeout: 3.0

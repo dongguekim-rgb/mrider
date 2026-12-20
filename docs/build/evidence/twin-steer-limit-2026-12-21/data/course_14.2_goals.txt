@@ -1,0 +1,4 @@
+goal (3.5, -1.4): Goal succeeded
+- Translation: [2.936, -1.339, 0.000]
+goal (1.0, -1.0): Goal succeeded
+- Translation: [1.575, -1.021, 0.000]

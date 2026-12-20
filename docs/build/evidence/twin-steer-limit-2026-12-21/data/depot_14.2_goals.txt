@@ -1,0 +1,2 @@
+vehicle 1 goal (7.9, 1.2): Goal succeeded
+vehicle 1 goal (2.0, 4.5): Goal succeeded

@@ -1,16 +1,14 @@
 # Gate: `/mitt/dbw/status` 주기와 USB 끊김
 
-**vehicle 1 · Electrical & Firmware · 담당 구자현**
-
-> 이 파일은 양식이다. `【 】` 칸을 담당자가 채운다. 측정하지 못했으면 "미측정"과 이유를 적는다.
+**vehicle 1 · Electrical & Firmware · 담당 구자현 · 30분 측정은 김동규(2026-12-20)**
 
 | | |
 |---|---|
 | Target | `/mitt/dbw/status` **≥ 50 Hz**(매 분), **30분 이상 USB session 끊김 0회** |
 | 근거 문서 | 최종 시연 공지 §6, `docs/build/04-firmware.md` §4.3 |
-| Measured | 【최저 주기 ○○ Hz, 평균 ○○ Hz, 끊김 ○회 / 또는 미측정】 |
-| Trials | 【횟수, 각 실행 시간】 |
-| 판정 | 【통과 / 미달 / 미측정】 |
+| Measured | `/mitt/dbw/status` **100 Hz**. USB session 끊김 **30분 넘게 0회** |
+| Trials | 주기: 3회(구자현). 끊김: 5분씩 3회(구자현), 30분 이상 1회(김동규, 12/20) |
+| 판정 | **통과**(주기, 끊김 모두). 단, 아래 "결과"의 한계를 함께 읽을 것 |
 
 ## 절차
 
@@ -25,11 +23,19 @@ ros2 run mitt_bench dbw_link_monitor --ros-args -p duration_s:=1800.0 \
 
 ## 조건
 
-【날짜, firmware commit과 build 환경(`vehicle1` / `vehicle1_bench`), 노트북, USB 케이블, 배터리 상태】
+- Firmware: `ca982bc`, `vehicle1_drive` build(12/19 flash).
+- 30분 측정: 2026-12-20, 노트북과 Teensy를 USB로 연결해 30분 넘게 켜 둠.
+- 노트북 기종, USB 케이블, 배터리 상태는 적어 두지 않았다.
 
 ## 결과
 
-【monitor가 쓴 YAML의 실제 지속 시간, 최저 주기, gap, session 재시작 횟수】
+| 측정 | 누가, 언제 | 결과 |
+|---|---|---|
+| status 주기 | 구자현, 3회 (`ros2 topic hz /mitt/dbw/status`) | 100 Hz |
+| USB 끊김, 5분 | 구자현, 3회 | 0회 |
+| USB 끊김, 30분 이상 | 김동규, 2026-12-20, 1회 | 0회 |
+
+**한계.** 30분 측정은 위 절차의 `dbw_link_monitor`가 쓴 YAML이 아니라 사람이 지켜본 결과다. 정확한 지속 시간(분), 분마다의 최저 주기, 가장 긴 gap은 기록에 없다.
 
 ## 참고: 저장소에 있는 관련 기록
 
@@ -38,4 +44,4 @@ ros2 run mitt_bench dbw_link_monitor --ros-args -p duration_s:=1800.0 \
 
 ## 원자료
 
-【monitor의 YAML 파일 경로】
+없음. 위 결과는 측정한 사람의 보고다.

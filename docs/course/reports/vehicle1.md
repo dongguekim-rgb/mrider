@@ -15,7 +15,7 @@
 
 **Electrical & Firmware.** 처음 목표는 Teensy DBW firmware로 노트북 명령을 바퀴까지 전달하고, 사람이 언제든 차를 되찾을 수 있게 하는 것이었다. 닫을 gate는 세 개였다: `/mitt/dbw/status` 50 Hz 이상, 30분 동안 USB 끊김 0회, 조종기 override 두 층 시연. firmware와 micro-ROS 통신은 동작했고, status는 100 Hz로 들어왔다. 달라진 것은 두 가지다. MUX 전환이 실패해 Teensy를 MDDS30에 직결했고, 그래서 조종기 override를 포기했다. 조향 각도 센서(AS5600)를 믿을 수 없어 조향각을 카메라로 읽는다.
 
-**Simulation & Validation.** 처음 목표는 teams.md의 다섯 가지였다: functional test와 launch test, CI에서의 build와 test, sim과 real의 10% 일치, `mitt_bench`, 실제 시험 공간과 같은 world. 실제로 한 것은 앞의 둘과 세 번째의 twin 쪽 절반이다. `mitt_bench`는 Electrical이 작성했고, 시험 공간 world는 만들지 않았다.
+**Simulation & Validation.** 처음 목표는 teams.md의 다섯 가지였다: functional test와 launch test, CI에서의 build와 test, sim과 real의 10% 일치, `mitt_bench`, 실제 시험 공간과 같은 world. 실제로 한 것은 앞의 둘과 세 번째의 twin 쪽 절반, 그리고 12/20에 더한 world 하나다. world는 시연 장소(로비)가 아니라 vehicle 1이 12/19에 저장한 연구실 지도로 만들었다. `mitt_bench`는 Electrical이 작성했다.
 
 **Chassis & Measurement.** 처음 목표는 차체 치수와 최소 회전 반경을 재서 `vehicle1.yaml`에 넣고, 조향 각도 센서, 구동 엔코더, 카메라, LiDAR를 차에 다는 것이었다. 측정값 4개와 센서 장착 부품은 했다. 달라진 것은 세 가지다. 카메라와 LiDAR는 2020 마스트 대신 앞 본네트에 달았다. upstream의 엔코더 링과 킹핀 캡은 우리 프린터에 맞춰 치수를 바꿨다. 조향 한계는 직접 재지 못해 회전 반경에서 계산했다. verification gate V1–V3(조향 모터 stall 전류, 센서 축 travel, 축 지름)는 하지 않았다.
 
@@ -80,13 +80,16 @@
 | Functional test (11/28에 40개, PR #6이 `test_vehicle_geometry.py`에 더해 지금 51개) | `ros2_ws/src/mitt_bringup/test/test_vehicle_geometry.py`, `test_launch_refusal.py` |
 | CI의 `colcon test` 단계 | `.github/workflows/workspace.yml` 끝의 두 단계 |
 | vehicle 1 twin의 주행 기록 | `docs/build/evidence/merge2-sim-2026-11-28/` |
+| 실차 지도로 만든 world와 그 생성 스크립트(12/20) | `ros2_ws/src/mitt_sim/worlds/test_course.sdf`, `scripts/map_to_world.py` |
+| world를 지도와 대조하는 테스트 4개, twin을 그 world에 띄워 주행시키는 launch test 2개(12/20) | `ros2_ws/src/mitt_bringup/test/test_world_from_map.py`, `test_twin_test_course.py` |
+| 그 world에서의 twin 주행 기록(12/20) | `docs/build/evidence/test-course-twin-2026-12-20/` |
 | gate 기록 3개와 측정 스크립트 | `docs/build/records/vehicle1/` |
 
 설계 문서와 다른 점:
 
-- **launch test가 없다.** 추가한 테스트는 Gazebo를 띄우지 않는다. "launch 파일이 실제로 뜨는가"는 테스트하지 않고, 잘못된 인자를 거부하는지만 본다. twin 기동은 손으로 확인했다.
+- **launch test는 하나뿐이고 CI에서는 돌지 않는다.** `test_twin_test_course.py`(12/20)가 Gazebo를 headless로 띄워 LiDAR가 벽을 보는지와 속도 명령에 twin이 움직이는지를 확인한다. 1~3분이 걸릴 수 있어 CI(`CI=true`)와 Gazebo가 없는 곳에서는 스스로 건너뛴다. Nav2 goal 주행까지 가는 테스트는 없고, 그것은 손으로 돌려 기록했다.
 - **CI는 linter를 강제하지 않는다.** upstream의 launch 파일이 flake8과 pep257에서 이미 실패하기 때문에 linter 단계를 `continue-on-error`로 두었다.
-- **시험 공간 world와 30 m loop closure gate는 하지 않았다.** twin은 `depot.sdf`에서만 돌렸다.
+- **시험 공간 world는 로비가 아니라 연구실이다.** 12/19에 저장한 지도의 occupied cell 1456개를 벽 상자 508개로 세운 `test_course.sdf`다. LiDAR가 0.40 m 높이에서 본 것만 있고, 지도의 unknown 영역은 비어 있다. twin의 30 m loop closure gate는 하지 않았다.
 - `mitt_bench`는 Simulation의 산출물로 적혀 있으나 구자현이 작성했다.
 
 ### Software & Autonomy
@@ -105,7 +108,7 @@
 
 | Gate | Target | Measured | Trials | Procedure and conditions | Raw data |
 |---|---|---|---|---|---|
-| `colcon build && colcon test` | clean, non-linter tests | build 성공(10개 패키지). 315개 중 실패 63, 전부 linter(flake8, pep257). **기능 테스트 실패 0** | 로컬 1 | `colcon build && colcon test`, PR #6과 upstream을 merge한 main, Humble, Gazebo Harmonic | [gate-colcon-build-test.md](../../build/records/vehicle1/gate-colcon-build-test.md) |
+| `colcon build && colcon test` | clean, non-linter tests | build 성공(10개 패키지). 370개 중 실패 65, 전부 linter(flake8, pep257). **기능 테스트 실패 0** | 로컬 1 | `colcon build && colcon test`, PR #8·#9·#10을 merge하고 world 테스트를 더한 최종 main(12/20), Humble, Gazebo Harmonic | [gate-colcon-build-test.md](../../build/records/vehicle1/gate-colcon-build-test.md) |
 | `/mitt/dbw/status` rate | ≥ 50 Hz | **100 Hz** | 3회 | 노트북에서 `ros2 topic hz /mitt/dbw/status` | [gate-dbw-status-rate.md](../../build/records/vehicle1/gate-dbw-status-rate.md) |
 | USB session dropouts | 0 over ≥ 30 min | **30분 넘게 0회, 통과**(12/20, 김동규). 그 전: 5분 동안 0회(구자현) | 30분 이상 1회, 5분 3회 | 노트북에서 Teensy와의 USB session 유지 확인. monitor의 YAML 기록은 남기지 않았다 | [gate-dbw-status-rate.md](../../build/records/vehicle1/gate-dbw-status-rate.md) |
 | Joystick to wheel latency | ≤ 100 ms p95 | **약 130 ms, 미달.** PC→Teensy 7 ms, 모터 회전 20 ms, 카메라 이미지 인식 100 ms. 지연의 대부분이 카메라 조향각이다 | 3회 | 노트북에서 구간별로 측정(PC→Teensy, 모터 회전, 카메라 이미지 인식) | [gate-joystick-latency.md](../../build/records/vehicle1/gate-joystick-latency.md) |

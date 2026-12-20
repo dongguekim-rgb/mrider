@@ -1,7 +1,7 @@
-colcon test, main after PR #8 (incl. #7), #9, #10 merged, 2026-12-20
+colcon test, final main with the test-course world tests, 2026-12-20
 package            tests  failures
 mitt_bench            22         0
-mitt_bringup         119        26
+mitt_bringup         131        26
 mitt_control          15         3
 mitt_description      41        29
 mitt_hardware         82         0
@@ -9,4 +9,4 @@ mitt_localization     50         0
 mitt_msgs              5         0
 mitt_navigation       19         7
 mitt_sim               5         0
-total                358        65   (4 skipped; every failure is flake8 or pep257)
+total                370        65   (4 skipped; every failure is flake8 or pep257)

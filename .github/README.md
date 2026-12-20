@@ -144,6 +144,20 @@ ros2 launch mitt_navigation slam.launch.py
 ros2 launch mitt_navigation nav2.launch.py vehicle:=1
 ```
 
+**실차 지도로 만든 world에서 돌리기.** `test_course.sdf`는 12/19에 저장한 지도의 벽을 그대로 세운 world다(연구실 바닥, 로비 아님). world와 지도의 좌표가 같아서 저장한 지도를 그대로 불러 쓴다.
+
+```bash
+ros2 launch mitt_bringup sim.launch.py vehicle:=1 world:=test_course.sdf x:=0.7 y:=-1.0 gz_args:="-r -s"
+ros2 launch mitt_navigation localization.launch.py map:=$PWD/config/maps/test_course_20261219_202702_clean.yaml
+ros2 launch mitt_navigation nav2.launch.py vehicle:=1
+# 위 셋과 goal 2개(전진, 후진)를 한 번에:
+bash docs/build/evidence/test-course-twin-2026-12-20/tools/run_test_course.sh /tmp/tc
+# 지도를 새로 만들었으면 world도 다시 만든다:
+scripts/map_to_world.py config/maps/<지도>.yaml ros2_ws/src/mitt_sim/worlds/test_course.sdf
+```
+
+기록: [test-course-twin-2026-12-20](../docs/build/evidence/test-course-twin-2026-12-20/README.md)
+
 `gz_ros2_control`은 [`docs/course/environment.md`](../docs/course/environment.md) 6절대로 `ros2_ws/src`에 따로 받습니다.
 
 ## 7. 테스트

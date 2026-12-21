@@ -309,6 +309,22 @@ TEST(DbwFeedback, RejectsEncoderResetAndKeepsLastValidBaseline)
   EXPECT_NEAR(state.rear_position, 0.02, 1e-12);
 }
 
+TEST(DbwFeedback, EncoderJumpIsDroppedWhenEncoderJumpStopIsOff)
+{
+  auto config = configuration();
+  config.encoder_jump_stop = false;
+  FeedbackTracker tracker(config);
+  tracker.update({0.0, 0.1, 100000}, 0.0);
+  // The jump is not thrown and adds no distance.
+  auto state = tracker.update({0.0, 0.1, 0}, 0.02);
+  EXPECT_NEAR(state.rear_position, 0.0, 1e-12);
+  EXPECT_EQ(tracker.encoder_jumps(), 1u);
+  // The next packet measures from the new baseline.
+  state = tracker.update({0.0, 0.1, 2}, 0.02);
+  EXPECT_NEAR(state.rear_position, 0.02, 1e-12);  // same 2 ticks as above
+  EXPECT_EQ(tracker.encoder_jumps(), 1u);
+}
+
 TEST(DbwFeedback, RejectsStaleZeroNegativeOrNonfiniteInterval)
 {
   FeedbackTracker tracker(configuration());

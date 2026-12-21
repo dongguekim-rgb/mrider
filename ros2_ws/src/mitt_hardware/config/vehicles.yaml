@@ -37,6 +37,14 @@
   # controller splits the rear speeds by the measured (camera) steering, not the
   # command. One drive motor uses only the mean speed.
   rear_split_check: false
+  # Operator decision 2026-12-21: pressing the E-stop (and pulling the Teensy USB)
+  # made the encoder jump 4-6 ticks in one 10 ms status, which stopped the DBW.
+  # Such a jump is dropped from odometry with a warning instead.
+  encoder_jump_stop: false
+  # Operator decision 2026-12-21: a camera start-up gap (fault 1) stopped the DBW
+  # before arming, three times. Faults stop it only while the firmware is
+  # AUTONOMOUS; before arming the firmware ignores commands.
+  faults_only_in_autonomous: true
 2:
   firmware_drive_verified: false
   firmware_build_sha256: unconfirmed

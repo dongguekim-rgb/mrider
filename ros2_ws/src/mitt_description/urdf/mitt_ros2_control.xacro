@@ -51,6 +51,8 @@
           <param name="measured_steering_stop">${dbw_vehicle.get('measured_steering_stop', True)}</param>
           <param name="steering_stall_stop">${dbw_vehicle.get('steering_stall_stop', True)}</param>
           <param name="rear_split_check">${dbw_vehicle.get('rear_split_check', True)}</param>
+          <param name="encoder_jump_stop">${dbw_vehicle.get('encoder_jump_stop', True)}</param>
+          <param name="faults_only_in_autonomous">${dbw_vehicle.get('faults_only_in_autonomous', False)}</param>
           <param name="max_write_gap">${dbw_vehicle.get('max_write_gap', 0.1)}</param>
           <param name="max_speed">${dbw_config['defaults']['max_speed']}</param>
           <param name="allow_reverse">${dbw_config['defaults']['allow_reverse']}</param>

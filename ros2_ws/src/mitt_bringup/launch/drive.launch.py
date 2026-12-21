@@ -21,7 +21,7 @@ Start order (each step waits for the one before, because the hardware plugin
 refuses to activate on a DBW that reports a fault):
 
     0 s   micro-ROS agent (Teensy), camera steering node (scripts/steer_cam.py)
-          then steer_kp / steer_ki set on the Teensy (RAM only, not EEPROM);
+          then steer_kp / steer_ki / steer_kd set on the Teensy (RAM only, not EEPROM);
           retried for 30 s, and this is what waits for the Teensy to join
    +2 s   real bringup: ros2_control + mitt_hardware, LiDAR, twist_mux
   +12 s   AMCL + EKF on the map;  +20 s Nav2;  +28 s RViz
@@ -153,7 +153,7 @@ def _drive(context, *_args, **_kwargs):
     # The Teensy keeps its gains in RAM until save_params; a reboot restores
     # EEPROM. Retry until its parameter server is up (agent session).
     gains = ' && '.join(
-        f'ros2 param set /mitt_dbw {name} {arg(name)}' for name in ('steer_kp', 'steer_ki'))
+        f'ros2 param set /mitt_dbw {name} {arg(name)}' for name in ('steer_kp', 'steer_ki', 'steer_kd'))
     gains_proc = ExecuteProcess(
         cmd=['bash', '-c', f'for i in $(seq 30); do {gains} && exit 0; sleep 1; done; '
                            'echo "[drive] could not set steering gains" >&2; exit 1'],
@@ -231,7 +231,10 @@ def generate_launch_description():
                         'false: arm by hand with the /mitt_dbw/arm service.'),
         DeclareLaunchArgument('steer_kp', default_value='1.0'),
         # 3.0 overshot ~0.08 rad with the ~100 ms camera angle (vehicle 1, 2026-12-20).
-        DeclareLaunchArgument('steer_ki', default_value='1.5'),
+        # 1.5 with kd 0 crossed centre by up to 0.13 rad on release after the steering
+        # was freed (vehicle 1, 2026-12-21); ki 1.0 + kd 0.05 kept it under ~0.04 rad.
+        DeclareLaunchArgument('steer_ki', default_value='1.0'),
+        DeclareLaunchArgument('steer_kd', default_value='0.05'),
         DeclareLaunchArgument('dbw_baud', default_value='115200'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('lidar_port', default_value='/dev/mitt_lidar'),

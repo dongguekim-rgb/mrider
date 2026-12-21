@@ -1,0 +1,34 @@
+tool: dbw_link_monitor
+vehicle: '1'
+date: '2026-12-21T11:25:10'
+aborted: interrupted
+duration_s: 191.7
+status:
+  messages: 19169
+  hz_min_per_minute: 100.0
+  gaps_over_250ms: 0
+  longest_gap_s: 0.0
+imu:
+  messages: 0
+  hz_min_per_minute: 0.0
+firmware_loop:
+  reports: 38
+  hz_min: 250.0
+  period_max_us: 4000.0
+  exec_max_us: 229.0
+  overruns_total: 0
+session_starts_seen: 0
+verdict:
+  status_hz_min:
+    limit: 50.0
+    pass: true
+  dropouts:
+    value: 0
+    limit: 0
+    pass: true
+  imu_hz_min:
+    limit: 100.0
+    pass: false
+  loop_hz_min:
+    limit: 200.0
+    pass: true

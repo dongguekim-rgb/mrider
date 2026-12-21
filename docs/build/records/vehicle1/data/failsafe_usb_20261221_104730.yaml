@@ -1,0 +1,20 @@
+test: usb
+vehicle: ''
+date: '2026-12-21T10:47:30'
+git_commit: 2064c96
+firmware: vehicle1_drive (ca982bc) - change this line if reflashed
+operator: 구자현
+laptop: LENOVO 21ED004EKD
+limit_s: 0.6
+condition: wheels off the ground, 0.3 m/s commanded, Teensy USB unplugged
+last_status_before_unplug:
+  mode: 0
+  faults: 2
+  wheel_speed: 0.0
+  drive_ticks: 0
+  steering_angle: -0.011789950542151928
+  steering_setpoint: 0.0
+wheels_stopped: true
+time_to_stop_s_by_eye: 1.0
+note: Observed by the operator; the laptop has no link to the Teensy after the unplug.
+  The agent may need restarting (failsafe_setup.sh) afterwards.

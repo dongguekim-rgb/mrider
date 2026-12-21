@@ -11,6 +11,11 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
 export MITT_VEHICLE=1
 # shellcheck disable=SC1091
 source "${REPO}/ros2_ws/setup_env.sh"
+# The micro-ROS agent lives in its own workspace, as in scripts/drive.sh.
+if [ -f "$HOME/uros_ws/install/local_setup.bash" ]; then
+    # shellcheck disable=SC1091
+    source "$HOME/uros_ws/install/local_setup.bash"
+fi
 
 if pgrep -f "micro_ros_agent serial" >/dev/null || pgrep -f "scripts/steer_cam.py" >/dev/null; then
     echo "An agent or steer_cam.py is already running (drive.sh?). Stop it first:" >&2

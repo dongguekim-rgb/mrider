@@ -7,7 +7,7 @@
 | Team | 한슬라 (Team 1) |
 | Members and tracks | 구자현 — Electrical & Firmware, 윤지상 — Chassis & Measurement, 김동규 — Simulation & Validation (팀장), 김민준 — Software & Autonomy |
 | Fork | https://github.com/dongguekim-rgb/mrider |
-| Fork commit this report describes | `3f2f30a` (이 표의 hash만 채운 commit의 바로 앞) |
+| Fork commit this report describes | `7d69aec` (이 표의 hash만 채운 commit의 바로 앞) |
 | Firmware commit on the vehicle | `ca982bc`, `vehicle1_drive` 빌드(12/19 flash). HEX의 SHA-256 `177ff771119acd21db99aedb7a2e10ecaaf7edf606bdb4a369c4df40ec165ed3` |
 | Bring-up stage passed | 공식 절차(safety.md 6절)를 순서대로 닫은 기록은 없다. stage별로 저장소에 있는 근거는 [bringup-stages.md](../../build/records/vehicle1/bringup-stages.md)에 모았다. Stage 2의 override 두 층 중 Layer B는 12/10에 Teensy를 끈 채 signal MUX 배선에서 RC로 조향·구동이 움직였지만, MUX 문제로 최종 배선에서 signal MUX를 뺐다. Layer A는 Teensy가 i-BUS 값을 받지 못해 제거했다([gate-override-layers.md](../../build/records/vehicle1/gate-override-layers.md)). 12/19–12/20에 `vehicle1_drive` build로 바닥에서 조이스틱 주행과 Nav2 goal 주행을 했다 |
 

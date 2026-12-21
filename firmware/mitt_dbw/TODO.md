@@ -1,20 +1,24 @@
 # 펌웨어 남은 할 일
 
-**코드는 다 썼고 빌드도 됩니다. 아직 차에서 한 번도 돌려 보지 않았습니다.**
-남은 일은 두 가지입니다. 차에 올려서 단계별로 확인하는 일과, 담당자가 정해야 할 4가지입니다.
-
-이 문서는 차에 펌웨어를 올리고 시험할 Track E 팀원을 위한 것입니다. 위에서부터 순서대로 하세요.
+**2026-12-21 갱신(vehicle 1).** 차에 올려 바닥에서 주행했습니다. 주행에 쓴 build는 `vehicle1_drive`(`ca982bc`, 12/19 flash)입니다. 설계와 다르게 바꾼 점은 `platformio.ini`의 주석과 `docs/course/reports/vehicle1.md` 2절에 있습니다. 아래 1–6절은 11/24에 쓴 원래 순서이며, 다음 팀이 처음부터 올릴 때 그대로 씁니다.
 
 ---
 
-## 지금 상태
+## 지금 상태 (vehicle 1, 2026-12-21)
 
 | 항목 | 상태 |
 |---|---|
 | 차량 3대용 빌드, 중단 시험용 빌드 | 됩니다 |
-| Teensy에 올려서 실행 | **아직 안 했습니다** |
-| 노트북과 통신 (micro-ROS) | **아직 안 했습니다** |
-| 게인, 보정값 | **전부 임시값입니다** |
+| Teensy에 올려서 실행 | **됩니다.** `vehicle1_drive`, 12/19부터 바닥 주행(조이스틱 12/19, Nav2 goal 12/20) |
+| 노트북과 통신 (micro-ROS) | **됩니다.** `/mitt/dbw/status` 100 Hz (`docs/build/records/vehicle1/gate-dbw-status-rate.md`) |
+| 조향 게인 | `steer_kp` 1.0, `steer_ki` 1.5, `steer_kd` 0. `drive.launch.py`가 RAM에 넣습니다(EEPROM 아님) |
+| 보정값 | 구동 0.01866 m/tick(`config/calibration/odom.yaml`), 카메라 조향 0점 roll -4.72°(`scripts/steer_cam.py`) |
+| 조향각 센서 | **AS5600을 쓰지 않습니다.** 토크가 걸리면 축 위에서 미끄러집니다. 카메라가 ArUco 마커로 읽은 각도를 씁니다(`MITT_CAMERA_STEER`) |
+| 조종기 override (Layer A, B) | **안 됩니다.** Layer B는 12/10에 Teensy를 끈 채 RC로 동작했지만, signal MUX에서 Teensy를 선택하면 MDDS30이 error를 내서 Teensy를 직결했습니다. i-BUS는 15번 핀에 연결했지만 Teensy가 값을 받지 못해 제거했습니다(`docs/build/records/vehicle1/gate-override-layers.md`) |
+| 릴레이 MUX (K1–K4) | **뺐습니다.** 시간 관계상, override 구현에 꼭 필요하지 않아 제외했습니다. E-stop이나 fault 때 STOCK(순정 제어기)으로 돌아가지 않습니다 |
+| E-stop 감지 (pin 20) | **안 씁니다.** 감지선을 20번 핀에 연결했지만 값이 제대로 들어오지 않아 제거했습니다(`MITT_NO_ESTOP_SENSE`). 버튼은 하드웨어에서 구동 전원을 끊습니다 |
+| 구동 엔코더 | Hall A 센서 고장. B 채널만 셉니다(`MITT_ENC_SINGLE_B`) |
+| IMU (BNO085) | **전원이 들어가지 않습니다.** 전원을 넣어도 IMU 보드의 전원 LED가 켜지지 않아 검출되지 않습니다. 전원 경로의 어느 지점에서 끊기는지는 찾지 못했습니다 |
 
 ---
 

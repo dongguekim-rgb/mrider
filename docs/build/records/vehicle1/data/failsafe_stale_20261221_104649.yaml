@@ -1,0 +1,33 @@
+test: stale
+vehicle: ''
+date: '2026-12-21T10:46:49'
+git_commit: 2064c96
+firmware: vehicle1_drive (ca982bc) - change this line if reflashed
+operator: 구자현
+laptop: LENOVO 21ED004EKD
+limit_s: 0.6
+condition: wheels off the ground, steering commanded 0, speed 0.0 m/s before the cut
+trials:
+- trial: 1
+  estop: true
+  latency_s: 0.516
+  fault_bit_set: true
+  faults: 2
+  pass: true
+- trial: 2
+  estop: true
+  latency_s: 0.52
+  fault_bit_set: true
+  faults: 2
+  pass: true
+- trial: 3
+  estop: true
+  latency_s: 0.517
+  fault_bit_set: true
+  faults: 2
+  pass: true
+latency_s:
+  min: 0.516
+  max: 0.52
+  mean: 0.518
+pass_all: true

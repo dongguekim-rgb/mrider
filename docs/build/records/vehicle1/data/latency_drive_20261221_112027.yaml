@@ -1,0 +1,34 @@
+gate: F710 gamepad to wheel-motion latency <= 100 ms at p95
+kind: drive
+date: '2026-12-21T11:20:27'
+vehicle: ''
+git_commit: 2064c96
+firmware: vehicle1_drive (ca982bc) - change this line if reflashed
+who: 구자현
+laptop: LENOVO 21ED004EKD
+condition: wheels off the ground; drive.sh + teleop.launch.py; joy axis 1; times are
+  receipt times on this laptop
+not_measured: thumb to joy_node (F710 radio and USB)
+segments_from_joy:
+  cmd_vel:
+    n: 20
+    median_ms: 0.1
+    p95_ms: 2.3
+    max_ms: 3.4
+    min_ms: 0.0
+  command:
+    n: 20
+    median_ms: 4.2
+    p95_ms: 9.1
+    max_ms: 14.0
+    min_ms: 0.1
+  setpoint: null
+  motion:
+    n: 20
+    median_ms: 209.8
+    p95_ms: 260.1
+    max_ms: 271.7
+    min_ms: 138.4
+joy_to_motion_p95_ms: 260.1
+pass: false
+pushes_without_motion: 0

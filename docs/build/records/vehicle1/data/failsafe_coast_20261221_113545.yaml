@@ -1,0 +1,26 @@
+test: coast
+vehicle: '1'
+date: '2026-12-21T11:35:45'
+git_commit: 2064c96
+firmware: vehicle1_drive (ca982bc) - change this line if reflashed
+operator: 구자현
+laptop: LENOVO 21ED004EKD
+limit_s: null
+condition: on the floor, walking pace, one person driving and pressing the E-stop
+  at a tape line
+m_per_tick: 0.01866
+note: E-stop moment estimated from the wheel speed (last moment at 80% of top speed
+  before the stop). The tape distance is the record.
+trials:
+- trial: 1
+  condition: straight
+  encoder:
+    ticks: 0
+    distance_m: 0.0
+    speed_at_mark_mps: 1.493
+    time_to_stop_s: 0.0
+    stopped: true
+    estimated_mark: true
+  tape_m: 0.0
+  behavior: no slide, stopped immediately (operator, by eye); DBW latched on encoder
+    discontinuity during the run, encoder estimate unreliable

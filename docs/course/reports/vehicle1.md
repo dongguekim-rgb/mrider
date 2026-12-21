@@ -9,7 +9,7 @@
 | Fork | https://github.com/dongguekim-rgb/mrider |
 | Fork commit this report describes | `3f2f30a` (이 표의 hash만 채운 commit의 바로 앞) |
 | Firmware commit on the vehicle | `ca982bc`, `vehicle1_drive` 빌드(12/19 flash). HEX의 SHA-256 `177ff771119acd21db99aedb7a2e10ecaaf7edf606bdb4a369c4df40ec165ed3` |
-| Bring-up stage passed | 공식 절차(safety.md 6절)를 순서대로 닫은 기록은 없다. stage별로 저장소에 있는 근거는 [bringup-stages.md](../../build/records/vehicle1/bringup-stages.md)에 모았다. Stage 2가 요구하는 override 두 층은 MUX 문제로 시연하지 못했다(4절). 12/19–12/20에 `vehicle1_drive` build로 바닥에서 조이스틱 주행과 Nav2 goal 주행을 했다 |
+| Bring-up stage passed | 공식 절차(safety.md 6절)를 순서대로 닫은 기록은 없다. stage별로 저장소에 있는 근거는 [bringup-stages.md](../../build/records/vehicle1/bringup-stages.md)에 모았다. Stage 2의 override 두 층 중 Layer B는 12/10에 Teensy를 끈 채 signal MUX 배선에서 RC로 조향·구동이 움직였지만, MUX 문제로 최종 배선에서 signal MUX를 뺐다. Layer A는 Teensy가 i-BUS 값을 받지 못해 제거했다([gate-override-layers.md](../../build/records/vehicle1/gate-override-layers.md)). 12/19–12/20에 `vehicle1_drive` build로 바닥에서 조이스틱 주행과 Nav2 goal 주행을 했다 |
 
 ## 1. Approach
 
@@ -34,7 +34,7 @@
 | 주행용 빌드 `vehicle1_drive`(12/19). 차에 올린 HEX의 SHA-256은 `177ff771…` | `platformio.ini`의 `[env:vehicle1_drive]`, `mitt_hardware/config/vehicles.yaml` |
 | 카메라로 조향각을 읽는 노드(12/19) | `scripts/steer_cam.py` |
 
-**commit에 남지 않은 일(구자현).** 구동·센서 회로 제작과 배선, MUX 전환 실패 진단(멀티미터), 조향 각도 센서 충격 시험, 구동 인코더 진단, 실차 조향 게인 튜닝과 카메라 0점 측정. 결과는 4절에 있다.
+**commit에 남지 않은 일(구자현).** 구동·센서 회로 제작과 배선, MUX 전환 실패 진단(멀티미터), 조향 각도 센서 충격 시험, 구동 인코더 진단, 실차 조향 게인 튜닝과 카메라 0점 측정. 12/10 펌웨어를 처음 올린 날 Teensy를 끈 채 RC로 조향·구동 확인(override Layer B), 그날부터 정지 상태와 움직이는 중 E-stop 확인. i-BUS(15번 핀)와 E-stop 감지선(20번 핀) 연결 시도, IMU 전원 확인(전원 LED가 켜지지 않음). 결과는 4절과 [gate-override-layers.md](../../build/records/vehicle1/gate-override-layers.md), [bringup-stages.md](../../build/records/vehicle1/bringup-stages.md)에 있다.
 
 **회로.** Teensy(pin 2, 3)와 RC 수신기(CH1, CH2)를 MUX 입력에, MUX 출력을 MDDS30(RC1, RC2)에 배선했다. MUX에서 Teensy를 선택하면 MDDS30이 에러를 내서, 최종적으로는 Teensy를 MDDS30에 직결했다(4절). 구동 인코더 출력이 open-drain이라 신호 보드에 10 kΩ pull-up을 달았다.
 
@@ -45,11 +45,12 @@
 | 설계 | vehicle 1 (`vehicle1_drive` 빌드 옵션) | 이유 |
 |---|---|---|
 | MDDS30 신호가 RC signal MUX를 거친다(dbw.md §4) | Teensy → MDDS30 직결 | MUX에서 Teensy를 선택하면 MDDS30이 에러를 낸다(4절) |
+| 릴레이 MUX(K1–K4)가 모터를 STOCK(순정 제어기)과 DBW 사이에서 전환한다(safety.md 1절) | 릴레이 MUX를 뺐다. 모터는 MDDS30에 고정 | 시간 관계상, override 구현에 꼭 필요하지 않아 제외했다. 그래서 E-stop이나 fault 때 STOCK으로 돌아가지 않는다 |
 | 조향각은 AS5600 절대각 센서로 잰다(dbw.md ADR B) | `MITT_CAMERA_STEER`: 노트북 카메라가 ArUco 마커로 잰 각도. AS5600은 원시값 기록에만 쓴다 | AS5600이 토크가 걸리면 축 위에서 미끄러진다(4절) |
 | AS5600 자석이 약하면 각도를 믿지 않는다 | `MITT_ACCEPT_WEAK_MAGNET`: 약한 자석도 받아들인다 | 모든 조향각에서 "자석 약함" 비트가 켜진다(4절) |
 | 구동 인코더 A/B 두 채널, 하드웨어 decoder | `MITT_ENC_SINGLE_B`: B 채널만 센다. 방향은 마지막 구동 명령의 부호 | Hall A 센서의 하드웨어 문제. 예비 센서가 없었다(4절) |
-| 조종기 CH6 스위치로 arm | `MITT_LAPTOP_AUTHORITY`: `/mitt_dbw/arm` 서비스. 차가 멈춰 있고 명령이 0일 때만 받는다 | 조종기 수신기(i-BUS)를 배선하지 않았다 |
-| E-stop 신호를 pin 20으로 감지 | `MITT_NO_ESTOP_SENSE`: 펌웨어는 버튼을 보지 못한다. 버튼은 하드웨어에서 구동 전원을 끊고, 노트북 명령이 500 ms 끊기면 펌웨어가 ESTOP으로 간다 | 감지 배선을 믿을 수 없었다 |
+| 조종기 CH6 스위치로 arm | `MITT_LAPTOP_AUTHORITY`: `/mitt_dbw/arm` 서비스. 차가 멈춰 있고 명령이 0일 때만 받는다 | 조종기 수신기의 i-BUS를 Teensy 15번 핀에 연결했지만 Teensy가 값을 받지 못해 제거했다 |
+| E-stop 신호를 pin 20으로 감지 | `MITT_NO_ESTOP_SENSE`: 펌웨어는 버튼을 보지 못한다. 버튼은 하드웨어에서 구동 전원을 끊고, 노트북 명령이 500 ms 끊기면 펌웨어가 ESTOP으로 간다 | 감지선(분압 저항을 거쳐 Teensy 20번 핀)을 연결했지만 값이 제대로 들어오지 않아 제거했다 |
 
 이 빌드로는 조종기 override 두 층(Layer A, B)을 시연할 수 없다. Electrical gate인 "both override layers demonstrated"는 닫지 못했다.
 
@@ -101,7 +102,7 @@
 - **commit 작성자 표기:** commit `0468022`(작성자 `junkybox`, 12/20, "Checkpoint vehicle 1 navigation, localization and mapping updates", 32개 파일)는 김민준의 작업이다. PR #8의 branch `mjk-final`로 들어왔고, commit을 만든 PC의 git 계정이 달라 이름만 다르게 찍혔다. 김민준의 commit은 `Minjun Kim` 2개와 이것을 합해 3개다.
 - **설계 문서와 다른 점:**
   - 조향 loop가 AS5600 대신 카메라가 읽은 ArUco 마커 각도를 쓴다(`scripts/steer_cam.py` → `/mitt/dbw/steer_camera`, firmware `MITT_CAMERA_STEER`).
-  - IMU가 검출되지 않아 EKF는 wheel odometry만 쓴다(`imu:=false`).
+  - IMU(BNO085)에 전원이 들어가지 않아 검출되지 않는다. 전원을 넣어도 IMU 보드의 전원 LED가 켜지지 않는다(구자현 확인). EKF는 wheel odometry만 쓴다(`imu:=false`).
   - LiDAR가 뒤를 보게 달려 있어 `real_lidar_yaw_deg: 180`을 overlay에 더했고, 차체에서 돌아온 반사를 지우는 scan mask를 더했다.
   - 실차 Nav2는 0.30 m/s로 제한하고, 전진·후진 경로를 허용한다(`REEDS_SHEPP`, `allow_reversing: true`).
   - `drive.launch.py`는 RViz의 2D Pose Estimate를 받으면 DBW를 arm한다(`scripts/arm_on_pose.py`). RC override가 없어 사람이 E-stop 앞에 선다.
@@ -113,7 +114,7 @@
 | `colcon build && colcon test` | clean, non-linter tests | build 성공(10개 패키지). 370개 중 실패 65, 전부 linter(flake8, pep257). **기능 테스트 실패 0** | 로컬 1 | `colcon build && colcon test`, PR #8·#9·#10을 merge하고 world 테스트를 더한 최종 main(12/20), Humble, Gazebo Harmonic | [gate-colcon-build-test.md](../../build/records/vehicle1/gate-colcon-build-test.md) |
 | `/mitt/dbw/status` rate | ≥ 50 Hz | **100 Hz** | 3회 | 노트북에서 `ros2 topic hz /mitt/dbw/status` | [gate-dbw-status-rate.md](../../build/records/vehicle1/gate-dbw-status-rate.md) |
 | USB session dropouts | 0 over ≥ 30 min | **30분 넘게 0회, 통과**(12/20, 김동규). 그 전: 5분 동안 0회(구자현) | 30분 이상 1회, 5분 3회 | 노트북에서 Teensy와의 USB session 유지 확인. monitor의 YAML 기록은 남기지 않았다 | [gate-dbw-status-rate.md](../../build/records/vehicle1/gate-dbw-status-rate.md) |
-| Joystick to wheel latency | ≤ 100 ms p95 | **약 130 ms, 미달.** PC→Teensy 7 ms, 모터 회전 20 ms, 카메라 이미지 인식 100 ms. 지연의 대부분이 카메라 조향각이다 | 3회 | 노트북에서 구간별로 측정(PC→Teensy, 모터 회전, 카메라 이미지 인식) | [gate-joystick-latency.md](../../build/records/vehicle1/gate-joystick-latency.md) |
+| Joystick to wheel latency | ≤ 100 ms p95 | **약 130 ms, 미달.** PC→Teensy 7 ms, 모터 회전 20 ms, 카메라 이미지 인식 100 ms. 지연의 대부분이 카메라 조향각이다 | 3회 | 노트북에서 구간별로 측정(PC→Teensy, 모터 회전, 카메라 이미지 인식). 세 구간 모두 `ros2 topic`으로 봤고, 카메라 구간은 `steer_cam.py`를 띄워 봤다. 구간의 시작·끝과 회차별 값은 남지 않았다 | [gate-joystick-latency.md](../../build/records/vehicle1/gate-joystick-latency.md) |
 | Same launch, sim and hardware | plugin only | **미측정.** sim 쪽은 실행해 기록, real 쪽은 launch 파일을 읽어 비교 | sim 1 | `ros2 node list`, `ros2 control list_controllers` | [gate-same-launch-sim-hardware.md](../../build/records/vehicle1/gate-same-launch-sim-hardware.md) |
 | Twin vs vehicle | within 10% | wheelbase 0%. **조향 범위는 미달:** twin ±22.5°, 실차는 회전 반경에서 계산한 14.2°와 핸들 마커 ±16°(바퀴를 직접 잰 값은 없음), 차이 41~58%. 지연: 명령 → 조향 구간은 twin 20 ms, 실차 27 ms(PC → Teensy 7 + 모터 20, 구간별 보고). 실차에는 twin에 없는 카메라 인식 100 ms가 더해져 조이스틱 → 바퀴가 약 130 ms다. 조향 속도는 실차 값 없음(twin 1.00 rad/s) | twin n = 42 | 조향 step test, headless twin | [gate-twin-vs-vehicle.md](../../build/records/vehicle1/gate-twin-vs-vehicle.md) |
 | Odometry drift, 20 m straight | ≤ 2% | **미측정.** 조향각 문제로 20 m 직진을 유지하지 못했다. 거리 환산 보정만 했다: 15 m를 손으로 밀어 804 tick, 0.01866 m/tick **Twin(실차 아님, 12/21):** drift 0.002%, 3회 | 보정 3회(각 5 m) | 차를 손으로 밀며 tick 변화 기록(12/19, `config/calibration/odom.yaml`) | [gate-odometry.md](../../build/records/vehicle1/gate-odometry.md) |
@@ -213,8 +214,8 @@ Merge ladder, as it happened:
 - AS5600: 카메라로 우회했을 뿐, 센서는 지금도 조향 제어에 쓸 수 없다.
 - 구동 인코더: Hall A 센서가 고장 났고 예비가 없었다. B 한 채널이라 회전 방향을 측정하지 못한다.
 - MUX 전환: Teensy를 선택하면 MDDS30이 에러를 내는 원인을 찾지 못했다. 그래서 MDDS30을 Teensy에 직결했고, RC override를 쓸 수 없다.
-- 조종기 override 두 층을 시연하지 못했다. i-BUS와 E-stop 감지도 배선하지 않았다.
-- IMU(BNO085)가 검출되지 않는다. EKF는 wheel odometry만 쓴다.
+- 조종기 override 두 층을 시연하지 못했다. i-BUS는 15번 핀에 연결했지만 Teensy가 값을 받지 못해 제거했고, E-stop 감지선은 20번 핀에 연결했지만 값이 제대로 들어오지 않아 제거했다.
+- IMU(BNO085)에 전원이 공급되지 않는다. 전원을 넣어도 IMU 보드의 전원 LED가 켜지지 않아 검출되지 않는다. 전원 경로의 어느 지점에서 끊기는지는 찾지 못했다. EKF는 wheel odometry만 쓴다.
 - Odometry의 20 m drift와 figure-8 heading을 재지 못했다. Nav2 goal은 최종 코드로 3회만 시도했다(3회 성공). 장애물, 다른 장소, 더 긴 거리에서는 시험하지 않았다.
 
 ## 5. Reproduction
@@ -295,6 +296,6 @@ Simulation track이 Software의 `mitt_hardware/README.md`를 새 clone에서 차
 ## AI assistance
 
 - **Simulation & Validation (김동규):** Claude Code(Anthropic)를 사용했다. functional test 코드, CI 단계, twin 실행·기록·그림 스크립트, 조향 step test 스크립트, gate 기록과 이 보고서의 Simulation 부분 초안을 작성하는 데 썼다. `real.launch.py`의 exit status 수정 commit도 같은 도구로 작성했다. 실행 결과와 숫자는 이 PC에서 돌려 얻은 것이다.
-- **Electrical & Firmware (구자현):** Claude Code(Anthropic)를 사용했다. 회로 배선, 펌웨어 작성, 이 보고서의 Electrical 부분 초안에 썼다. 하드웨어 제작·설치와 실차 시험·측정은 직접 했다.
+- **Electrical & Firmware (구자현):** Claude Code(Anthropic)를 사용했다. 회로 배선, 펌웨어 작성, 이 보고서의 Electrical 부분 초안에 썼다. 12/21에는 gate 기록(override, 지연 절차)과 bring-up 표의 문장, 측정 스크립트(`docs/build/records/vehicle1/tools/failsafe_setup.sh`, `failsafe_test.py`, `latency_test.py`)를 작성하는 데 썼다. 기록에 들어간 결과와 사실은 담당자가 직접 확인한 것이다. 하드웨어 제작·설치와 실차 시험·측정은 직접 했다.
 - **Chassis & Measurement (윤지상):** Claude Code(Anthropic)를 사용했다. OpenSCAD 부품(홀센서 브래킷, LiDAR 캡, 카메라 마운트)과 upstream 부품에 넘길 `-D` 값, `build.sh`, 실측 기록과 이 보고서의 Chassis 부분 초안을 작성하는 데 썼다. 치수는 직접 쟀고, 출력물은 직접 뽑아 끼워 봤다. Onshape 부품(holder1, holder2, cam-lidar-mount)은 직접 설계했다.
 - **Software & Autonomy (김민준):** Codex(OpenAI)를 사용했다. 구현, 테스트, 문서 작성을 보조하는 데 썼다. 담당자가 확인했다(12/20). 문장은 담당자가 자기 branch `sw/software-autonomy`의 `docs/experiment-log.md`와 `mitt_hardware/README.md`에 적은 선언을 팀장이 옮겼다("Codex로 구현·테스트·문서 작성을 보조했다. … 실차 보정값을 임의로 생성하지 않았다"). PR #8의 개인 보고서에는 이 항목이 없다.

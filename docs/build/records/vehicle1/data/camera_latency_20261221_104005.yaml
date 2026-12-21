@@ -1,0 +1,50 @@
+test: steering camera latency (scripts/steer_cam.py pipeline), wheel movement -> angle
+date: '2026-12-21T10:40:05'
+vehicle: '1'
+git_commit: 2064c96
+who: 구자현
+laptop: LENOVO 21ED004EKD
+camera:
+  device: /dev/v4l/by-id/usb-Web_Camera_Web_Camera_202508067-video-index0
+  resolution: 1600x1200
+  format: MJPG
+  fps_requested: 30
+  controls:
+  - 'gain: 0'
+  - 'exposure_dynamic_framerate: 1'
+  - 'auto_exposure: 3 (Aperture Priority Mode)'
+  - 'exposure_time_absolute: 313'
+condition: car still, marker in view, nothing else using the camera or the CPU heavily
+  (drive.sh stopped)
+frames: 300
+fps_delivered: 10.04
+marker_seen: 300/300
+roll_noise_sd_deg: 0.033
+interval:
+  n: 299
+  median_ms: 100.0
+  p95_ms: 100.3
+  max_ms: 103.9
+  min_ms: 99.2
+buffer_to_angle:
+  n: 300
+  median_ms: 120.5
+  p95_ms: 123.0
+  max_ms: 156.9
+  min_ms: 116.5
+read:
+  n: 300
+  median_ms: 88.6
+  p95_ms: 90.5
+  max_ms: 100.3
+  min_ms: 55.1
+detect:
+  n: 300
+  median_ms: 11.1
+  p95_ms: 13.5
+  max_ms: 45.9
+  min_ms: 10.6
+sampling_wait_mean_ms: 50.0
+camera_latency_estimate_ms: 170.5
+estimate_is: mean sampling wait + median buffer_to_angle; lower bound, exposure and
+  in-camera JPEG encoding are before the buffer timestamp and not included

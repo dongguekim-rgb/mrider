@@ -5,17 +5,18 @@
 | | |
 |---|---|
 | Target | 조향 범위, 조향 속도 한계, wheelbase, 명령 지연이 **10% 이내** |
-| Measured | wheelbase 0% 차이. **나머지 세 항목은 실차 값이 없어 비교하지 못했다** |
-| 판정 | **미달(미측정).** twin 쪽 네 값은 측정했다. 실차 쪽은 wheelbase 하나뿐이다 |
+| Measured | wheelbase 0% 차이. 조향 범위는 twin이 실차의 두 값(계산 14.2°, 핸들 마커 ±16°)보다 **41~58% 크다.** 명령 지연은 같은 구간(명령 → 조향)으로 맞추면 twin 20 ms, 실차 27 ms(PC → Teensy 7 + 모터 20)이고, 실차에는 twin에 없는 카메라 인식 100 ms가 더해진다. 조향 속도는 실차 값이 없다 |
+| 판정 | **미달.** wheelbase만 10% 안이다. 조향 범위는 실차 쪽 값이 직접 측정이 아니지만, 가진 두 값 모두에서 10%를 크게 넘는다. 조향 속도는 미측정 |
 
 ## 결과
 
 | 항목 | twin (`vehicle:=1`) | 실차 vehicle 1 | 차이 |
 |---|---|---|---|
 | wheelbase | 0.533 m (URDF, 테스트가 확인) | 0.533 m (줄자, 2026-10-28) | 0% |
-| 조향 범위 | **±22.5°** (좌우 바퀴 모두, 편차 0) | **미측정**(각도기 없음, 조향 각도 센서의 자력 문제). 측정한 최소 회전 반경 2.10 m에서 계산하면 약 14.2° | 계산값 기준 +58% |
+| 조향 범위 | **±22.5°** (좌우 바퀴 모두, 편차 0) | 바퀴 각도를 직접 잰 값은 없다(각도기 없음, 조향 각도 센서의 자력 문제). 가진 값 둘: 측정한 최소 회전 반경 2.10 m에서 **계산한 약 14.2°**, 핸들의 ArUco 마커를 카메라로 읽은 **약 ±16°**([chassis-measurements.md](chassis-measurements.md), 윤지상) | 계산값 기준 +58%, 마커 값 기준 +41% |
 | 조향 속도 한계 | **1.00 rad/s** (min 1.00, max 1.00) | **미측정**(조향 각도 센서의 자력 문제) | |
-| 명령 지연 | **median 20 ms, p95 20 ms** (min 19, max 20) | **미측정**(조향 각도 센서의 자력 문제) | |
+| 명령 지연 (명령 → 조향) | **median 20 ms, p95 20 ms** (min 19, max 20) | **27 ms** = PC → Teensy 7 + 모터 20(구간별 보고, 3회, 구자현, [gate-joystick-latency.md](gate-joystick-latency.md)) | 7 ms, 실차 기준 26% |
+| 카메라 인식 | 없음(twin은 조향각을 Gazebo에서 바로 읽는다) | **100 ms** (같은 보고) | twin에 없는 구간 |
 
 twin 값은 2회 실행, 실행당 lock-to-lock 21회, 합 **n = 42**다. 두 실행의 결과가 같다.
 
@@ -66,3 +67,19 @@ python3 docs/build/records/vehicle1/tools/steer_step_analyze.py vehicle.csv
 - [data/twin_v1_steer_step_run1.csv](data/twin_v1_steer_step_run1.csv), [data/twin_v1_steer_step_run2.csv](data/twin_v1_steer_step_run2.csv)
 - [data/twin_v1_steer_step_summary.txt](data/twin_v1_steer_step_summary.txt)
 - [tools/steer_step_test.py](tools/steer_step_test.py), [tools/steer_step_analyze.py](tools/steer_step_analyze.py)
+
+## 12/21에 고친 것
+
+이 기록은 실차의 조향 범위와 지연을 "값이 없음"으로 적고 있었다. 저장소에는 이미 값이 있었다: Chassis 기록의 핸들 마커 ±16°와 Electrical이 보고한 조이스틱 지연 130 ms다. 둘 다 이 gate가 묻는 것과 정확히 같은 양은 아니다.
+
+- **마커 ±16°는 핸들의 각도다.** 바퀴의 각도를 잰 것이 아니고, 좌우 끝을 손으로 꺾어 읽었다. 계산값 14.2°와 1~2° 안에서 맞는다.
+- **130 ms는 한 번에 잰 값이 아니라 구간별 세 값의 합이다**(7 + 20 + 100). twin의 20 ms는 명령을 publish한 때부터 조향 관절이 0.5° 움직일 때까지이므로, 실차에서 여기에 해당하는 것은 앞의 두 구간의 합 27 ms다. 나머지 100 ms는 카메라 인식이고 twin에는 카메라가 없다.
+- **27 ms와 20 ms가 정확히 같은 구간인지는 확인하지 못했다.** 실차의 세 값을 각각 무엇부터 무엇까지 어떻게 쟀는지가 기록에 없다. 그래서 이 항목을 "10% 이내"나 "미달"로 판정하지 않고 값만 적는다.
+- 그래서 판정을 "미측정"에서 "미달"로 바꿨다. twin을 실차에 맞추려면 조향 한계를 14~16°로 낮추고 조향각 경로에 약 100 ms의 지연을 넣어야 한다. 하지 않았다.
+
+## 12/21: 한계를 14.2°로 낮춰 다시 주행한 결과
+
+twin의 조향 한계를 실험으로 14.2°로 낮추면 끝까지 꺾고 도는 반경이 1.40 m에서 **2.25 m**가 된다. 실차의 2.10 m와 **7% 차이**로, 10% 안이다. 창고 world의 goal 2개와 실차 지도 world의 goal 2개는 14.2°에서도 모두 도착했다. 자세한 것은 [twin-steer-limit-2026-12-21](../../evidence/twin-steer-limit-2026-12-21/README.md)에 있다.
+
+이 gate의 판정은 그대로 **미달**이다. main의 twin은 22.5°를 쓰고, 14.2°는 바퀴에서 잰 값이 아니다.
+

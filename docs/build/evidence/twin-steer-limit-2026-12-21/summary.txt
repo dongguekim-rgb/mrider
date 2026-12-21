@@ -1,0 +1,14 @@
+== steering limit 22.5
+   full lock left : true radius of base_link 1.40 m, inner wheel 22.5 deg, outer wheel 22.5 deg
+   full lock right: true radius of base_link 1.40 m, inner wheel 22.5 deg, outer wheel 22.5 deg
+   depot : path 18.09 m in 99 s of recording, end (2.52, 4.43); steering 54.9 s, of which above 14.2 deg 28.7 s, largest angle 22.5 deg
+           vehicle 1 goal (7.9, 1.2): Goal succeeded | vehicle 1 goal (2.0, 4.5): Goal succeeded
+   course: path 3.88 m in 92 s of recording, end (1.51, -1.04); steering 9.1 s, of which above 14.2 deg 0.0 s, largest angle 12.5 deg
+           goal (3.5, -1.4): Goal succeeded | - Translation: [2.971, -1.313, 0.000] | goal (1.0, -1.0): Goal succeeded | - Translation: [1.508, -1.039, 0.000]
+== steering limit 14.2
+   full lock left : true radius of base_link 2.25 m, inner wheel 14.2 deg, outer wheel 14.2 deg
+   full lock right: true radius of base_link 2.25 m, inner wheel 14.2 deg, outer wheel 14.2 deg
+   depot : path 22.30 m in 100 s of recording, end (2.59, 4.55); steering 78.6 s, of which above 14.2 deg 0.0 s, largest angle 14.2 deg
+           vehicle 1 goal (7.9, 1.2): Goal succeeded | vehicle 1 goal (2.0, 4.5): Goal succeeded
+   course: path 3.77 m in 94 s of recording, end (1.58, -1.02); steering 12.4 s, of which above 14.2 deg 0.0 s, largest angle 14.2 deg
+           goal (3.5, -1.4): Goal succeeded | - Translation: [2.936, -1.339, 0.000] | goal (1.0, -1.0): Goal succeeded | - Translation: [1.575, -1.021, 0.000]

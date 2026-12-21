@@ -236,14 +236,22 @@ JointFeedback FeedbackTracker::update(const Feedback & feedback, double measurem
   require(std::isfinite(wheel_velocity), "measured wheel velocity conversion overflow");
   double next_rear = rear_position_;
   double next_front = front_position_;
+  bool dropped_jump = false;
   if (initialized_) {
     require(measurement_dt > 0.0 && measurement_dt <= config_.status_timeout,
       "feedback interval is zero, reversed, or exceeds status_timeout");
-    const double delta_distance = static_cast<double>(signed_tick_delta(
+    double delta_distance = static_cast<double>(signed_tick_delta(
         feedback.drive_ticks, previous_ticks_)) * config_.meters_per_tick;
-    require(std::abs(delta_distance) <=
-      config_.max_tick_speed * measurement_dt + 2.0 * config_.meters_per_tick,
+    const bool jump = std::abs(delta_distance) >
+      config_.max_tick_speed * measurement_dt + 2.0 * config_.meters_per_tick;
+    require(!jump || !config_.encoder_jump_stop,
       "encoder discontinuity exceeds plausible speed; reset or wrong calibration");
+    if (jump) {
+      // encoder_jump_stop off: drop the implausible step from odometry and
+      // count it; the next packet measures from the new tick baseline.
+      delta_distance = 0.0;
+      dropped_jump = true;
+    }
     next_rear += delta_distance / config_.wheel_radius;
     next_front += (previous_speed_ / 2.0 + feedback.wheel_speed / 2.0) *
       measurement_dt / config_.wheel_radius;
@@ -253,6 +261,7 @@ JointFeedback FeedbackTracker::update(const Feedback & feedback, double measurem
   // Commit only after every check. An invalid packet must not poison the next
   // accepted packet's tick baseline or accumulated position.
   initialized_ = true;
+  if (dropped_jump) {++encoder_jumps_;}
   previous_ticks_ = feedback.drive_ticks;
   previous_speed_ = feedback.wheel_speed;
   rear_position_ = next_rear;

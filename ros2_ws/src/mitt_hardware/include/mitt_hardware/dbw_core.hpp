@@ -3,6 +3,7 @@
 #ifndef MITT_HARDWARE__DBW_CORE_HPP_
 #define MITT_HARDWARE__DBW_CORE_HPP_
 
+#include <cstddef>
 #include <cstdint>
 
 namespace mitt_hardware
@@ -32,6 +33,12 @@ struct Config
   double max_write_gap{0.1};            // s between controller writes before the DBW stops
   bool steering_stall_stop{true};
   bool rear_split_check{true};         // false: left/right rear speeds need not match the steering       // false: FAULT_STALL is left to firmware
+  // false: an encoder jump beyond max_tick_speed is dropped from odometry and
+  // counted instead of stopping the DBW (vehicle 1: E-stop contactor spike).
+  bool encoder_jump_stop{true};
+  // true: DbwStatus faults stop the DBW only while the firmware is AUTONOMOUS.
+  // Before arming the firmware ignores commands (vehicle 1: camera start-up gap).
+  bool faults_only_in_autonomous{false};
   SteeringReference steering_reference{SteeringReference::Center};
   bool allow_reverse{false};
 };
@@ -85,10 +92,13 @@ public:
   explicit FeedbackTracker(const Config & config);
   JointFeedback update(const Feedback & feedback, double measurement_dt);
   void reset();
+  // Encoder jumps dropped from odometry (encoder_jump_stop false). Not reset.
+  std::size_t encoder_jumps() const {return encoder_jumps_;}
 
 private:
   Config config_;
   bool initialized_{false};
+  std::size_t encoder_jumps_{0};
   std::int32_t previous_ticks_{0};
   double rear_position_{0.0};
   double front_position_{0.0};

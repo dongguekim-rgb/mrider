@@ -42,13 +42,14 @@ trap 'kill ${AGENT} ${CAM} 2>/dev/null; wait' EXIT INT TERM
 ok=0
 for _ in $(seq 30); do
     if ros2 param set /mitt_dbw steer_kp 1.0 >/dev/null 2>&1 &&
-       ros2 param set /mitt_dbw steer_ki 1.5 >/dev/null 2>&1; then
+       ros2 param set /mitt_dbw steer_ki 1.0 >/dev/null 2>&1 &&
+       ros2 param set /mitt_dbw steer_kd 0.05 >/dev/null 2>&1; then
         ok=1; break
     fi
     sleep 1
 done
 if [ "${ok}" = 1 ]; then
-    echo "[failsafe_setup] Teensy joined, steer_kp 1.0 / steer_ki 1.5 set."
+    echo "[failsafe_setup] Teensy joined, steer_kp 1.0 / steer_ki 1.0 / steer_kd 0.05 set."
 else
     echo "[failsafe_setup] could not set the steering gains in 30 s (Teensy not joined?)" >&2
 fi

@@ -140,6 +140,9 @@ CallbackReturn MittSystem::on_init(const hardware_interface::HardwareInfo & info
     config_.steering_stall_stop =
       boolean(parameter(info, "steering_stall_stop", "true"));
     config_.rear_split_check = boolean(parameter(info, "rear_split_check", "true"));
+    config_.encoder_jump_stop = boolean(parameter(info, "encoder_jump_stop", "true"));
+    config_.faults_only_in_autonomous =
+      boolean(parameter(info, "faults_only_in_autonomous", "false"));
     config_.max_write_gap = number(info, "max_write_gap", "0.1");
     if (!(config_.max_write_gap >= 0.05 && config_.max_write_gap <= 0.5)) {
       throw std::invalid_argument("max_write_gap must be within [0.05, 0.5] s");
@@ -284,7 +287,9 @@ void MittSystem::receive_status(Status::ConstSharedPtr message)
       if (buffer_.generation &&
         std::chrono::duration<double>(received - buffer_.received).count() > config_.status_timeout)
       {buffer_.error = "DbwStatus reception gap";}
-      if (stopping_faults(message->faults)) {
+      if (stopping_faults(message->faults) &&
+        (!config_.faults_only_in_autonomous || message->mode == Status::MODE_AUTONOMOUS))
+      {
         buffer_.error = "DbwStatus faults=" + std::to_string(message->faults);
       }
       if (runtime_autonomous_seen_ && message->mode != Status::MODE_AUTONOMOUS) {
@@ -330,7 +335,9 @@ std::string MittSystem::validate_snapshot(const Snapshot & sample, bool allow_st
   }
   if (stamp_age < -config_.future_tolerance) {return "DbwStatus stamp is in the future";}
   const auto faults = stopping_faults(sample.message.faults);
-  if (faults && !(allow_stale_fault && faults == Status::FAULT_SETPOINT_STALE)) {
+  const bool faults_apply =
+    !config_.faults_only_in_autonomous || sample.message.mode == Status::MODE_AUTONOMOUS;
+  if (faults && faults_apply && !(allow_stale_fault && faults == Status::FAULT_SETPOINT_STALE)) {
     return "DbwStatus faults=" + std::to_string(faults);
   }
   return "";
@@ -341,8 +348,14 @@ void MittSystem::apply_feedback(const Snapshot & sample)
   if (sample.generation == last_applied_generation_) {return;}
   const auto stamp = stamp_ns(sample.message.stamp);
   const double dt = last_applied_stamp_ ? (stamp - last_applied_stamp_) * 1e-9 : 0.0;
+  const auto jumps_before = feedback_->encoder_jumps();
   const auto state = feedback_->update(
     {sample.message.steering_angle, sample.message.wheel_speed, sample.message.drive_ticks}, dt);
+  if (feedback_->encoder_jumps() != jumps_before) {
+    RCLCPP_WARN(node_->get_logger(),
+      "encoder jump dropped from odometry (ticks %d, %zu so far); encoder_jump_stop is off",
+      static_cast<int>(sample.message.drive_ticks), feedback_->encoder_jumps());
+  }
   states_ = {state.left_steer, state.right_steer,
     state.rear_position, state.rear_velocity, state.rear_position, state.rear_velocity,
     state.front_position, state.front_velocity, state.front_position, state.front_velocity};
